@@ -250,7 +250,13 @@ b,strong{font-weight:800}
 .seg button.on{background:#fff;color:var(--brand);box-shadow:0 1px 4px rgba(13,26,43,.13)}
 .seg.sm{flex:0 0 auto}
 .seg.sm button{padding:0 9px;font-size:11.3px}
-.timeInput{height:32px;border:1px solid var(--hair);border-radius:8px;padding:0 7px;background:#fff;font-weight:800;font-size:12.5px;outline:none;width:96px}
+.timeInput{height:32px;border:1px solid var(--hair);border-radius:8px;padding:0 8px;background:#fff;font-weight:800;font-size:12.5px;outline:none;width:104px;min-width:104px;-webkit-appearance:none;appearance:none}
+/* 브라우저 기본 시계·스피너 아이콘이 ‘분’ 숫자를 가리지 않게 없엔다 */
+.timeInput::-webkit-calendar-picker-indicator{display:none;-webkit-appearance:none;opacity:0;width:0;height:0;margin:0;padding:0}
+.timeInput::-webkit-datetime-edit{overflow:visible}
+.timeInput::-webkit-datetime-edit-fields-wrapper{padding:0}
+.timeInput::-webkit-datetime-edit-hour-field,
+.timeInput::-webkit-datetime-edit-minute-field{padding:0}
 .timeInput:focus{border-color:#b9c8e8}
 .timeInput.dis{background:#f2f5fa;color:var(--faint)}
 .flagBtn{height:32px;padding:0 9px;border:1px solid var(--hair);border-radius:8px;font-size:11.3px;font-weight:800;color:var(--ink2);background:#fff}
@@ -456,6 +462,8 @@ b,strong{font-weight:800}
 .pin.d-youth i{background:#1552c8}
 .pin.on i{width:15px;height:15px;box-shadow:0 0 0 4px rgba(18,70,184,.25),0 1px 6px rgba(13,26,43,.4)}
 .pin.on{z-index:900}
+/* 매물 핀·근무지 핑은 ‘부동산’ 탭에서만 — 다른 탭 지도 위에 남지 않게 이중으로 막는다 */
+#map:not(.tab-prop) .pin,#map:not(.tab-prop) .pinP,#map:not(.tab-prop) .depotPin{display:none!important}
 .depotPin{position:absolute;left:0;top:0;transform:translate(-50%,-120%);display:inline-flex;align-items:center;gap:4px;
   background:#0d1a2b;color:#fff;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:8px;white-space:nowrap;
   box-shadow:0 4px 12px rgba(13,26,43,.3)}
@@ -466,7 +474,7 @@ b,strong{font-weight:800}
 .rtEnd.start{background:#0f8f4d}
 .rtEnd.end{background:#c0392b}
 
-.leaflet-tooltip.stTip{background:rgba(13,26,43,.9);color:#fff;border:0;border-radius:6px;font-size:10.5px;font-weight:700;padding:2px 7px;box-shadow:0 2px 8px rgba(13,26,43,.3)}
+.leaflet-tooltip.stTip{background:rgba(255,255,255,.97);color:#1b2b40;border:1px solid rgba(13,26,43,.16);border-radius:6px;font-size:10.5px;font-weight:700;padding:2px 7px;box-shadow:0 2px 8px rgba(13,26,43,.18)}
 .leaflet-tooltip.stTip:before{display:none}
 
 /* 역 팝업 */
@@ -740,7 +748,7 @@ var COORD = {
     '가락시장': [37.492520, 127.118230],
     '가산디지털단지': [37.481070, 126.882340],
     '가양': [37.561390, 126.854460],
-    '가오리': [37.641160, 127.014610],
+    '가오리': [37.641690, 127.016800],
     '가재울': [37.484192, 126.683673],
     '가정': [37.524649, 126.675539],
     '가정중앙시장': [37.517054, 126.676672],
@@ -795,7 +803,7 @@ var COORD = {
     '공항화물청사': [37.459100, 126.477500],
     '과천': [37.433020, 126.996570],
     '관악': [37.419600, 126.908500],
-    '관악산': [37.468900, 126.945200],
+    '관악산': [37.467070, 126.947290],
     '광교': [37.302110, 127.044280],
     '광나루': [37.545300, 127.103570],
     '광명': [37.416500, 126.884800],
@@ -864,7 +872,7 @@ var COORD = {
     '달미': [37.349050, 126.808800],
     '달월': [37.379681, 126.745177],
     '답십리': [37.566750, 127.052700],
-    '당곡': [37.484300, 126.929700],
+    '당곡': [37.489400, 126.927100],
     '당산': [37.534380, 126.902280],
     '당정': [37.343400, 126.948400],
     '대곡': [37.631630, 126.811020],
@@ -997,7 +1005,7 @@ var COORD = {
     '부평구청': [37.508340, 126.720550],
     '부평삼거리': [37.477679, 126.710208],
     '부평시장': [37.498383, 126.722244],
-    '북한산보국문': [37.612080, 127.006040],
+    '북한산보국문': [37.612070, 127.008130],
     '북한산우이': [37.662900, 127.011680],
     '불광': [37.610470, 126.929890],
     '불암산': [37.670270, 127.079070],
@@ -1017,8 +1025,8 @@ var COORD = {
     '삼성': [37.508840, 127.063160],
     '삼성중앙': [37.513010, 127.053280],
     '삼송': [37.653080, 126.895560],
-    '삼양': [37.634130, 127.015130],
-    '삼양사거리': [37.621200, 127.016530],
+    '삼양': [37.626530, 127.018060],
+    '삼양사거리': [37.621890, 127.020240],
     '삼전': [37.504500, 127.087400],
     '상갈': [37.261810, 127.108847],
     '상계': [37.660880, 127.073570],
@@ -1046,7 +1054,7 @@ var COORD = {
     '서울숲': [37.543620, 127.044710],
     '서울역': [37.554650, 126.972560],
     '서울지방병무청': [37.505800, 126.922600],
-    '서원': [37.497900, 126.943500],
+    '서원': [37.478010, 126.932400],
     '서정리': [37.056600, 127.053100],
     '서초': [37.491900, 127.007920],
     '서현': [37.385126, 127.123592],
@@ -1056,7 +1064,7 @@ var COORD = {
     '석수': [37.435200, 126.902200],
     '석천사거리': [37.456805, 126.709986],
     '석촌': [37.505430, 127.106980],
-    '석촌고분': [37.492520, 127.111200],
+    '석촌고분': [37.502340, 127.096440],
     '선릉': [37.504500, 127.049010],
     '선바위': [37.451670, 127.002300],
     '선부': [37.334350, 126.809900],
@@ -1075,7 +1083,7 @@ var COORD = {
     '센트럴파크': [37.393054, 126.634729],
     '소래포구': [37.400950, 126.733522],
     '소사': [37.482750, 126.795440],
-    '소새울': [37.468400, 126.797300],
+    '소새울': [37.471240, 126.803150],
     '소요산': [37.948800, 127.061100],
     '솔밭공원': [37.655790, 127.011490],
     '솔샘': [37.620260, 127.011370],
@@ -1104,7 +1112,7 @@ var COORD = {
     '시청': [37.564720, 126.977110],
     '시청·용인대': [37.239400, 127.178800],
     '시흥능곡': [37.370140, 126.808710],
-    '시흥대야': [37.482790, 126.778140],
+    '시흥대야': [37.451020, 126.793770],
     '시흥시청': [37.382020, 126.806230],
     '신갈': [37.286102, 127.111313],
     '신금호': [37.554550, 127.020330],
@@ -1369,7 +1377,7 @@ var COORD = {
     '호구포': [37.401637, 126.708627],
     '홍대입구': [37.557190, 126.925380],
     '홍제': [37.589070, 126.943740],
-    '화계': [37.634110, 127.015300],
+    '화계': [37.634190, 127.016890],
     '화곡': [37.541510, 126.840460],
     '화랑대': [37.620060, 127.084690],
     '화서': [37.285000, 126.988889],
@@ -1560,7 +1568,7 @@ var LINES = {
       ['인천대공원', P], ['운연', P]
     ]},
     '경춘': { label: '경춘', color: '#178C72', stations: [
-      ['청량리', K], ['회기', K], ['중랑', K], ['광운대', K], ['상봉', K],
+      ['청량리', K], ['회기', K], ['중랑', K], ['상봉', K],
       ['망우', K], ['신내', K], ['갈매', K], ['별내', K], ['퇴계원', K],
       ['사릉', K], ['금곡', K], ['평내호평', K], ['천마산', K], ['마석', K],
       ['대성리', K], ['청평', K], ['상천', K], ['가평', K], ['굴봉산', K],
@@ -1723,7 +1731,7 @@ var LINES = {
   /* 실제 종착역 — 같은 계통(본선·지선·순환 엣지) 안에서 이웃이 하나뿐인 역.
      2호선 시청·충정로·성수, 6호선 응암·구산 같은 순환선 안쪽 역은 여기서 빠지고
      연천·인천·신창·서동탄·광명·까치산·신설동·신내 같은 말단 역만 남는다. */
-  var TERMINALS = (function () {
+  var ENDPOINTS = (function () {
     var deg = {}, nb = {};
     function touch(g, a, b) {
       var k1 = a + '|' + g, k2 = b + '|' + g;
@@ -1747,6 +1755,34 @@ var LINES = {
     });
     return out;
   })();
+
+  /* 노선 이름 뱃지는 한 노선(라벨)에 딱 하나 — 서울 도심(시청)에서 가장 먼 말단 역에만 붙인다.
+     → 2호선은 까치산(신설동 제외), 6호선은 신내(응암 제외), 신림선은 관악산(샛강 제외),
+       신분당은 광교(신사 제외), 공항철도는 인천공항2터미널(서울역 제외), GTX-A는 동탄 등.
+     도심·환승 중심역에는 뱃지가 몰리지 않는다. */
+  var SEOUL_C = [37.5665, 126.9780];          /* 시청 */
+  var TERMINALS = (function () {
+    function km(a, b) {
+      var R = 6371, la1 = a[0] * Math.PI / 180, la2 = b[0] * Math.PI / 180;
+      var dlat = la2 - la1, dlon = (b[1] - a[1]) * Math.PI / 180;
+      var h = Math.sin(dlat / 2) * Math.sin(dlat / 2) +
+        Math.cos(la1) * Math.cos(la2) * Math.sin(dlon / 2) * Math.sin(dlon / 2);
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+    var best = {}, order = [];
+    ENDPOINTS.forEach(function (t) {
+      var p = COORD[t.station], q = COORD[t.neighbor];
+      if (!p) return;
+      var d = km(SEOUL_C, p);
+      if (!best[t.label]) order.push(t.label);
+      var cur = best[t.label];
+      if (!cur || d > cur.d) best[t.label] = { t: t, d: d, p: p, q: q };
+    });
+    return order.map(function (lbl) {
+      var b = best[lbl];
+      return b ? b.t : null;
+    }).filter(Boolean);
+  })();
   function terminals() { return TERMINALS; }
 
   var OP_NAME = { m: '서울교통공사', p: '인천교통공사 · 사원증 무임', k: '한국철도공사', i: '인천교통공사', o: '그 외 운영기관' };
@@ -1757,7 +1793,7 @@ var LINES = {
   var DEPOTS = [
     { id: '지축', name: '지축차량사업소', station: '지축', line: '3' },
     { id: '수서', name: '수서차량사업소', station: '수서', line: '3' },
-    { id: '창동', name: '창동차량사업소', station: '창동', line: '4' },
+    { id: '진접', name: '진접차량사업소', station: '진접', line: '4' },
     { id: '도봉', name: '도봉차량사업소', station: '도봉산', line: '7' },
     { id: '고덕', name: '고덕차량사업소', station: '고덕', line: '5' },
     { id: '신내', name: '신내차량사업소', station: '신내', line: '6' },
@@ -2490,7 +2526,11 @@ var LINES = {
           (isFree ? free : paid).push(ds); all.push(ds);
           return;
         }
-        if (!run || run.isFree !== isFree) { flush(); run = { isFree: isFree, pts: [pa] }; }
+        if (!run || run.isFree !== isFree || run.pts[run.pts.length - 1] !== pa) {
+          /* 앞 토막의 끝이 이 구간의 시작이 아니면(순환선 닫는 구간 등) 끊고 새로 시작한다.
+             그대로 이어 붙이면 신내→응암처럼 지도를 가로지르는 직선이 생긴다. */
+          flush(); run = { isFree: isFree, pts: [pa] };
+        }
         run.pts.push(pb);
       });
       flush();
@@ -5244,7 +5284,9 @@ var LINES = {
         var pa = COORD[pr[0]], pb = COORD[pr[1]];
         if (!pa || !pb) { cur = null; return; }
         var free = isPass(opOf(pr[0], lk)) && isPass(opOf(pr[1], lk));
-        if (!cur || cur.free !== free) { cur = { line: lk, free: free, pts: [pa] }; segs.push(cur); }
+        var tail = cur && cur.pts[cur.pts.length - 1];
+        var joined = tail && tail[0] === pa[0] && tail[1] === pa[1];
+        if (!cur || cur.free !== free || !joined) { cur = { line: lk, free: free, pts: [pa] }; segs.push(cur); }
         cur.pts.push(pb);
       });
     });
@@ -5255,9 +5297,9 @@ var LINES = {
         L.polyline(s.pts, { color: '#ffffff', weight: 9.5, opacity: .92, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
         L.polyline(s.pts, { color: c, weight: 4.9, opacity: .96, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
       } else {
-        /* 타사(불가) 구간 — 큰 화면에서도 무슨 노선인지 색이 보이도록 점선을 굵고 진하게 */
-        L.polyline(s.pts, { color: '#ffffff', weight: 6.6, opacity: .62, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
-        L.polyline(s.pts, { color: c, weight: 3.4, opacity: .8, dashArray: '6 5', lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
+        /* 타사(불가) 구간 — 같은 호선 색이 은은하게 보이되 무임 실선과 확연히 구분되는 연한 점선 */
+        L.polyline(s.pts, { color: '#ffffff', weight: 5.6, opacity: .42, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
+        L.polyline(s.pts, { color: c, weight: 2.6, opacity: .47, dashArray: '5 5', lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
       }
     });
     drawSharedCores();
@@ -6196,6 +6238,7 @@ var LINES = {
   /* ================= 지도와 패널 잇기 ================= */
   function refreshMap() {
     if (!map) return;
+    document.getElementById('map').classList.toggle('tab-prop', S.tab === 'prop');
     if (S.tab === 'prop') {
       renderPins(propList());
       drawRouteTo();
@@ -6211,15 +6254,29 @@ var LINES = {
     }
   }
 
+  function scanPins() {
+    var host = document.getElementById('map');
+    if (!host) return;
+    host.querySelectorAll('.pin, .pinP, .depotPin').forEach(function (el) {
+      var mk = el.closest('.leaflet-marker-icon');
+      (mk || el).remove();
+    });
+    var note = $('#mapNote');
+    if (note) note.hidden = true;
+  }
+
   function clearPins() {
     layers.prop.clearLayers();
     pinMarks = {};
     depotMark = null;
     $('#mapNote').hidden = true;
+    scanPins();
   }
 
   function renderPins(list) {
     if (!map) return;
+    /* 부동산 매물 핀은 오직 ‘부동산’ 탭에서만 — 노선·경로/환승 구분기/안내 지도 위에는 남기지 않는다. */
+    if (S.tab !== 'prop') { clearPins(); return; }
     layers.prop.clearLayers();
     pinMarks = {};
     var dep = M.DEPOTS.filter(function (d) { return d.id === S.depot; })[0] || M.DEPOTS[0];
