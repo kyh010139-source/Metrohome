@@ -5888,6 +5888,16 @@ var LINES = {
       return html;
     }
 
+    if (!S.from || !S.to) {
+      var need = !S.from && !S.to ? '출발역과 도착역' : (!S.from ? '출발역' : '도착역');
+      html += '<div class="note"><b>' + need + '을 골라 주세요</b><p>' +
+        (S.from ? esc(S.from) + '에서 출발합니다. ' : '') + (S.to ? esc(S.to) + '에 도착합니다. ' : '') +
+        '카드를 눌러 역을 고르면 경로를 계산해 지도에 보여 줍니다.</p>' +
+        '<p class="nSub">지도에서 역을 클릭해도 됩니다.</p></div>';
+      html += '<div class="acts"><button class="ghost" data-act="fit">지도 전체 보기</button></div></div>';
+      return html;
+    }
+
     if (!d || !r) {
       html += '<div class="note warn"><b>경로를 찾지 못했어요</b><p>' + esc(S.from) + ' → ' + esc(S.to) +
         ' 구간의 연결 정보가 없습니다. 두 역을 다시 골라 주세요.</p></div></div>';
