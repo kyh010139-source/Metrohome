@@ -4194,6 +4194,11 @@ var LINES = {
     var p = $('#panel');
     p.classList.add('on');
     p.setAttribute('aria-hidden', 'false');
+    /* 경로 화면 ‘환승 정보’처럼 특정 역을 펼친 채 열면 그 카드로 스크롤 */
+    if (kind === 'xfer' && state.expanded) {
+      var b = $('#panelBody'), row = b && b.querySelector ? b.querySelector('[data-st="' + state.expanded + '"]') : null;
+      if (row && row.scrollIntoView) { try { row.scrollIntoView({ block: 'center' }); } catch (e) {} }
+    }
     var inp = $('#pSearch');
     if (inp && kind === 'search') { try { inp.focus(); } catch (e) {} }
   }
