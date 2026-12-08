@@ -1693,6 +1693,33 @@ var LINES = {
     return out;
   })();
 
+  function pairKey(a, b) { return a < b ? a + '|' + b : b + '|' + a; }
+
+  /* 두 노선 이상이 같은 두 역을 잇는 구간(을지로4가↔동대문역사문화공원, 안산 일대 4호선/수인분당 등).
+     그대로 겹쳐 그리면 위에 그린 노선의 흰 테두리에 아래 노선이 통째로 가려져 ‘끊긴 선’처럼 보인다.
+     → 공유 구간은 노선별로 선로 수직 방향으로 살짝 비켜 그린다. */
+  var SHARED_PAIRS = (function () {
+    var seen = {}, out = {};
+    SEG_ORDER.forEach(function (lk) {
+      (SEG_PAIRS[lk] || []).forEach(function (p) {
+        var k = pairKey(p[0], p[1]);
+        (seen[k] = seen[k] || []).push(lk);
+      });
+    });
+    Object.keys(seen).forEach(function (k) {
+      if (seen[k].length > 1) out[k] = seen[k].sort();
+    });
+    return out;
+  })();
+  function pairShift(lk, a, b) {
+    var grp = SHARED_PAIRS[pairKey(a, b)];
+    if (!grp) return 0;
+    var i = grp.indexOf(lk);
+    if (i < 0) return 0;
+    var step = 6.4;                      /* 지도 단위 1 = 10m · 선로 폭 5.6에 맞춰 띄운다 */
+    return (i - (grp.length - 1) / 2) * step;
+  }
+
   /* 실제 종착역 — 같은 계통(본선·지선·순환 엣지) 안에서 이웃이 하나뿐인 역.
      2호선 시청·충정로·성수, 6호선 응암·구산 같은 순환선 안쪽 역은 여기서 빠지고
      연천·인천·신창·서동탄·광명·까치산·신설동·신내 같은 말단 역만 남는다. */
@@ -2433,38 +2460,52 @@ var LINES = {
 
   /* ================= 지도 ================= */
   function mapSegments() {
-    var paid = [], free = [], all = [];
+    var paid = [], free = [], all = [], names = {};
+    function r2(p) { return r1(p.x) + ' ' + r1(p.y); }
     SEG_ORDER.forEach(function (lk) {
-      var cur = null;
+      var run = null;
+      function flush() {
+        if (run && run.pts.length > 1) {
+          var d = 'M' + r2(run.pts[0]);
+          for (var i = 1; i < run.pts.length; i++) d += 'L' + r2(run.pts[i]);
+          var s = { line: lk, isFree: run.isFree, d: d };
+          (run.isFree ? free : paid).push(s); all.push(s);
+        }
+        run = null;
+      }
       (SEG_PAIRS[lk] || []).forEach(function (pair) {
         var a = pair[0], b = pair[1];
-        var isFree = isPass(opOf(a, lk)) && isPass(opOf(b, lk));
         var pa = ST[a] && ST[a].p, pb = ST[b] && ST[b].p;
-        if (!pa || !pb) { cur = null; return; }
-        if (!cur || cur.isFree !== isFree) {
-          cur = { line: lk, isFree: isFree, d: 'M' + r1(pa.x) + ' ' + r1(pa.y) };
-          (isFree ? free : paid).push(cur);
-          all.push(cur);
+        if (!pa || !pb) { flush(); return; }
+        names[a] = names[b] = 1;
+        var isFree = isPass(opOf(a, lk)) && isPass(opOf(b, lk));
+        var sh = pairShift(lk, a, b);
+        if (sh) {
+          /* 공유 구간 — 노선끼리 비켜 그리는 한 토막으로 따로 내보낸다 */
+          var dx = pb.x - pa.x, dy = pb.y - pa.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
+          var nx = -dy / len * sh, ny = dx / len * sh;
+          flush();
+          var ds = { line: lk, isFree: isFree,
+            d: 'M' + r1(pa.x + nx) + ' ' + r1(pa.y + ny) + 'L' + r1(pb.x + nx) + ' ' + r1(pb.y + ny) };
+          (isFree ? free : paid).push(ds); all.push(ds);
+          return;
         }
-        cur.d += 'L' + r1(pb.x) + ' ' + r1(pb.y);
+        if (!run || run.isFree !== isFree) { flush(); run = { isFree: isFree, pts: [pa] }; }
+        run.pts.push(pb);
       });
+      flush();
     });
-    return { paid: paid, free: free, all: all };
+    return { paid: paid, free: free, all: all, names: names };
   }
   function r1(v) { return Math.round(v * 10) / 10; }
 
   /* 모든 역이 선로(폴리라인) 위에 있는지 확인 — 고립 역이 있으면 목록으로 돌려준다 */
   function mapCoverage() {
-    var seg = mapSegments(), pts = {};
-    seg.all.forEach(function (s) {
-      var m = String(s.d).match(/-?\d+(?:\.\d+)? -?\d+(?:\.\d+)?/g) || [];
-      m.forEach(function (p) { pts[p] = 1; });
-    });
+    var seg = mapSegments(), covered = seg.names || {};
     var iso = [];
     Object.keys(ST).forEach(function (n) {
-      var p = ST[n].p;
-      if (!p) { iso.push(n); return; }
-      if (!pts[r1(p.x) + ' ' + r1(p.y)]) iso.push(n);
+      if (!ST[n].p) { iso.push(n); return; }
+      if (!covered[n]) iso.push(n);
     });
     return { total: Object.keys(ST).length, isolated: iso, paths: seg.all.length,
       free: seg.free.length, paid: seg.paid.length };
@@ -5219,7 +5260,37 @@ var LINES = {
         L.polyline(s.pts, { color: c, weight: 3.4, opacity: .8, dashArray: '6 5', lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
       }
     });
+    drawSharedCores();
     window.__PC_SEGS = segs.length;
+  }
+
+  /* 같은 두 역을 두 노선 이상이 지나면(을지로4가↔동대문역사문화공원, 안산 일대 4호선/수인분당 등)
+     나중에 그린 노선의 흰 테두리가 앞 노선을 통째로 덮어 ‘끊긴 선’처럼 보인다.
+     → 가려지는 노선의 색을 가는 심지(core)로 덧그려 두 노선이 이어져 보이게 한다. */
+  function drawSharedCores() {
+    var order = {};
+    M.SEG_ORDER.forEach(function (lk) {
+      (M.SEG_PAIRS[lk] || []).forEach(function (p) {
+        var k = p[0] < p[1] ? p[0] + '|' + p[1] : p[1] + '|' + p[0];
+        (order[k] = order[k] || []).push({ line: lk, a: p[0], b: p[1] });
+      });
+    });
+    Object.keys(order).forEach(function (k) {
+      var grp = order[k];
+      if (grp.length < 2) return;
+      /* 실제로 그려지는 순서(유료 먼저·같으면 SEG_ORDER 순서) 에서 맨 먼저 그린 것이 가려진다 */
+      function rank(x) {
+        var free = isPass(opOf(x.a, x.line)) && isPass(opOf(x.b, x.line));
+        return (free ? 1000 : 0) + M.SEG_ORDER.indexOf(x.line);
+      }
+      grp.sort(function (x, y) { return rank(x) - rank(y); });
+      var under = grp[0];
+      var pa = COORD[under.a], pb = COORD[under.b];
+      if (!pa || !pb) return;
+      var c = lineColor(under.line);
+      var free = isPass(opOf(under.a, under.line)) && isPass(opOf(under.b, under.line));
+      L.polyline([pa, pb], { color: c, weight: free ? 1.9 : 1.5, opacity: 1, lineCap: 'round', interactive: false }).addTo(layers.line);
+    });
   }
 
   function buildStations() {
