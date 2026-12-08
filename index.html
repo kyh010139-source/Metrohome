@@ -84,6 +84,12 @@ b,strong{font-weight:800}
 #tabs .tab:hover{color:var(--ink2)}
 #tabs .tab.on{color:var(--brand);border-bottom-color:var(--brand)}
 #pane{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:13px 14px 30px;background:#f7f9fd;scrollbar-width:thin;scrollbar-color:#cfd9e8 transparent}
+/* 환승 구분기 — 검색·호선 필터는 목록 위 고정 영역 */
+.xTop{position:sticky;top:-13px;z-index:6;background:#f7f9fd;padding:13px 0 8px;margin:-13px 0 0;
+  box-shadow:0 8px 12px -10px rgba(13,26,43,.22)}
+.xTop .xSearch{margin-top:0}
+.xChips{margin-top:8px}
+.xWrap{margin-top:6px}
 #pane::-webkit-scrollbar{width:9px}
 #pane::-webkit-scrollbar-thumb{background:#cfd9e8;border-radius:9px;border:3px solid #f7f9fd}
 
@@ -92,7 +98,12 @@ b,strong{font-weight:800}
 #map{position:absolute;inset:0;background:#e8eef7}
 #map.style-none{background:#eef2f8}
 #map.style-none .leaflet-tile-pane{display:none}
+/* 상세지도 — OSM 기본 타일의 짙은 고속도로 핑크·주황을 눌러 노선 색만 돌보이게 */
+#map.style-detail .leaflet-tile-pane{filter:saturate(.38) brightness(1.03) contrast(.94)}
 #map.style-light .leaflet-tile-pane{filter:grayscale(.88) brightness(1.05) contrast(.86) opacity(.92)}
+/* 경로 표시 중 — 고른 경로만 또렷하게, 나머지 노선·역·이름표·벳지는 18%로 */
+#map.routing .leaflet-overlay-pane{opacity:.18;transition:opacity .2s ease}
+#map.routing .stLbl,#map.routing .term{opacity:.18;transition:opacity .2s ease}
 .leaflet-container{font-family:inherit;background:#e8eef7}
 .leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.85)}
 .leaflet-bar a{color:#1f2d40}
@@ -220,6 +231,15 @@ b,strong{font-weight:800}
 .endBtn .tag{margin-top:3px}
 .swapBtn{width:34px;height:34px;border-radius:10px;background:#fff;border:1px solid var(--hair);color:var(--ink2);font-size:15px;font-weight:800}
 .swapBtn:hover{background:#eef4ff;color:var(--brand);border-color:#c6d5f0}
+.endWrap{position:relative;min-width:0}
+.endWrap .endBtn{width:100%;padding-right:26px}
+.endX{position:absolute;top:6px;right:6px;width:19px;height:19px;border-radius:50%;background:#eef2f8;border:0;
+  color:#64748b;font-size:12px;font-weight:900;line-height:1;display:grid;place-items:center;padding:0}
+.endX:hover{background:#dfe7f3;color:#0d1a2b}
+.endsBar{display:flex;justify-content:flex-end;margin-top:5px}
+.endsReset{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:0;border-radius:8px;
+  background:transparent;color:var(--faint);font-size:10.8px;font-weight:800}
+.endsReset:hover{background:#eef2f8;color:var(--ink2)}
 
 .when{margin-top:10px;padding:10px 11px;background:#fff;border:1px solid var(--hair);border-radius:13px}
 .wRow{display:flex;align-items:center;gap:6px}
@@ -561,6 +581,12 @@ b,strong{font-weight:800}
   #tabs::-webkit-scrollbar { display: none; }
   #tabs .tab { flex: 1 0 auto; padding: 0 10px; height: 41px; font-size: 12px; white-space: nowrap; }
   #pane { padding: 11px 11px calc(20px + env(safe-area-inset-bottom)); }
+  /* 환승 구분기 — 폰에서는 검색+필터 한 줄로 접어 목록 자리를 지킨다 */
+  .xTop { top: -11px; padding: 11px 0 6px; margin: -11px 0 0; }
+  .chips.xChips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 11px 3px;
+    margin: 6px -11px 0; -webkit-overflow-scrolling: touch; }
+  .xChips::-webkit-scrollbar { display: none; }
+  .xChips .chip { flex: 0 0 auto; }
   #legend { display: none; }
   #styleBar { top: 8px; right: 8px; left: auto; padding: 3px; gap: 2px; }
   #btnDepotGo { display: none; }
@@ -1503,7 +1529,7 @@ var LINES = {
       ['오빈', K], ['양평(경의)', K], ['원덕', K], ['용문', K], ['지평', K]
     ]},
     '분당': { label: '수인분당', color: '#F5A200', stations: [
-      ['왕십리', K], ['서울숲', K], ['압구정로데오', K], ['강남구청', K], ['선정릉', K],
+      ['청량리', K], ['왕십리', K], ['서울숲', K], ['압구정로데오', K], ['강남구청', K], ['선정릉', K],
       ['선릉', K], ['한티', K], ['도곡', K], ['구룡', K], ['개포동', K],
       ['대모산입구', K], ['수서', K], ['복정', K], ['가천대', K], ['태평', K],
       ['모란', K], ['야탑', K], ['이매', K], ['서현', K], ['수내', K],
@@ -1636,6 +1662,66 @@ var LINES = {
     '5마천': '5', '경의서울': '경의' };
   function lineGroup(lk) { return BRANCH_OF[lk] || lk; }
 
+  /* 순환선을 닫는 구간 — 배열의 첫 역과 끝 역이 실제로 이어지는 곳.
+     2호선 본선(을지로 순환: 시청~충정로)과 6호선 응암 순환(응암~구산)은
+     배열만으로는 고리가 닫히지 않아 선로·경로가 끊긴다. 여기서 닫아 준다. */
+  var LOOP_EDGES = [
+    { line: '2', from: '충정로', to: '시청' },
+    { line: '6', from: '구산', to: '응암' }
+  ];
+
+  /* 한 노선(계통) 안에서 그 역의 운영기관 */
+  function opOf(name, lk) {
+    var L = LINES[lk];
+    if (!L || !L.stations) return null;
+    for (var i = 0; i < L.stations.length; i++) if (L.stations[i][0] === name) return L.stations[i][1];
+    return null;
+  }
+
+  /* 계통별 선로 구간 목록 — 역 배열 순서대로 + 순환선을 닫는 구간.
+     노선도(SVG)와 PC 지도(Leaflet), 종착역 판정이 모두 이 목록을 쓴다. */
+  var SEG_PAIRS = (function () {
+    var out = {};
+    SEG_ORDER.forEach(function (lk) {
+      var L = LINES[lk];
+      if (!L || !L.stations || L.stations.length < 2) return;
+      var arr = [];
+      for (var i = 1; i < L.stations.length; i++) arr.push([L.stations[i - 1][0], L.stations[i][0]]);
+      out[lk] = arr;
+    });
+    LOOP_EDGES.forEach(function (e) { (out[e.line] = out[e.line] || []).push([e.from, e.to]); });
+    return out;
+  })();
+
+  /* 실제 종착역 — 같은 계통(본선·지선·순환 엣지) 안에서 이웃이 하나뿐인 역.
+     2호선 시청·충정로·성수, 6호선 응암·구산 같은 순환선 안쪽 역은 여기서 빠지고
+     연천·인천·신창·서동탄·광명·까치산·신설동·신내 같은 말단 역만 남는다. */
+  var TERMINALS = (function () {
+    var deg = {}, nb = {};
+    function touch(g, a, b) {
+      var k1 = a + '|' + g, k2 = b + '|' + g;
+      deg[k1] = (deg[k1] || 0) + 1;
+      deg[k2] = (deg[k2] || 0) + 1;
+      (nb[k1] = nb[k1] || []).push(b);
+      (nb[k2] = nb[k2] || []).push(a);
+    }
+    SEG_ORDER.forEach(function (lk) {
+      var g = lineGroup(lk);
+      (SEG_PAIRS[lk] || []).forEach(function (p) { touch(g, p[0], p[1]); });
+    });
+    var out = [], seen = {};
+    Object.keys(deg).forEach(function (k) {
+      if (deg[k] !== 1) return;
+      var i = k.lastIndexOf('|'), name = k.slice(0, i), g = k.slice(i + 1);
+      var lbl = (LINES[g] && LINES[g].label) || g;
+      if (seen[name + '|' + lbl]) return;
+      seen[name + '|' + lbl] = 1;
+      out.push({ station: name, group: g, line: g, label: lbl, neighbor: (nb[k] || [])[0] });
+    });
+    return out;
+  })();
+  function terminals() { return TERMINALS; }
+
   var OP_NAME = { m: '서울교통공사', p: '인천교통공사 · 사원증 무임', k: '한국철도공사', i: '인천교통공사', o: '그 외 운영기관' };
 
   /* 사원증으로 그냥 타고 내릴 수 있는 운영기관인가 */
@@ -1704,6 +1790,13 @@ var LINES = {
         op2 = s[1];
         addEdge(key(s[0], main), key(s[0], bk), 1.6, 'ride', isPass(op1) && isPass(op2));
       });
+    });
+
+    /* 순환선을 닫는 구간(2호선 충정로↔시청, 6호선 구산↔응암) — 경로 탐색에서도 이어진다. */
+    LOOP_EDGES.forEach(function (e) {
+      var oa = opOf(e.from, e.line), ob = opOf(e.to, e.line);
+      if (oa == null || ob == null) return;
+      addEdge(key(e.from, e.line), key(e.to, e.line), 2.0, 'ride', isPass(oa) && isPass(ob));
     });
   })();
 
@@ -2342,19 +2435,19 @@ var LINES = {
   function mapSegments() {
     var paid = [], free = [], all = [];
     SEG_ORDER.forEach(function (lk) {
-      var st = LINES[lk].stations, cur = null;
-      for (var i = 1; i < st.length; i++) {
-        var a = st[i - 1], b = st[i];
-        var isFree = isPass(a[1]) && isPass(b[1]);
-        var pa = ST[a[0]] && ST[a[0]].p, pb = ST[b[0]] && ST[b[0]].p;
-        if (!pa || !pb) { cur = null; continue; }
+      var cur = null;
+      (SEG_PAIRS[lk] || []).forEach(function (pair) {
+        var a = pair[0], b = pair[1];
+        var isFree = isPass(opOf(a, lk)) && isPass(opOf(b, lk));
+        var pa = ST[a] && ST[a].p, pb = ST[b] && ST[b].p;
+        if (!pa || !pb) { cur = null; return; }
         if (!cur || cur.isFree !== isFree) {
           cur = { line: lk, isFree: isFree, d: 'M' + r1(pa.x) + ' ' + r1(pa.y) };
           (isFree ? free : paid).push(cur);
           all.push(cur);
         }
         cur.d += 'L' + r1(pb.x) + ' ' + r1(pb.y);
-      }
+      });
     });
     return { paid: paid, free: free, all: all };
   }
@@ -2636,44 +2729,40 @@ var LINES = {
     return false;
   }
 
-  /* 각 계통(본선·지선)의 양 끝 역 바깥에 노선 이름 pill 을 붙인다.
+  /* 실제 종착역(순환선 안쪽 역 제외) 바깥에만 노선 이름 pill 을 붙인다.
      px = 화면 1px에 해당하는 지도 좌표 → 확대해도 같은 화면 크기로 보인다.
-     무임 노선 = 노선 고유색 채움 + 대비 글씨 · 타사(불가) 노선 = 연한 회색 바탕 + 얇은 회색 테두리 */
+     무임 노선 = 노선 고유색 채움 + 대비 글씨 · 타사(불가) 노선 = 연한 회색 바탕 + 얕은 회색 테두리 */
   function lineTagSvg(px) {
     var items = [], boxes = [];
     var fs = 8.4 * px, h = 14.6 * px, gap = 10.5 * px;
-    SEG_ORDER.forEach(function (lk) {
-      var L = LINES[lk];
-      if (!L || !L.stations || L.stations.length < 2) return;
-      var st = L.stations;
-      var ends = [[0, 1], [st.length - 1, st.length - 2]];
-      ends.forEach(function (pair) {
-        var pe = ST[st[pair[0]][0]] && ST[st[pair[0]][0]].p;
-        var pn = ST[st[pair[1]][0]] && ST[st[pair[1]][0]].p;
-        if (!pe || !pn) return;
-        var dx = pe.x - pn.x, dy = pe.y - pn.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
-        dx /= len; dy /= len;
-        var label = lineLabel(lk), wtxt = 0, i;
-        for (i = 0; i < label.length; i++) wtxt += (label.charCodeAt(i) >= 0x2E80 ? fs * 0.98 : fs * 0.6);
-        var w = wtxt + 8.6 * px;
-        var cx = pe.x + dx * (gap + w / 2), cy = pe.y + dy * (gap + h / 2);
-        var box = { x1: cx - w / 2, y1: cy - h / 2, x2: cx + w / 2, y2: cy + h / 2 };
-        for (var bi = 0; bi < boxes.length; bi++) {
-          var o = boxes[bi];
-          if (Math.min(box.x2, o.x2) > Math.max(box.x1, o.x1) && Math.min(box.y2, o.y2) > Math.max(box.y1, o.y1)) return;
-        }
-        boxes.push(box);
-        var freeLine = lineIsFree(lk);
-        var col = freeLine ? lineColor(lk) : '#f8fafc';
-        var ink = freeLine ? contrastOn(col) : '#64748b';
-        var stroke = freeLine ? '#fff' : '#cbd5e1';
-        var sw = freeLine ? 1.4 * px : Math.max(0.7 * px, 0.9);
-        items.push('<rect class="' + (freeLine ? 'ltFree' : 'ltPaid') + '" x="' + r1(box.x1) + '" y="' + r1(box.y1) +
-          '" width="' + r1(w) + '" height="' + r1(h) + '" rx="' + r1(h / 2) + '" fill="' + col +
-          '" stroke="' + stroke + '" stroke-width="' + r1(sw) + '"/>');
-        items.push('<text class="lt" x="' + r1(cx) + '" y="' + r1(cy + fs * 0.34) + '" text-anchor="middle"' +
-          ' font-size="' + fs.toFixed(2) + '" font-weight="800" fill="' + ink + '" letter-spacing="-.2">' + esc(label) + '</text>');
-      });
+    TERMINALS.forEach(function (t) {
+      var lk = t.group, L = LINES[lk];
+      if (!L || SEG_ORDER.indexOf(lk) === -1) return;
+      var pe = ST[t.station] && ST[t.station].p;
+      var pn = ST[t.neighbor] && ST[t.neighbor].p;
+      if (!pe || !pn) return;
+      var dx = pe.x - pn.x, dy = pe.y - pn.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
+      dx /= len; dy /= len;
+      var label = L.label, wtxt = 0, i;
+      for (i = 0; i < label.length; i++) wtxt += (label.charCodeAt(i) >= 0x2E80 ? fs * 0.98 : fs * 0.6);
+      var w = wtxt + 8.6 * px;
+      var cx = pe.x + dx * (gap + w / 2), cy = pe.y + dy * (gap + h / 2);
+      var box = { x1: cx - w / 2, y1: cy - h / 2, x2: cx + w / 2, y2: cy + h / 2 };
+      for (var bi = 0; bi < boxes.length; bi++) {
+        var o = boxes[bi];
+        if (Math.min(box.x2, o.x2) > Math.max(box.x1, o.x1) && Math.min(box.y2, o.y2) > Math.max(box.y1, o.y1)) return;
+      }
+      boxes.push(box);
+      var freeLine = lineIsFree(lk);
+      var col = freeLine ? lineColor(lk) : '#f8fafc';
+      var ink = freeLine ? contrastOn(col) : '#64748b';
+      var stroke = freeLine ? '#fff' : '#cbd5e1';
+      var sw = freeLine ? 1.4 * px : Math.max(0.7 * px, 0.9);
+      items.push('<rect class="' + (freeLine ? 'ltFree' : 'ltPaid') + '" x="' + r1(box.x1) + '" y="' + r1(box.y1) +
+        '" width="' + r1(w) + '" height="' + r1(h) + '" rx="' + r1(h / 2) + '" fill="' + col +
+        '" stroke="' + stroke + '" stroke-width="' + r1(sw) + '"/>');
+      items.push('<text class="lt" x="' + r1(cx) + '" y="' + r1(cy + fs * 0.34) + '" text-anchor="middle"' +
+        ' font-size="' + fs.toFixed(2) + '" font-weight="800" fill="' + ink + '" letter-spacing="-.2">' + esc(label) + '</text>');
     });
     return { svg: '<g class="lineTags">' + items.join('') + '</g>', boxes: boxes };
   }
@@ -2995,6 +3084,54 @@ var LINES = {
         '" fill="none" stroke="#c0392b" stroke-width="' + (2.6 * sc).toFixed(2) + '"/>');
     }
     g.innerHTML = out.join('');
+    refreshRouteHL(mid);
+  }
+
+  /* 선택한 경로만 지도에 굵게 그리고, 나머지 노선·역·이름표는 흐리게 낮춘다.
+     출발·도착이 둘 다 있을 때만 켜지고, 하나라도 지우면 원래 노선도로 돌아온다. */
+  function refreshRouteHL(mid) {
+    if ((mid || 'main') !== 'main') return;
+    var g = $('#routeHl'), layer = $('#mapLayer');
+    if (!g || !layer) return;
+    var on = !!(state.from && state.to && state.from !== state.to);
+    var d = on ? routeData() : null;
+    if (!d || !d.r) on = false;
+    layer.classList.toggle('routing', on);
+    if (!on) { g.innerHTML = ''; return; }
+    var j = buildJourney(d.r.nodes);
+    var px = 1 / (MAPS.main.k0 || LBL_K0);
+    var out = [], dots = [];
+    j.legs.forEach(function (lg) {
+      var pts = [];
+      lg.stations.forEach(function (n) { if (ST[n] && ST[n].p) pts.push(ST[n].p); });
+      if (pts.length < 2) return;
+      var dd = 'M' + r1(pts[0].x) + ' ' + r1(pts[0].y);
+      for (var i = 1; i < pts.length; i++) dd += 'L' + r1(pts[i].x) + ' ' + r1(pts[i].y);
+      out.push('<path class="hlCase" d="' + dd + '" stroke-width="' + (11 * px).toFixed(2) + '"/>');
+      out.push('<path class="hlLine" d="' + dd + '" stroke="' + lineColor(lg.line) + '" stroke-width="' + (7 * px).toFixed(2) + '"/>');
+      lg.stations.forEach(function (n) {
+        var p = ST[n] && ST[n].p;
+        if (p) dots.push('<circle class="hlDot" cx="' + r1(p.x) + '" cy="' + r1(p.y) + '" r="' + (2.6 * px).toFixed(2) +
+          '" stroke="' + lineColor(lg.line) + '" stroke-width="' + (1.5 * px).toFixed(2) + '"/>');
+      });
+    });
+    j.transfers.forEach(function (t) {
+      var p = ST[t.station] && ST[t.station].p;
+      if (!p) return;
+      dots.push('<circle class="hlXfer" cx="' + r1(p.x) + '" cy="' + r1(p.y) + '" r="' + (6.6 * px).toFixed(2) +
+        '" stroke-width="' + (2.4 * px).toFixed(2) + '"/>');
+    });
+    if (state.from && ST[state.from] && ST[state.from].p) {
+      var a = ST[state.from].p;
+      dots.push('<circle cx="' + r1(a.x) + '" cy="' + r1(a.y) + '" r="' + (6.6 * px).toFixed(2) +
+        '" fill="#0f8f4d" stroke="#fff" stroke-width="' + (2 * px).toFixed(2) + '"/>');
+    }
+    if (state.to && ST[state.to] && ST[state.to].p) {
+      var b = ST[state.to].p;
+      dots.push('<circle cx="' + r1(b.x) + '" cy="' + r1(b.y) + '" r="' + (6.6 * px).toFixed(2) +
+        '" fill="#c0392b" stroke="#fff" stroke-width="' + (2 * px).toFixed(2) + '"/>');
+    }
+    g.innerHTML = out.join('') + '<g class="hlDots">' + dots.join('') + '</g>';
   }
 
   /* ================= 화면: 노선도 ================= */
@@ -3005,11 +3142,24 @@ var LINES = {
       var lk = s.lines[i] ? s.lines[i].line : s.lines[0].line;
       return '<i class="ldot" style="background:' + lineColor(lk) + '"></i>';
     }).join('') : '';
-    return '<button class="ep" data-ep="' + which + '">' +
-      '<span class="epTag">' + (which === 'from' ? '출발' : '도착') + '</span>' +
-      (s ? '<span class="epName">' + esc(name) + '</span><span class="epDots">' + dots + '</span>'
-        : '<span class="epName empty">역 선택</span>') +
-      '</button>';
+    var lbl = which === 'from' ? '출발' : '도착';
+    return '<div class="epCell">' +
+      '<button class="ep" data-ep="' + which + '">' +
+        '<span class="epTag">' + lbl + '</span>' +
+        (s ? '<span class="epName">' + esc(name) + '</span><span class="epDots">' + dots + '</span>'
+          : '<span class="epName empty">역 선택</span>') +
+      '</button>' +
+      (s ? '<button class="epX" data-epx="' + which + '" aria-label="' + lbl + '역 선택 취소" title="' + lbl + '역 취소">' +
+        '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' : '') +
+      '</div>';
+  }
+  function epSetHTML() {
+    return '<div class="endpointCard">' + endpointHTML('from') +
+      '<button class="swapBtn" data-swap="1" aria-label="출발·도착 바꾸기">' +
+        '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v14"/><path d="m5 15 3 3 3-3"/><path d="M16 20V6"/><path d="m13 9 3-3 3 3"/></svg>' +
+      '</button>' + endpointHTML('to') +
+      (state.from || state.to ? '<button class="epReset" data-reset="1">출발·도착 초기화</button>' : '') +
+      '</div>';
   }
 
   function renderMap() {
@@ -3040,13 +3190,14 @@ var LINES = {
                 '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v14"/><path d="m5 15 3 3 3-3"/><path d="M16 20V6"/><path d="m13 9 3-3 3 3"/></svg>' +
               '</button>' +
               endpointHTML('to') +
+              (state.from || state.to ? '<button class="epReset" data-reset="1">출발·도착 초기화</button>' : '') +
             '</div>' +
           '</div>' +
           '<div class="mapWrap" id="mapWrap" data-lbltier="near">' +
             '<div class="mapPan" id="mapPan">' +
               '<svg class="mapSvg" id="mapSvg" width="' + r1(PROJ.w) + '" height="' + r1(PROJ.h) + '" viewBox="0 0 ' +
                 r1(PROJ.w) + ' ' + r1(PROJ.h) + '">' +
-                '<g id="mapLayer">' + buildMapSvg() + '</g></svg>' +
+                '<g id="mapLayer">' + buildMapSvg() + '<g id="routeHl" class="routeHl"></g></g></svg>' +
             '</div>' +
             (state.from && state.to ? '' :
               '<div class="mapHint">노선도의 역을 눌러 <b>출발·도착</b>을 골라보세요</div>') +
@@ -3070,9 +3221,7 @@ var LINES = {
       bindMapGestures('main');
     } else {
       var ep = $('.endpointCard');
-      if (ep) ep.innerHTML = endpointHTML('from') +
-        '<button class="swapBtn" data-swap="1" aria-label="출발·도착 바꾸기">' +
-        '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v14"/><path d="m5 15 3 3 3-3"/><path d="M16 20V6"/><path d="m13 9 3-3 3 3"/></svg></button>' + endpointHTML('to');
+      if (ep) ep.outerHTML = epSetHTML();
     }
     refreshMarks('main');
   }
@@ -3239,6 +3388,7 @@ var LINES = {
           '</div>' +
           '<button class="iconBtn" data-swap="1" aria-label="출발·도착 바꾸기">' +
             '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v14"/><path d="m5 15 3 3 3-3"/><path d="M16 20V6"/><path d="m13 9 3-3 3 3"/></svg></button>' +
+          (state.from || state.to ? '<button class="routeReset" data-reset="1">초기화</button>' : '') +
         '</div>' +
         '<div class="routeScroll">' +
           '<div class="hero">' +
@@ -4237,6 +4387,7 @@ var LINES = {
   function loadArrivals(name, force) {
     var host = $('#shLive');
     if (!host) return;
+    stopLive();
     if (typeof fetch !== 'function') { host.innerHTML = ''; return; }
     host.innerHTML = '<div class="liveHead2">실시간 도착<em>불러오는 중…</em></div>';
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
@@ -4422,6 +4573,31 @@ var LINES = {
     else { toMap(); refreshMarks(); toast((which === 'from' ? '출발역' : '도착역') + ' ' + name + ' 선택됨 · ' + (which === 'from' ? '도착역' : '출발역') + '을 골라주세요'); }
   }
 
+  /* 카드의 × — 그 역 선택만 지우고 노선도로 돌아간다 */
+  function clearEndpoint(which) {
+    if (which !== 'from' && which !== 'to') return;
+    if (!state[which]) return;
+    state[which] = null;
+    closePanel();
+    state.screen = 'map';
+    if (state.tab !== 'map') showTab('map'); else renderMap();
+    toast((which === 'from' ? '출발역' : '도착역') + ' 선택을 지웠어요');
+  }
+
+  /* 초기화 — 출발·도착을 한 번에 지우고 전체 노선도로 돌아간다 */
+  function resetEndpoints() {
+    if (!state.from && !state.to) return;
+    state.from = null;
+    state.to = null;
+    state.mode = 'free';
+    state.expanded = null;
+    closePanel();
+    state.screen = 'map';
+    if (state.tab !== 'map') showTab('map'); else renderMap();
+    resetView('main');
+    toast('출발·도착을 모두 지웠어요');
+  }
+
   function gotoProperty(station) {
     closeSheet(); closePanel();
     state.scope = station || null;
@@ -4470,6 +4646,10 @@ var LINES = {
 
       var epBtn = t.closest('[data-ep]');
       if (epBtn) { openPanel('search', epBtn.dataset.ep); return; }
+
+      var epX = t.closest('[data-epx]');
+      if (epX) { clearEndpoint(epX.dataset.epx); return; }
+      if (t.closest('[data-reset]')) { resetEndpoints(); return; }
 
       if (t.closest('[data-swap]')) {
         var f = state.from; state.from = state.to; state.to = f;
@@ -4793,6 +4973,8 @@ var LINES = {
       waitFor: waitFor, phaseOf: phaseOf,
       legPlan: legPlan, firstLastAt: firstLastAt, hmOf: hmOf, toMin: toMin, dayKind: dayKind,
       lineTagSvg: lineTagSvg, contrastOn: contrastOn, renderTimeModal: renderTimeModal,
+      terminals: terminals, TERMINALS: TERMINALS, SEG_PAIRS: SEG_PAIRS, LOOP_EDGES: LOOP_EDGES,
+      clearEndpoint: clearEndpoint, resetEndpoints: resetEndpoints, refreshRouteHL: refreshRouteHL,
       openTimeModal: openTimeModal, closeTimeModal: closeTimeModal, commitTime: commitTime,
       toggleTimeFlag: toggleTimeFlag, timeDraft: timeDraft, previewSchedule: previewSchedule,
       routeSummaryText: routeSummaryText, copyText: copyText, shareRoute: shareRoute,
@@ -5006,19 +5188,24 @@ var LINES = {
   }
 
   /* ---------- 노선 ---------- */
+  function opOf(name, lk) {
+    var L = M.LINES[lk].stations;
+    for (var i = 0; i < L.length; i++) if (L[i][0] === name) return L[i][1];
+    return null;
+  }
   function buildLines() {
     if (!map) return;
     var segs = [];
     Object.keys(M.LINES).forEach(function (lk) {
-      var st = M.LINES[lk].stations, cur = null;
-      for (var i = 1; i < st.length; i++) {
-        var a = st[i - 1], b = st[i];
-        var pa = COORD[a[0]], pb = COORD[b[0]];
-        if (!pa || !pb) { cur = null; continue; }
-        var free = isPass(a[1]) && isPass(b[1]);
+      var pairs = (M.SEG_PAIRS && M.SEG_PAIRS[lk]) || [];
+      var cur = null;
+      pairs.forEach(function (pr) {
+        var pa = COORD[pr[0]], pb = COORD[pr[1]];
+        if (!pa || !pb) { cur = null; return; }
+        var free = isPass(opOf(pr[0], lk)) && isPass(opOf(pr[1], lk));
         if (!cur || cur.free !== free) { cur = { line: lk, free: free, pts: [pa] }; segs.push(cur); }
         cur.pts.push(pb);
-      }
+      });
     });
     segs.sort(function (a, b) { return (a.free ? 1 : 0) - (b.free ? 1 : 0); });
     segs.forEach(function (s) {
@@ -5027,8 +5214,9 @@ var LINES = {
         L.polyline(s.pts, { color: '#ffffff', weight: 9.5, opacity: .92, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
         L.polyline(s.pts, { color: c, weight: 4.9, opacity: .96, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
       } else {
-        L.polyline(s.pts, { color: '#ffffff', weight: 5.6, opacity: .55, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
-        L.polyline(s.pts, { color: c, weight: 2.8, opacity: .72, dashArray: '1 7', lineCap: 'round', interactive: false }).addTo(layers.line);
+        /* 타사(불가) 구간 — 큰 화면에서도 무슨 노선인지 색이 보이도록 점선을 굵고 진하게 */
+        L.polyline(s.pts, { color: '#ffffff', weight: 6.6, opacity: .62, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
+        L.polyline(s.pts, { color: c, weight: 3.4, opacity: .8, dashArray: '6 5', lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
       }
     });
     window.__PC_SEGS = segs.length;
@@ -5096,43 +5284,37 @@ var LINES = {
     var z = map.getZoom();
     if (z < 8.2) return;
     var seen = {};
-    M.SEG_ORDER.forEach(function (lk) {
-      var L0 = M.LINES[lk];
-      if (!L0 || !L0.stations || L0.stations.length < 2) return;
-      var st = L0.stations;
-      var ends = [[0, 1], [st.length - 1, st.length - 2]];
-      ends.forEach(function (pair) {
-        var eName = st[pair[0]][0], nName = st[pair[1]][0];
-        var pe = COORD[eName], pn = COORD[nName];
-        if (!pe || !pn) return;
-        var key = eName + '|' + L0.label;
-        if (seen[key]) return;
-        var p1 = map.latLngToContainerPoint(pe), p2 = map.latLngToContainerPoint(pn);
-        var dx = p1.x - p2.x, dy = p1.y - p2.y, len = Math.hypot(dx, dy) || 1;
-        dx /= len; dy /= len;
-        var label = L0.label;
-        var w = Math.round(label.length * 11.4 + 14), h = 19;
-        var gap = 11;
-        var cx = p1.x + dx * (gap + w / 2), cy = p1.y + dy * (gap + h / 2);
-        var box = { x1: cx - w / 2, y1: cy - h / 2, x2: cx + w / 2, y2: cy + h / 2 };
-        if (box.x2 < -40 || box.x1 > map.getSize().x + 40 || box.y2 < -40 || box.y1 > map.getSize().y + 40) return;
-        if (hit(box, badgeBoxes)) return;
-        seen[key] = 1;
-        badgeBoxes.push(box);
-        var freeLine = M.lineIsFree(lk);
-        var bg = freeLine ? lineColor(lk) : '#f1f5f9';
-        var ink = freeLine ? M.contrastOn(bg) : '#64748b';
-        var brd = freeLine ? 'rgba(255,255,255,.95)' : '#cbd5e1';
-        var anchor = map.containerPointToLatLng([box.x1, box.y1]);
-        L.marker(anchor, {
-          icon: L.divIcon({
-            className: 'dv', iconSize: [0, 0], iconAnchor: [0, 0], keyboard: false,
-            html: '<span class="term' + (freeLine ? ' free' : ' paid') + '" style="background:' + bg +
-              ';color:' + ink + ';border-color:' + brd + ';width:' + w + 'px;height:' + h + 'px">' + esc(label) + '</span>'
-          }),
-          interactive: false, keyboard: false, zIndexOffset: 0
-        }).addTo(layers.badge);
-      });
+    /* 종착역 뱃지는 실제 노선 끝(외부로 뻗은 말단 역)에만 — 순환선 안쪽·중간 환승역에는 달지 않는다 */
+    (M.terminals ? M.terminals() : []).forEach(function (t) {
+      var eName = t.station, nName = t.neighbor, label = t.label;
+      var pe = COORD[eName], pn = COORD[nName];
+      if (!pe || !pn) return;
+      var key = eName + '|' + label;
+      if (seen[key]) return;
+      var p1 = map.latLngToContainerPoint(pe), p2 = map.latLngToContainerPoint(pn);
+      var dx = p1.x - p2.x, dy = p1.y - p2.y, len = Math.hypot(dx, dy) || 1;
+      dx /= len; dy /= len;
+      var w = Math.round(label.length * 11.4 + 14), h = 19;
+      var gap = 11;
+      var cx = p1.x + dx * (gap + w / 2), cy = p1.y + dy * (gap + h / 2);
+      var box = { x1: cx - w / 2, y1: cy - h / 2, x2: cx + w / 2, y2: cy + h / 2 };
+      if (box.x2 < -40 || box.x1 > map.getSize().x + 40 || box.y2 < -40 || box.y1 > map.getSize().y + 40) return;
+      if (hit(box, badgeBoxes)) return;
+      seen[key] = 1;
+      badgeBoxes.push(box);
+      var freeLine = M.lineIsFree(t.group);
+      var bg = freeLine ? lineColor(t.group) : '#f1f5f9';
+      var ink = freeLine ? M.contrastOn(bg) : '#64748b';
+      var brd = freeLine ? 'rgba(255,255,255,.95)' : '#cbd5e1';
+      var anchor = map.containerPointToLatLng([box.x1, box.y1]);
+      L.marker(anchor, {
+        icon: L.divIcon({
+          className: 'dv', iconSize: [0, 0], iconAnchor: [0, 0], keyboard: false,
+          html: '<span class="term' + (freeLine ? ' free' : ' paid') + '" style="background:' + bg +
+            ';color:' + ink + ';border-color:' + brd + ';width:' + w + 'px;height:' + h + 'px">' + esc(label) + '</span>'
+        }),
+        interactive: false, keyboard: false, zIndexOffset: 0
+      }).addTo(layers.badge);
     });
   }
 
@@ -5411,10 +5593,16 @@ var LINES = {
   }
 
   /* ---------- 경로 지도 표시 ---------- */
+  function setRouteDim(on) {
+    var el = document.getElementById('map');
+    if (el) el.classList.toggle('routing', !!on);
+  }
+
   function drawRouteTo(name) {
     if (!map) return;
     layers.route.clearLayers();
     routeState.line = null;
+    setRouteDim(false);
     if (S.tab !== 'route') return;
     var info = routeInfo();
     if (!info || !info.r) return;
@@ -5425,26 +5613,27 @@ var LINES = {
       var pts = lg.stations.map(function (n) { return COORD[n]; }).filter(Boolean);
       if (pts.length < 2) return;
       allPts = allPts.concat(pts);
-      L.polyline(pts, { pane: 'routePane', color: '#ffffff', weight: 13, opacity: .92, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.route);
-      L.polyline(pts, { pane: 'routePane', color: lineColor(lg.line), weight: 7, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.route);
+      L.polyline(pts, { pane: 'routePane', color: '#ffffff', weight: 14.5, opacity: .95, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.route);
+      L.polyline(pts, { pane: 'routePane', color: lineColor(lg.line), weight: 8, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.route);
     });
     /* 경로 위 역 표시 — 노선선보다 위에 작은 흰 점 */
     j.legs.forEach(function (lg) {
       lg.stations.forEach(function (n) {
         var ll = COORD[n];
         if (!ll) return;
-        L.circleMarker(ll, { pane: 'routePane', radius: 2.1, color: lineColor(lg.line), weight: 1.4, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(layers.route);
+        L.circleMarker(ll, { pane: 'routePane', radius: 2.5, color: lineColor(lg.line), weight: 1.6, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(layers.route);
       });
     });
     j.transfers.forEach(function (t) {
       var ll = COORD[t.station];
       if (!ll) return;
-      L.circleMarker(ll, { pane: 'routePane', radius: 6.5, color: '#1246b8', weight: 2.4, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(layers.route);
+      L.circleMarker(ll, { pane: 'routePane', radius: 6.8, color: '#1246b8', weight: 2.6, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(layers.route);
     });
+    if (!allPts.length) return;
+    setRouteDim(true);
     var a = COORD[S.from], b = COORD[S.to];
     if (a) addDiv(layers.route, a, '<span class="rtEnd start">출</span>', '');
     if (b) addDiv(layers.route, b, '<span class="rtEnd end">도</span>', '');
-    if (!allPts.length) return;
     var key = S.from + '>' + S.to;
     if (routeState.key !== key || name === 'force' || name === 'home') {
       routeState.key = key;
@@ -5558,11 +5747,14 @@ var LINES = {
     var name = which === 'from' ? S.from : S.to;
     var st = name && M.ST[name];
     var lbl = which === 'from' ? '출발' : '도착';
-    return '<button class="endBtn" data-act="pick" data-v="' + which + '">' +
+    return '<div class="endWrap">' +
+      '<button class="endBtn" data-act="pick" data-v="' + which + '">' +
       '<span class="eLbl">' + lbl + '</span>' +
       (name ? '<b>' + esc(name) + '</b><span class="eLines">' + (st ? M.lineKeysOf(name).join(' · ') : '') + '</span>' + passTag(name)
         : '<b class="ph">역을 고르세요</b><span class="eLines"></span>') +
-      '</button>';
+      '</button>' +
+      (name ? '<button class="endX" data-act="clear-end" data-v="' + which + '" title="' + lbl + '역 취소" aria-label="' + lbl + '역 선택 취소">×</button>' : '') +
+      '</div>';
   }
 
   function routePanel() {
@@ -5596,6 +5788,12 @@ var LINES = {
     html += '<div class="ends">' + endBtn('from') +
       '<button class="swapBtn" data-act="swap" title="출발·도착 바꾸기" aria-label="출발·도착 바꾸기">⇅</button>' +
       endBtn('to') + '</div>';
+    if (S.from || S.to) {
+      html += '<div class="endsBar">' +
+        '<button class="endsReset" data-act="reset-ends" title="출발·도착을 모두 지우고 전체 노선도로">' +
+          '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>' +
+          '출발·도착 초기화</button></div>';
+    }
 
     /* 요일·시각 */
     html += '<div class="when">' +
@@ -5814,15 +6012,18 @@ var LINES = {
   function xferPanel() {
     var filters = ['전체'].concat(M.LINE_FILTERS.filter(function (x) { return x !== '전체'; }));
     var html = '<div class="xp">';
+    /* 검색·호선 필터·요약은 탭 맨 위에 고정 — 목록을 굴려도 시야에서 사라지지 않는다 */
+    html += '<div class="xTop">';
     html += '<div class="xSearch"><div class="rInput">' +
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.4-3.4"/></svg>' +
       '<input id="xq" type="search" placeholder="역 이름 검색 (비우면 환승역만)" value="' + esc(S.xq) + '"></div></div>';
-    html += '<div id="xWrap">' + xferWrap() + '</div>';
-    html += '<div class="chips wrap" style="margin-top:10px">' + filters.map(function (l) {
+    html += '<div class="chips xChips">' + filters.map(function (l) {
       var val = l === '전체' ? 'all' : l;
       return '<button class="chip sm' + (S.xline === val ? ' on' : '') + '" data-act="xline" data-v="' + val + '"' +
         (val !== 'all' ? ' style="--c:' + lineColor(val) + '"' : '') + '>' + (l === '전체' ? '전체' : lineLabel(l)) + '</button>';
     }).join('') + '</div>';
+    html += '</div>';
+    html += '<div id="xWrap" class="xWrap">' + xferWrap() + '</div>';
     html += '<p class="disc">환승 구분은 공개된 역 안내를 참고한 값이에요. 현장 게이트 표시가 우선입니다.</p></div>';
     return html;
   }
@@ -6112,6 +6313,19 @@ var LINES = {
       case 'tab': setTab(v); break;
       case 'pick': openPicker(v, el); break;
       case 'swap': var t = S.from; S.from = S.to; S.to = t; refreshRoute(); break;
+      case 'clear-end':
+        if (v === 'from') S.from = null; else S.to = null;
+        refreshRoute();
+        toast('출발·도착 선택을 지우고 전체 노선도로 돌아갑니다');
+        fitNetwork();
+        break;
+      case 'reset-ends':
+        if (!S.from && !S.to) break;
+        S.from = null; S.to = null; S.mode = 'free';
+        refreshRoute();
+        fitNetwork();
+        toast('출발·도착을 모두 지웠어요');
+        break;
       case 'day': S.day = v; renderPane(); break;
       case 'base': S.base = v; S.flag = null; renderPane(); break;
       case 'flag': S.flag = (S.flag === v) ? null : v; renderPane(); break;
@@ -6383,6 +6597,7 @@ var LINES = {
       };
     },
     propertyList: propList, xferRows: xferRows,
+    map: function () { return map; },
     routeText: function () { syncState(); return M.routeSummaryText(); }
   };
 
