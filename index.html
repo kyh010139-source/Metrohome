@@ -391,6 +391,12 @@ b,strong{font-weight:800}
 .s3.ok b{color:#0b7a42}
 .s3.pt b{color:#a35b00}
 .s3.no b{color:#b23a2c}
+.s3.gd b{color:#6b46d9}
+.s3.ot b{color:#b35c00}
+.xLead{margin:8px 0 0;font-size:10.8px;line-height:1.55;color:var(--muted);word-break:keep-all}
+.xLead b{color:var(--ink2)}
+.xSum{margin-top:9px;font-size:11px;font-weight:700;color:var(--muted);background:#f4f7fb;border-radius:9px;padding:8px 10px}
+.xSum b{color:var(--ink)}
 .legend2{display:flex;gap:9px;flex-wrap:wrap;margin-top:9px;font-size:10.3px;color:var(--muted)}
 .legend2 span{display:flex;align-items:center;gap:4px}
 .legend2 i{width:14px;height:0;border-top:3px solid}
@@ -4295,12 +4301,54 @@ var LINES = {
     }
   }
 
+  /* ---------- 환승 구분기: ‘주의해야 하는 환승역’만 ----------
+     사용자 기준(2026-12-08): “가능·불가능·가능 이렇게 지나갈 때 주의해야 될 역만 남기고 다 제외”.
+       · 노선이 하나뿐인 역(강동·가좌·개화 등)은 환승이 아니므로 목록에서 뺀다.
+       · 사원증 무임(가능)과 타사(불가)가 섞인 역 → 갈아탈 때 게이트를 봐야 한다.
+       · 전부 무임이어도 9호선 환승게이트 태그가 필요한 역, 개찰구 밖으로 나가야 하는 역.
+     전부 무임·무태그 역, 전부 타사 역은 기본 목록에서 빼고 검색했을 때만 보여 준다. */
+  function xferInfo(name, lines) {
+    var groups = {}, freeN = 0;
+    lines.forEach(function (x) { groups[lineGroup(x.line)] = 1; if (isPass(x.op)) freeN++; });
+    var groupN = Object.keys(groups).length;
+    var pass = freeN === lines.length ? 'ok' : (freeN ? 'partial' : 'no');
+    var worst = 'free';
+    for (var i = 0; i < lines.length; i++) for (var j = i + 1; j < lines.length; j++) {
+      if (lineGroup(lines[i].line) === lineGroup(lines[j].line)) continue;
+      var t = transferType(name, lines[i], lines[j]);
+      if (t === 'outside') worst = 'outside';
+      else if (t === 'gate' && worst !== 'outside') worst = 'gate';
+    }
+    return { name: name, lines: lines, groupN: groupN, pass: pass,
+      transfer: groupN > 1 ? worst : null, note: NOTES[name] || '' };
+  }
+
+  /* 이 역이 ‘주의해야 하는 환승역’인 이유. 없으면(null) 기본 목록에서 뺀다. */
+  function xferReason(info) {
+    if (info.groupN < 2) return null;                              // 노선 하나뿐 = 환승역 아님
+    if (info.pass === 'partial') return info.transfer === 'outside' ? 'outside' : 'mixed';
+    if (info.pass === 'ok' && (info.transfer === 'gate' || info.transfer === 'outside')) {
+      return info.transfer === 'outside' ? 'outside' : 'tag';      // 전부 무임이지만 태그·재승차 필요
+    }
+    return null;                                                   // 전부 무임·무태그 / 전부 타사
+  }
+
+  function xferCount() {
+    var n = 0;
+    stationMap.forEach(function (lines, name) { if (xferReason(xferInfo(name, lines))) n++; });
+    return n;
+  }
+
+  var XFER_REASON_LABEL = { mixed: '무임↔타사', tag: '환승게이트', outside: '개찰구 밖' };
+
   function stationRows() {
-    var names = [];
+    var q = state.q || '';
+    var rows = [];
     stationMap.forEach(function (lines, name) {
-      var multi = lines.length > 1;
-      if (!multi && EXTRA.indexOf(name) === -1) return;
-      if (state.q && name.indexOf(state.q) === -1) return;
+      var info = xferInfo(name, lines);
+      info.reason = xferReason(info);
+      if (!q && !info.reason) return;                 // 기본 목록 = 주의 환승역만
+      if (q && name.indexOf(q) === -1) return;        // 검색하면 단일 노선·주의 없는 역도 볼 수 있다
       if (state.line && state.line !== 'all') {
         if (!lines.some(function (x) {
           return x.line === state.line ||
@@ -4311,34 +4359,45 @@ var LINES = {
             (state.line === 'GTX북' && x.line === 'GTX남');
         })) return;
       }
-      names.push(name);
+      rows.push(info);
     });
-    return names.sort(function (a, b) { return a.localeCompare(b, 'ko'); }).map(function (name) {
-      var lines = stationMap.get(name);
-      var pass = lines.every(function (x) { return isPass(x.op); }) ? 'ok' : (lines.some(function (x) { return isPass(x.op); }) ? 'partial' : 'no');
-      var worst = 'free', groups = {};
-      lines.forEach(function (x) { groups[lineGroup(x.line)] = 1; });
-      for (var i = 0; i < lines.length; i++) for (var j = i + 1; j < lines.length; j++) {
-        if (lineGroup(lines[i].line) === lineGroup(lines[j].line)) continue;
-        var t = transferType(name, lines[i], lines[j]);
-        if (t === 'outside') worst = 'outside';
-        else if (t === 'gate' && worst !== 'outside') worst = 'gate';
-      }
-      return { name: name, lines: lines, pass: pass,
-        transfer: Object.keys(groups).length > 1 ? worst : null, note: NOTES[name] || '' };
+    return rows.sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); });
+  }
+
+  /* 같은 노선을 두 번(본선+지선: 5호선/5마천, 경의중앙/경의서울 …) 칩으로 만들지 않는다 */
+  function xferOpChips(lines) {
+    var seen = {}, out = [];
+    lines.forEach(function (x) {
+      var lbl = lineLabel(x.line);
+      var k = lbl + '|' + x.op;
+      if (seen[k]) return;
+      seen[k] = 1;
+      var free = isPass(x.op);
+      out.push('<span class="op ' + (free ? 'opFree' : 'opPaid') + '"><b>' + lbl + '</b> ' + OP_NAME[x.op] +
+        '<em>' + (free ? '무임' : '유료') + '</em></span>');
     });
+    return out.join('');
   }
 
   function xferBody() {
+    var q = state.q || '';
     var list = stationRows();
-    var counts = { ok: 0, partial: 0, no: 0 };
-    list.forEach(function (s) { counts[s.pass]++; });
-    var html = '<div class="passSummary">' +
-      '<div class="ps ps-ok"><b>' + counts.ok + '</b><span>사원증 가능</span></div>' +
-      '<div class="ps ps-partial"><b>' + counts.partial + '</b><span>게이트 주의</span></div>' +
-      '<div class="ps ps-no"><b>' + counts.no + '</b><span>이용 불가</span></div>' +
-      '</div>' +
-      '<div class="legendBox">' +
+    var cnt = { mixed: 0, tag: 0, outside: 0 };
+    list.forEach(function (s) { if (s.reason) cnt[s.reason]++; });
+    var html;
+    if (q) {
+      var keep = cnt.mixed + cnt.tag + cnt.outside;
+      html = '<div class="xSearchSum">‘<b>' + esc(q) + '</b>’ 검색 결과 <b>' + list.length + '</b>곳' +
+        (keep ? ' · 주의 환승역 <b>' + keep + '</b>곳' : '') + '</div>';
+    } else {
+      html = '<div class="passSummary">' +
+        '<div class="ps ps-mix"><b>' + cnt.mixed + '</b><span>무임↔타사</span></div>' +
+        '<div class="ps ps-tag"><b>' + cnt.tag + '</b><span>환승게이트</span></div>' +
+        '<div class="ps ps-out"><b>' + cnt.outside + '</b><span>개찰구 밖</span></div>' +
+        '</div>' +
+        '<p class="xferLead">사원증 <b>무임</b>과 <b>타사</b>가 섞여 <b>가능·불가능·가능</b>으로 지나가며 게이트를 봐야 하는 환승역만 모았어요. 노선 하나뿐인 역(강동·가좌·개화 등)과 전부 무임·전부 타사 역은 뺐습니다. 그런 역은 아래 검색창에 이름을 넣으면 볼 수 있어요.</p>';
+    }
+    html += '<div class="legendBox">' +
         '<span><i class="lg lg-free"></i>무태그 — 내부 통로</span>' +
         '<span><i class="lg lg-gate"></i>환승게이트 — 태그 필요, 요금 차감 없음</span>' +
         '<span><i class="lg lg-out"></i>개찰구 밖 — 역 밖으로 나가 재승차</span>' +
@@ -4349,7 +4408,9 @@ var LINES = {
           (val !== 'all' ? ' style="--lc:' + lineColor(val) + '"' : '') + '>' +
           (l === '전체' ? '전체' : lineLabel(l)) + '</button>';
       }).join('') + '</div>';
-    if (!list.length) html += '<div class="emptyBox"><p class="ebTitle">검색 결과가 없어요</p></div>';
+    if (!list.length) {
+      html += '<div class="emptyBox"><p class="ebTitle">' + (q ? '검색 결과가 없어요' : '주의 환승역이 없어요') + '</p></div>';
+    }
     html += '<div class="stList">' + list.map(function (s) {
       var open = state.expanded === s.name;
       var uniq = [];
@@ -4358,22 +4419,21 @@ var LINES = {
         if (uniq.indexOf(lbl) === -1) uniq.push(lbl);
       });
       var passBadge = s.pass === 'ok' ? '<span class="b b-free">사원증 가능</span>'
-        : s.pass === 'partial' ? '<span class="b b-warn">게이트 주의</span>' : '<span class="b b-fee">이용 불가</span>';
+        : s.pass === 'partial' ? '<span class="b b-warn">무임↔타사</span>' : '<span class="b b-fee">이용 불가</span>';
       var tBadge = s.transfer === 'free' ? '<span class="b b-plain">무태그 환승</span>'
         : s.transfer === 'gate' ? '<span class="b b-gate">환승게이트 태그</span>'
         : s.transfer === 'outside' ? '<span class="b b-out">개찰구 밖 환승</span>' : '';
-      return '<div class="stRow' + (open ? ' open' : '') + '">' +
+      var okBadge = (q && !s.reason) ? '<span class="b b-plain">주의 없음</span>' : '';
+      return '<div class="stRow' + (open ? ' open' : '') + (s.reason ? ' r-' + s.reason : '') + '">' +
         '<button class="stHead" data-st="' + esc(s.name) + '">' +
           '<span class="stPass ' + s.pass + '"></span>' +
           '<span class="stMain"><span class="stName">' + esc(s.name) + '</span>' +
             '<span class="stLines">' + uniq.slice(0, 3).join(' · ') + '</span></span>' +
           '<span class="chev">' + (open ? '⌃' : '⌄') + '</span>' +
-          '<span class="stBadges">' + passBadge + tBadge + '</span>' +
+          '<span class="stBadges">' + passBadge + tBadge + okBadge + '</span>' +
         '</button>' +
         '<div class="stBody"><div class="stBodyIn">' +
-          '<div class="opRow">' + s.lines.map(function (x) {
-            return '<span class="op"><b>' + lineLabel(x.line) + '</b> ' + OP_NAME[x.op] + '</span>';
-          }).join('') + '</div>' +
+          '<div class="opRow">' + xferOpChips(s.lines) + '</div>' +
           (s.note ? '<p class="stNote">' + esc(s.note) + '</p>' : '<p class="stNote muted">등록된 주의사항이 없습니다. 현장 게이트 표기를 확인하세요.</p>') +
           '<div class="stActions"><button class="miniBtn" data-pickfrom="' + esc(s.name) + '">출발역으로</button>' +
             '<button class="miniBtn" data-pickto="' + esc(s.name) + '">도착역으로</button></div>' +
@@ -4604,7 +4664,7 @@ var LINES = {
   function openMenu() {
     openSheet('<div class="menuHead">메트로홈</div>' +
       '<div class="menuList">' +
-        '<button data-xfer="1">환승 구분기<span>역 ' + stationRows().length + '곳 · 게이트 구분</span></button>' +
+        '<button data-xfer="1">환승 구분기<span>주의 환승역 ' + xferCount() + '곳</span></button>' +
         '<button data-depotpick="1">근무지 변경<span>' + esc(depotObj().name) + '</span></button>' +
         '<button data-gotoinfo="1">데이터 안내<span>출처와 한계</span></button>' +
       '</div>');
@@ -5043,6 +5103,7 @@ var LINES = {
       showTab: showTab, setEndpoint: setEndpoint, toRoute: toRoute, toMap: toMap,
       view: view, zoomBy: zoomBy, resetView: resetView, applyTransform: applyTransform,
       nearestStation: nearestStation, favorites: favorites, xferBody: xferBody, routeData: routeData,
+      xferInfo: xferInfo, xferReason: xferReason, xferCount: xferCount, xferOpChips: xferOpChips,
       MAPS: MAPS, focusItem: focusItem, openItem: openItem, isPass: isPass, centerOn: centerOn, animateView: animateView,
       minK: minK, maxK: maxK, mapSize: mapSize, applyFitPins: applyFitPins,
       rebuildPropMap: rebuildPropMap, lineIsFree: lineIsFree,
@@ -6118,24 +6179,42 @@ var LINES = {
     if (f === 'GTX북' && x.line === 'GTX남') return true;
     return false;
   }
+  /* 환승 구분기 기본 목록 = ‘주의해야 하는 환승역’만.
+     노선 하나뿐인 역(강동·가좌·개화 등), 전부 무임·무태그 역, 전부 타사 역은 빼고
+     무임↔타사 혼합 · 환승게이트 태그 · 개찰구 밖 환승 역만 남긴다. (검색하면 전부 볼 수 있다) */
+  function xferInfo(name, lines) {
+    var groups = {}, freeN = 0;
+    lines.forEach(function (x) { groups[M.lineGroup(x.line)] = 1; if (isPass(x.op)) freeN++; });
+    var groupN = Object.keys(groups).length;
+    var pass = freeN === lines.length ? 'ok' : (freeN ? 'partial' : 'no');
+    var worst = 'free';
+    for (var i = 0; i < lines.length; i++) for (var j = i + 1; j < lines.length; j++) {
+      if (M.lineGroup(lines[i].line) === M.lineGroup(lines[j].line)) continue;
+      var t = M.transferType(name, lines[i], lines[j]);
+      if (t === 'outside') worst = 'outside';
+      else if (t === 'gate' && worst !== 'outside') worst = 'gate';
+    }
+    return { name: name, lines: lines, groupN: groupN, pass: pass,
+      transfer: groupN > 1 ? worst : null, note: M.NOTES[name] || '' };
+  }
+  function xferReason(info) {
+    if (info.groupN < 2) return null;
+    if (info.pass === 'partial') return info.transfer === 'outside' ? 'outside' : 'mixed';
+    if (info.pass === 'ok' && (info.transfer === 'gate' || info.transfer === 'outside')) {
+      return info.transfer === 'outside' ? 'outside' : 'tag';
+    }
+    return null;
+  }
   function xferRows() {
+    var q = S.xq || '';
     var out = [];
     M.stationMap.forEach(function (lines, name) {
-      if (S.xq && name.indexOf(S.xq) === -1) return;
-      var groups = {};
-      lines.forEach(function (x) { groups[M.lineGroup(x.line)] = 1; });
-      var multi = Object.keys(groups).length > 1;
-      if (!S.xq && !multi) return;
+      var info = xferInfo(name, lines);
+      info.reason = xferReason(info);
+      if (!q && !info.reason) return;
+      if (q && name.indexOf(q) === -1) return;
       if (S.xline !== 'all' && !lines.some(function (x) { return matchLine(x, S.xline); })) return;
-      var pass = lines.every(function (x) { return isPass(x.op); }) ? 'ok' : (lines.some(function (x) { return isPass(x.op); }) ? 'partial' : 'no');
-      var worst = 'free';
-      for (var i = 0; i < lines.length; i++) for (var j = i + 1; j < lines.length; j++) {
-        if (M.lineGroup(lines[i].line) === M.lineGroup(lines[j].line)) continue;
-        var t = M.transferType(name, lines[i], lines[j]);
-        if (t === 'outside') worst = 'outside';
-        else if (t === 'gate' && worst !== 'outside') worst = 'gate';
-      }
-      out.push({ name: name, lines: lines, multi: multi, pass: pass, transfer: multi ? worst : null, note: M.NOTES[name] || '' });
+      out.push(info);
     });
     out.sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); });
     return out;
@@ -6148,7 +6227,7 @@ var LINES = {
     html += '<div class="xTop">';
     html += '<div class="xSearch"><div class="rInput">' +
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.4-3.4"/></svg>' +
-      '<input id="xq" type="search" placeholder="역 이름 검색 (비우면 환승역만)" value="' + esc(S.xq) + '"></div></div>';
+      '<input id="xq" type="search" placeholder="역 이름 검색 (비우면 주의 환승역만)" value="' + esc(S.xq) + '"></div></div>';
     html += '<div class="chips xChips">' + filters.map(function (l) {
       var val = l === '전체' ? 'all' : l;
       return '<button class="chip sm' + (S.xline === val ? ' on' : '') + '" data-act="xline" data-v="' + val + '"' +
@@ -6161,34 +6240,49 @@ var LINES = {
   }
 
   function xferWrap() {
+    var q = S.xq || '';
     var list = xferRows();
-    var cnt = { ok: 0, partial: 0, no: 0 };
-    list.forEach(function (s) { cnt[s.pass]++; });
-    var html = '<div class="sum3"><div class="s3 ok"><b>' + cnt.ok + '</b><span>사원증 가능</span></div>' +
-      '<div class="s3 pt"><b>' + cnt.partial + '</b><span>게이트 주의</span></div>' +
-      '<div class="s3 no"><b>' + cnt.no + '</b><span>이용 불가</span></div></div>';
+    var cnt = { mixed: 0, tag: 0, outside: 0 };
+    list.forEach(function (s) { if (s.reason) cnt[s.reason]++; });
+    var html = '';
+    if (q) {
+      var keep = cnt.mixed + cnt.tag + cnt.outside;
+      html += '<div class="xSum">‘<b>' + esc(q) + '</b>’ 검색 결과 <b>' + list.length + '</b>곳' +
+        (keep ? ' · 주의 환승역 <b>' + keep + '</b>곳' : '') + '</div>';
+    } else {
+      html += '<div class="sum3"><div class="s3 pt"><b>' + cnt.mixed + '</b><span>무임↔타사</span></div>' +
+        '<div class="s3 gd"><b>' + cnt.tag + '</b><span>환승게이트</span></div>' +
+        '<div class="s3 ot"><b>' + cnt.outside + '</b><span>개찰구 밖</span></div></div>' +
+        '<p class="xLead">사원증 <b>무임</b>과 <b>타사</b>가 섞여 <b>가능·불가능·가능</b>으로 지나가며 게이트를 봐야 하는 환승역만 모았습니다. 노선 하나뿐인 역(강동·가좌·개화 등)과 전부 무임·전부 타사 역은 뺐습니다 — 그런 역은 위 검색창에 이름을 넣으면 볼 수 있습니다.</p>';
+    }
     html += '<div class="legend2"><span><i class="l1"></i>무태그 — 내부 통로</span><span><i class="l2"></i>환승게이트 — 태그 필요</span><span><i class="l3"></i>개찰구 밖 — 재승차</span></div>';
-    if (!list.length) html += '<div class="empty"><b>검색 결과가 없어요</b><p>다른 역명으로 찾아보세요.</p></div>';
+    if (!list.length) html += '<div class="empty"><b>' + (q ? '검색 결과가 없어요' : '주의 환승역이 없어요') + '</b><p>' + (q ? '다른 역명으로 찾아보세요.' : '') + '</p></div>';
     html += '<div class="xList">' + list.map(function (s) {
       var open = S.xopen === s.name;
-      var uniq = [];
+      var uniq = [], seenOp = {};
       s.lines.forEach(function (x) { var l = lineLabel(x.line); if (uniq.indexOf(l) === -1) uniq.push(l); });
       var passB = s.pass === 'ok' ? '<span class="tag t-free">사원증 가능</span>'
-        : s.pass === 'partial' ? '<span class="tag t-warn">게이트 주의</span>' : '<span class="tag t-no">이용 불가</span>';
+        : s.pass === 'partial' ? '<span class="tag t-warn">무임↔타사</span>' : '<span class="tag t-no">이용 불가</span>';
       var tB = s.transfer === 'free' ? '<span class="tag t-plain">무태그 환승</span>'
         : s.transfer === 'gate' ? '<span class="tag t-gate">환승게이트</span>'
           : s.transfer === 'outside' ? '<span class="tag t-out">개찰구 밖</span>' : '';
+      var okB = (q && !s.reason) ? '<span class="tag t-plain">주의 없음</span>' : '';
+      var ops = s.lines.map(function (x) {
+        var lbl = lineLabel(x.line);
+        var k = lbl + '|' + x.op;
+        if (seenOp[k]) return '';
+        seenOp[k] = 1;
+        return '<span class="opItem"><i style="background:' + lineColor(x.line) + '"></i><b>' + esc(lbl) + '</b>' + esc(opName(x.op)) +
+          (isPass(x.op) ? '<em class="ok">무임</em>' : '<em class="no">유료</em>') + '</span>';
+      }).join('');
       return '<div class="xRow' + (open ? ' open' : '') + '">' +
         '<button class="xHead" data-act="xopen" data-v="' + esc(s.name) + '">' +
           '<i class="xDot ' + s.pass + '"></i>' +
           '<span class="xName"><b>' + esc(s.name) + '</b><em>' + esc(uniq.slice(0, 3).join(' · ')) + '</em></span>' +
-          '<span class="xB">' + passB + tB + '</span><span class="xChev">' + (open ? '⌃' : '⌄') + '</span>' +
+          '<span class="xB">' + passB + tB + okB + '</span><span class="xChev">' + (open ? '⌃' : '⌄') + '</span>' +
         '</button>' +
         '<div class="xBody"><div class="xIn">' +
-          '<div class="opList">' + s.lines.map(function (x) {
-            return '<span class="opItem"><i style="background:' + lineColor(x.line) + '"></i><b>' + esc(lineLabel(x.line)) + '</b>' + esc(opName(x.op)) +
-              (isPass(x.op) ? '<em class="ok">사원증</em>' : '<em class="no">유료</em>') + '</span>';
-          }).join('') + '</div>' +
+          '<div class="opList">' + ops + '</div>' +
           (s.note ? '<p class="xNote">' + esc(s.note) + '</p>' : '<p class="xNote muted">등록된 주의사항이 없습니다. 현장 게이트 표기를 확인하세요.</p>') +
           '<div class="xActs"><button data-act="st-from" data-v="' + esc(s.name) + '">출발역으로</button>' +
             '<button data-act="st-to" data-v="' + esc(s.name) + '">도착역으로</button>' +
