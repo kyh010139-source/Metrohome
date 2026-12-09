@@ -14343,7 +14343,7 @@ var LINES = {
     }
     return null;
   }
-  function xferRows() {
+  function xferRows(all) {
     var q = S.xq || '';
     var out = [];
     M.stationMap.forEach(function (lines, name) {
@@ -14351,8 +14351,7 @@ var LINES = {
       info.reason = xferReason(info);
       if (!q && !info.reason) return;
       if (q && name.indexOf(q) === -1) return;
-      if (!q && S.xflt && info.reason !== S.xflt) return;   /* 유형별 필터 */
-      if (q && S.xflt && info.reason !== S.xflt) return;
+      if (!all && S.xflt && info.reason !== S.xflt) return;   /* 유형별 필터 (요약 숫자는 전체 기준) */
       if (S.xline !== 'all' && !lines.some(function (x) { return matchLine(x, S.xline); })) return;
       out.push(info);
     });
@@ -14381,9 +14380,9 @@ var LINES = {
 
   function xferWrap() {
     var q = S.xq || '';
-    var list = xferRows();
+    var list = xferRows(false);
     var cnt = { mixed: 0, tag: 0, outside: 0 };
-    list.forEach(function (s) { if (s.reason) cnt[s.reason]++; });
+    xferRows(true).forEach(function (s) { if (s.reason) cnt[s.reason]++; });
     var html = '';
     if (q) {
       var keep = cnt.mixed + cnt.tag + cnt.outside;
