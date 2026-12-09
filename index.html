@@ -644,20 +644,35 @@ b,strong{font-weight:800}
   .stSheet .lvRow { font-size: 11px; }
 }
 
+/* ---------- PC 부동산 필터 (v1.1) ---------- */
+.pfBar{display:flex;align-items:center;gap:6px;margin-top:10px}
+.pfOpen{height:30px;padding:0 10px;border-radius:9px;border:1px solid var(--hair);background:#fff;font-size:11.5px;font-weight:900;color:var(--ink2);white-space:nowrap}
+.pfOpen.on{background:#0d1a2b;border-color:#0d1a2b;color:#fff}
+.pfOpen i{font-style:normal;background:#1246b8;color:#fff;border-radius:99px;padding:0 5px;margin-left:3px;font-size:10px}
+.pfChips{display:flex;gap:4px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+.pfChips::-webkit-scrollbar{display:none}
+.pfChip{flex:0 0 auto;height:30px;padding:0 9px;border-radius:9px;border:1px solid var(--hair);background:#fff;font-size:11px;font-weight:800;color:var(--ink2);white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.pfChip.on{background:#0d1a2b;border-color:#0d1a2b;color:#fff}
+.pfUnit{height:30px;min-width:34px;border-radius:9px;border:1px solid var(--hair);background:#fff;font-size:11px;font-weight:900;color:var(--ink)}
+.pfPanel{margin-top:8px;background:#fff;border:1px solid var(--hair);border-radius:12px;padding:10px 11px;max-height:330px;overflow-y:auto}
+.pfSec{padding:7px 0;border-bottom:1px solid #f1f5fa}
+.pfSec:last-of-type{border-bottom:0}
+.pfSec > b{display:block;font-size:11px;font-weight:900;color:var(--muted);margin-bottom:5px}
+.pfSec .chips{margin-top:0}
+.pfSec.soon p{margin:0;font-size:10.5px;line-height:1.55;color:var(--muted)}
+.chip.dis,.chip:disabled{opacity:.45;cursor:not-allowed}
+.pfR{margin:6px 0 2px}
+.pfRT{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;color:var(--ink2)}
+.pfRT b{font-weight:800;color:var(--ink)}
+.pfRT span{font-weight:800;color:#1246b8}
+.pfRI{display:flex;gap:8px;margin-top:2px}
+.pfRI input[type=range]{flex:1;accent-color:#1246b8;height:18px}
+.pfFoot{display:flex;align-items:center;justify-content:space-between;padding-top:8px}
+.pfFoot span{font-size:11px;font-weight:900;color:var(--ink)}
+.pfLayer{margin-top:8px}
+.measTip{background:#e11d48 !important;border:0 !important;color:#fff !important;font-weight:900;font-size:11px;padding:4px 8px;border-radius:8px;box-shadow:0 3px 10px rgba(225,29,72,.35)}
+.measTip::before{display:none}
 
-/* ---------- 청년주택 기관 바로가기 · 실데이터 표기 ---------- */
-.siteStrip { display:flex; gap:6px; padding:0 12px 8px; }
-.siteLink { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; padding:8px 9px;
-  border:1px solid #dbe3ee; border-radius:10px; background:#fff; text-decoration:none; color:#0d1a2b; }
-.siteLink b { font-size:11.5px; font-weight:800; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.siteLink span { font-size:9.5px; color:#6b7688; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.siteLink:active { background:#f2f6fc; }
-.srcLine { margin:0 12px 6px; font-size:10.5px; color:#7d8798; letter-spacing:-.02em; }
-a.miniBtn { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
-.miInfo { display:flex; flex-wrap:wrap; gap:6px 14px; margin:6px 0 4px; }
-.miInfo span { display:inline-flex; gap:5px; font-size:11.5px; color:#2a3444; }
-.miInfo em { font-style:normal; color:#7d8798; }
-.b.bc { background:#eef3fb; color:#1552c8; }
 </style>
 </head>
 <body>
@@ -2041,7 +2056,17 @@ var LINES = {
     { id: "R33", station: "진접", line: "4", walk: 12, type: '아파트', deal: "월세", price: "25,000/50", area: "114", floor: "8층", name: "진접하우스토리", tag: "662m·2010년", date: "2026-11-30", href: "https://hogangnono.com/apt/5YO8b", addr: "경기도 남양주시 진접읍 금강로 1530-14" },
     { id: "R34", station: "창동", line: "4", walk: 12, type: '아파트', deal: "매매", price: "9억 6,000", area: "113", floor: "9층", name: "창동금호어울림", tag: "642m·2004년", date: "2026-10-27", href: "https://hogangnono.com/apt/u60a", addr: "서울특별시 도봉구 도봉로136가길 68" },
     { id: "R35", station: "창동", line: "4", walk: 12, type: '아파트', deal: "전세", price: "5억 9,000", area: "113", floor: "4층", name: "창동금호어울림", tag: "642m·2004년", date: "2026-11-22", href: "https://hogangnono.com/apt/u60a", addr: "서울특별시 도봉구 도봉로136가길 68" },
-    { id: "R36", station: "창동", line: "4", walk: 3, type: '아파트', deal: "월세", price: "44,000/50", area: "109", floor: "19층", name: "창동대림", tag: "179m·2003년", date: "2026-11-01", href: "https://hogangnono.com/apt/u7e0", addr: "서울특별시 도봉구 노해로63길 75" }
+    { id: "R36", station: "창동", line: "4", walk: 3, type: '아파트', deal: "월세", price: "44,000/50", area: "109", floor: "19층", name: "창동대림", tag: "179m·2003년", date: "2026-11-01", href: "https://hogangnono.com/apt/u7e0", addr: "서울특별시 도봉구 노해로63길 75" },
+    /* 오피스텔 실거래 (호갱노노·국토교통부 신고분, 2026-12-09 조회) */
+    { id: "O1", station: "강남", line: "2", walk: 10, type: '오피스텔', deal: "매매", price: "1억 8,900", area: "49", floor: "6층", name: "강남역와이즈플레이스", tag: "644m·2013년", date: "2026-10-14", href: "https://hogangnono.com/apt/c5l76", addr: "서울특별시 강남구 역삼동 837-13", households: 264 },
+    { id: "O2", station: "강남", line: "2", walk: 2, type: '오피스텔', deal: "매매", price: "2억 2,000", area: "45", floor: "9층", name: "강남역효성해링턴타워더퍼스트", tag: "158m·2014년", date: "2025-07-01", href: "https://hogangnono.com/apt/c5od9", addr: "서울특별시 강남구 역삼동 825-24", households: 358 },
+    { id: "O3", station: "강남", line: "2", walk: 8, type: '오피스텔', deal: "매매", price: "1억 8,000", area: "39", floor: "9층", name: "아크로텔강남역", tag: "532m·2016년", date: "2026-08-31", href: "https://hogangnono.com/apt/bLw00", addr: "서울특별시 서초구 서초동 1337-2", households: 471 },
+    { id: "O4", station: "강남", line: "2", walk: 6, type: '오피스텔', deal: "매매", price: "1억 7,400", area: "44", floor: "12층", name: "강남역인앤인", tag: "404m·2005년", date: "2026-05-07", href: "https://hogangnono.com/apt/bKG1a", addr: "서울특별시 서초구 서초동 1330-12", households: 68 },
+    { id: "O5", station: "홍대입구", line: "2", walk: 7, type: '오피스텔', deal: "매매", price: "2억 5,000", area: "18", floor: "6층", name: "엠제이더퍼스트홍대", tag: "499m·2018년", date: "2026-05-28", href: "https://hogangnono.com/apt/fkZcb", addr: "서울특별시 마포구 서교동 371-7", households: 66 },
+    { id: "O6", station: "공덕", line: "5", walk: 1, type: '오피스텔', deal: "매매", price: "2억 6,300", area: "35", floor: "8층", name: "메트로디오빌", tag: "97m·2005년", date: "2026-06-20", href: "https://hogangnono.com/apt/ceA5a", addr: "서울특별시 마포구 신공덕동 167", households: 350 },
+    { id: "O7", station: "신도림", line: "2", walk: 6, type: '오피스텔', deal: "매매", price: "1억 3,500", area: "51", floor: "6층", name: "타원벨라움", tag: "427m·2004년", date: "2026-06-20", href: "https://hogangnono.com/apt/bu619", addr: "서울특별시 영등포구 도림동 266-2", households: 91 },
+    { id: "O8", station: "신도림", line: "2", walk: 8, type: '오피스텔', deal: "매매", price: "1억 1,000", area: "25", floor: "17층", name: "신도림로제리움", tag: "527m·2012년", date: "2026-08-05", href: "https://hogangnono.com/apt/bVSa1", addr: "서울특별시 구로구 구로동 43-1", households: 186 },
+    { id: "O9", station: "모란", line: "8", walk: 3, type: '오피스텔', deal: "매매", price: "1억 2,500", area: "30", floor: "11층", name: "모란아이하우스", tag: "187m·2012년", date: "2026-07-16", href: "https://hogangnono.com/apt/5b855", addr: "경기도 성남시 수정구 수진동 4809", households: 149 }
   ];
 
   var NOTICES = [
@@ -3778,23 +3803,535 @@ var LINES = {
       out.push({
         id: l.id, kind: 'listing', station: l.station, line: l.line, deal: l.deal,
         name: l.name, area: l.area, floor: l.floor, walk: l.walk, price: l.price,
-        type: l.type, tag: l.tag, date: l.date, href: l.href, addr: l.addr
+        type: l.type, ptype: l.type || '아파트', tag: l.tag, date: l.date, href: l.href, addr: l.addr,
+        areaM2: areaNumOf(l.area), floorNo: floorNumOf(l.floor), year: yearOfTag(l.tag),
+        rooms: l.rooms || null, baths: l.baths || null, dir: l.dir || null,
+        maint: l.maint != null ? l.maint : null, households: l.households || null,
+        parking: l.parking != null ? l.parking : null
       });
     });
     NOTICES.forEach(function (n) {
       out.push({
         id: n.id, kind: 'notice', station: n.station, line: n.line, deal: '청년주택',
-        name: n.title, price: n.rent, deposit: n.deposit, area: n.period, floor: n.period,
-        walk: 5, type: n.kind, tag: n.src, src: n.src, region: n.region, period: n.period,
-        status: n.status, note: n.note, detail: n.detail, href: n.href, org: n.org
+        name: n.title, price: n.rent != null ? n.rent : null, deposit: n.deposit != null ? n.deposit : null,
+        area: n.period, floor: n.period,
+        walk: null, type: n.kind, ptype: '청년주택', tag: n.src, src: n.src, region: n.region, period: n.period,
+        status: n.status, note: n.note, detail: n.detail, href: n.href, org: n.org,
+        areaM2: null, floorNo: null, year: null, rooms: null, baths: null, dir: null,
+        maint: null, households: null, parking: null
       });
     });
     return out;
   }
 
+  /* ================= 부동산 필터 (네이버 부동산 스타일) =================
+     - 거래유형·매물유형·가격·면적·역세권 도보·층/방향·사용승인일을 실제 데이터로 거른다.
+     - 세대수/주차/관리비/방·욕실/계약조건은 아직 수집한 값이 없어 ‘준비중’으로 안내만 한다.
+     - 가격은 만원 단위 숫자로 비교하고, 화면에는 ‘4억 4,000/50’처럼 보여 준다. */
+  var DEAL_KEYS = ['매매', '전세', '월세', '청년주택'];
+  var PTYPE_KEYS = ['아파트', '오피스텔', '빌라', '원룸', '청년주택'];
+  var PRICE_LIMIT = { sale: 500000, deposit: 300000, rent: 1000 };   /* 만원 */
+  var AREA_MAX = 200, YEAR_MAX = 60, THIS_YEAR = 2026;
+
+  function numOf(v) { var n = Number(v); return isFinite(n) ? n : null; }
+  function areaNumOf(a) {
+    if (a == null || a === '') return null;
+    var m = String(a).match(/(\d+(?:\.\d+)?)/);
+    return m ? Number(m[1]) : null;
+  }
+  function floorNumOf(f) {
+    if (f == null) return null;
+    var m = String(f).match(/(\d+)\s*층/);
+    if (!m) return null;
+    var n = Number(m[1]);
+    return isFinite(n) ? n : null;
+  }
+  function yearOfTag(tag) {
+    if (tag == null) return null;
+    var m = String(tag).match(/(19|20)(\d{2})\s*년/);
+    return m ? Number(m[0].replace(/[^\d]/g, '')) : null;
+  }
+  /* "9억 2,300" · "3억" · "44,000" → 만원 숫자 */
+  function manOf(str) {
+    if (str == null) return null;
+    var s = String(str).replace(/만원|만|원/g, '').trim();
+    if (!s || !/\d/.test(s)) return null;
+    var man = 0, found = false;
+    var eok = s.match(/([\d,]+(?:\.\d+)?)\s*억/);
+    if (eok) { man += Number(eok[1].replace(/,/g, '')) * 10000; found = true; }
+    var rest = s.replace(/[\d,]+(?:\.\d+)?\s*억/, '');
+    var m2 = rest.match(/([\d,]+(?:\.\d+)?)/);
+    if (m2) { man += Number(m2[1].replace(/,/g, '')); found = true; }
+    return found ? Math.round(man) : null;
+  }
+  /* 44000 → "4억 4,000" */
+  function wonLabel(man) {
+    man = Math.round(Number(man) || 0);
+    if (man >= 10000) {
+      var eok = Math.floor(man / 10000), rest = man % 10000;
+      return eok + '억' + (rest ? ' ' + group(rest) : '');
+    }
+    return group(man);
+  }
+
+  function dealFilter() {
+    if (state.filters.deals && state.filters.deals.length) return state.filters.deals;
+    if (state.deal && state.deal !== '전체') return [state.deal];
+    return null;
+  }
+  function itemPtype(it) {
+    if (it.kind === 'notice') return '청년주택';
+    return it.ptype || it.type || '아파트';
+  }
+  function priceParts(it) {
+    if (it.kind === 'notice') {
+      return { sale: null, deposit: manOf(it.deposit), rent: manOf(it.price) };
+    }
+    if (it.deal === '월세') {
+      var p = String(it.price).split('/');
+      return { sale: null, deposit: manOf(p[0]), rent: manOf(p[1]) };
+    }
+    if (it.deal === '전세') return { sale: null, deposit: manOf(it.price), rent: null };
+    return { sale: manOf(it.price), deposit: null, rent: null };
+  }
+  function priceKnown(it) {
+    var p = priceParts(it);
+    return p.sale != null || p.deposit != null || p.rent != null;
+  }
+  function floorGroupOf(n) {
+    if (n == null) return null;
+    if (n <= 5) return '저층';
+    if (n <= 15) return '중층';
+    return '고층';
+  }
+  function ageOf(it) {
+    var y = it.year || yearOfTag(it.tag);
+    return y ? THIS_YEAR - y : null;
+  }
+
+  function defaultFilters() {
+    return {
+      deals: null, types: null,
+      sale: [0, PRICE_LIMIT.sale], deposit: [0, PRICE_LIMIT.deposit], rent: [0, PRICE_LIMIT.rent],
+      area: [0, AREA_MAX], walk: 0, floors: null, dirs: null, years: [0, YEAR_MAX]
+    };
+  }
+  state.filters = defaultFilters();
+  state.unit = '㎡';
+  state.propLayer = '매물';
+  state.measure = { on: false, a: null, b: null };   /* {x,y} 지도 좌표 */
+  state.nfKey = null;
+
+  function narrowed(r, max) { return r[0] > 0 || r[1] < max; }
+  function matchesFilters(it) {
+    var f = state.filters;
+    var deals = dealFilter();
+    if (deals && deals.indexOf(it.deal) === -1) return false;
+    if (f.types && f.types.length && f.types.indexOf(itemPtype(it)) === -1) return false;
+    var p = priceParts(it);
+    if (narrowed(f.sale, PRICE_LIMIT.sale)) {
+      if (p.sale == null || p.sale < f.sale[0] || p.sale > f.sale[1]) return false;
+    }
+    if (narrowed(f.deposit, PRICE_LIMIT.deposit)) {
+      if (p.deposit == null || p.deposit < f.deposit[0] || p.deposit > f.deposit[1]) return false;
+    }
+    if (narrowed(f.rent, PRICE_LIMIT.rent)) {
+      if (p.rent == null || p.rent < f.rent[0] || p.rent > f.rent[1]) return false;
+    }
+    if (narrowed(f.area, AREA_MAX)) {
+      var a = it.areaM2 != null ? it.areaM2 : areaNumOf(it.area);
+      if (a == null || a < f.area[0] || a > f.area[1]) return false;
+    }
+    if (f.walk) {
+      if (it.walk == null || it.walk > f.walk) return false;
+    }
+    if (f.floors && f.floors.length) {
+      var g = floorGroupOf(it.floorNo != null ? it.floorNo : floorNumOf(it.floor));
+      if (!g || f.floors.indexOf(g) === -1) return false;
+    }
+    if (f.dirs && f.dirs.length) {
+      if (!it.dir || f.dirs.indexOf(it.dir) === -1) return false;
+    }
+    if (f.years[0] > 0 || f.years[1] < YEAR_MAX) {
+      var age = ageOf(it);
+      if (age == null || age < f.years[0] || age > f.years[1]) return false;
+    }
+    return true;
+  }
+
+  function filterCount() {
+    var n = 0, f = state.filters;
+    if (dealFilter()) n++;
+    if (f.types && f.types.length) n++;
+    if (narrowed(f.sale, PRICE_LIMIT.sale) || narrowed(f.deposit, PRICE_LIMIT.deposit) || narrowed(f.rent, PRICE_LIMIT.rent)) n++;
+    if (narrowed(f.area, AREA_MAX)) n++;
+    if (f.walk) n++;
+    if ((f.floors && f.floors.length) || (f.dirs && f.dirs.length)) n++;
+    if (f.years[0] > 0 || f.years[1] < YEAR_MAX) n++;
+    if (state.scope) n++;
+    return n;
+  }
+  function clearFilters() {
+    state.filters = defaultFilters();
+    state.deal = '전체';
+    state.scope = null;
+    state.pick = null;
+  }
+
+  function areaDisp(m2) {
+    if (m2 == null) return '—';
+    if (state.unit === '평') {
+      var py = m2 / 3.3058;
+      return (py >= 10 ? Math.round(py) : py.toFixed(1).replace(/\.0$/, '')) + '평';
+    }
+    return Math.round(m2 * 10) / 10 + '㎡';
+  }
+  function priceDisp(man, big) {
+    if (man == null) return '—';
+    if (big) return wonLabel(man);
+    return man >= 10000 ? (man / 10000).toFixed(man % 10000 === 0 ? 0 : 1).replace(/\.0$/, '') + '억'
+      : group(man);
+  }
+
+  /* ---------- 지도/카드용 가격 문자열 — undefined 가 절대 나오지 않게 한 곳에서 만든다 ---------- */
+  function mapPriceShort(it) {
+    if (it.kind === 'group') return it.count + '건';
+    if (it.kind === 'notice') {
+      var dep = manOf(it.deposit), rent = manOf(it.price);
+      if (dep != null && rent != null) return wonLabel(dep) + '/' + group(rent);
+      if (dep != null) return wonLabel(dep);
+      if (rent != null) return '월 ' + group(rent);
+      return '공고문';
+    }
+    if (it.deal === '월세') {
+      var p = priceParts(it);
+      if (p.deposit != null && p.rent != null) return wonLabel(p.deposit) + '/' + group(p.rent);
+      if (p.deposit != null) return wonLabel(p.deposit);
+      if (p.rent != null) return '월 ' + group(p.rent);
+      return '가격 미상';
+    }
+    return it.price ? String(it.price) + '만' : '가격 미상';
+  }
+  function mapPriceFull(it) {
+    if (it.kind === 'group') return it.count + '건 · ' + (it.items.length ? mapPriceShort(it.items[0]) + '부터' : '');
+    if (it.kind === 'notice') {
+      var dep = manOf(it.deposit), rent = manOf(it.price);
+      if (dep != null && rent != null) return wonLabel(dep) + ' / 월 ' + group(rent) + '만';
+      return '보증금·월세 공고문 확인';
+    }
+    if (it.deal === '월세') {
+      var p = priceParts(it);
+      if (p.deposit != null && p.rent != null) return wonLabel(p.deposit) + ' / 월 ' + group(p.rent) + '만';
+      return '가격 미상';
+    }
+    return it.price ? String(it.price) + '만원' : '가격 미상';
+  }
+
+  /* ---------- 필터 칩 ---------- */
+  function chipDealText() {
+    var d = dealFilter();
+    return d ? d.join('·') : '매매·전세·월세·청년주택';
+  }
+  function chipPriceText() {
+    var f = state.filters, out = [];
+    function part(name, r, lim, fmt) {
+      if (r[0] <= 0 && r[1] >= lim) return '';
+      if (r[1] >= lim) return name + ' ' + fmt(r[0]) + ' 이상';
+      if (r[0] <= 0) return name + ' ' + fmt(r[1]) + ' 이하';
+      return name + ' ' + fmt(r[0]) + '~' + fmt(r[1]);
+    }
+    if (narrowed(f.sale, PRICE_LIMIT.sale)) out.push(part('매매', f.sale, PRICE_LIMIT.sale, priceDisp));
+    if (narrowed(f.deposit, PRICE_LIMIT.deposit)) out.push(part('보증금', f.deposit, PRICE_LIMIT.deposit, priceDisp));
+    if (narrowed(f.rent, PRICE_LIMIT.rent)) out.push(part('월세', f.rent, PRICE_LIMIT.rent, function (v) { return group(v) + '만'; }));
+    return out.length ? out.join(' · ') : '가격';
+  }
+  function chipAreaText() {
+    var a = state.filters.area;
+    if (!narrowed(a, AREA_MAX)) return '면적';
+    return areaDisp(a[0]) + '~' + (a[1] >= AREA_MAX ? '최대' : areaDisp(a[1]));
+  }
+  function chipWalkText() {
+    var w = state.filters.walk;
+    return w ? '도보 ' + w + '분' : '역세권';
+  }
+  function chipFloorText() {
+    var f = state.filters, out = (f.floors || []).slice();
+    if (f.dirs && f.dirs.length) out = out.concat(f.dirs);
+    return out.length ? out.join('·') : '층/방향';
+  }
+  function chipYearText() {
+    var y = state.filters.years;
+    if (y[0] <= 0 && y[1] >= YEAR_MAX) return '사용승인일';
+    return (y[0] > 0 ? y[1] + '년 이내' : y[0] + '~' + (y[1] >= YEAR_MAX ? '전체' : y[1] + '년'));
+  }
+  function nfChipsHtml() {
+    var items = [
+      { k: 'deal', t: chipDealText(), on: !!dealFilter() },
+      { k: 'type', t: (state.filters.types && state.filters.types.length) ? state.filters.types.join('·') : '매물유형', on: !!(state.filters.types && state.filters.types.length) },
+      { k: 'price', t: chipPriceText(), on: /[~]|매매 |보증금 |월세 /.test(chipPriceText()) },
+      { k: 'area', t: chipAreaText(), on: narrowed(state.filters.area, AREA_MAX) },
+      { k: 'walk', t: chipWalkText(), on: !!state.filters.walk },
+      { k: 'floor', t: chipFloorText(), on: !!((state.filters.floors && state.filters.floors.length) || (state.filters.dirs && state.filters.dirs.length)) },
+      { k: 'years', t: chipYearText(), on: (state.filters.years[0] > 0 || state.filters.years[1] < YEAR_MAX) },
+      { k: 'complex', t: '단지정보', on: false, soon: true },
+      { k: 'fee', t: '관리비', on: false, soon: true },
+      { k: 'rooms', t: '방·욕실', on: false, soon: true },
+      { k: 'contract', t: '계약조건', on: false, soon: true }
+    ];
+    return items.map(function (x) {
+      return '<button class="nfChip' + (x.on ? ' on' : '') + (x.soon ? ' soon' : '') + '" data-nfopen="' + x.k + '">' +
+        esc(x.t) + '<i class="nfCaret">⌄</i></button>';
+    }).join('');
+  }
+
+  /* ---------- 바텀시트 ---------- */
+  function nfOptBtn(key, val, label, extra) {
+    var on = false, f = state.filters;
+    if (key === 'deal') { var d = dealFilter() || DEAL_KEYS; on = d.indexOf(val) > -1; }
+    else if (key === 'type') on = !!(f.types && f.types.indexOf(val) > -1);
+    else if (key === 'floor') on = !!(f.floors && f.floors.indexOf(val) > -1);
+    else if (key === 'walk') on = f.walk === val;
+    else if (key === 'dir') on = !!(f.dirs && f.dirs.indexOf(val) > -1);
+    return '<button class="nfOpt' + (on ? ' on' : '') + (extra && extra.dis ? ' dis' : '') + '"' +
+      (extra && extra.dis ? ' disabled' : '') +
+      ' data-nfopt="' + key + '" data-nfv="' + esc(val) + '">' + label + '</button>';
+  }
+  function rangeLabel(k, v, max, unit) {
+    if (v >= max) return '최대';
+    if (v <= 0) return '최소';
+    if (k === 'area') return areaDisp(v);
+    if (k === 'years') return v + '년';
+    if (k === 'rent') return group(v) + (unit || '만');
+    return wonLabel(v);
+  }
+  function rangeBlock(k, title, min, max, step, unit) {
+    var r = state.filters[k] || [min, max];
+    var f = function (v) { return rangeLabel(k, v, max, unit); };
+    return '<div class="nfr" data-rk="' + k + '">' +
+      '<div class="nfrTop"><b>' + title + '</b><button class="nfrAll" data-nfrreset="' + k + '">전체</button></div>' +
+      '<div class="nfrVals"><em data-rv="' + k + '-min">' + f(r[0]) + '</em><span>~</span><em data-rv="' + k + '-max">' + f(r[1]) + '</em></div>' +
+      '<div class="nfrTrack"><div class="nfrFill" data-rf="' + k + '"></div>' +
+        '<input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + r[0] + '" data-nfr="' + k + '-min" aria-label="' + title + ' 최소">' +
+        '<input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + r[1] + '" data-nfr="' + k + '-max" aria-label="' + title + ' 최대">' +
+      '</div></div>';
+  }
+  function soonBox(text) {
+    return '<div class="nfSoon"><b>준비중</b><p>' + text + '</p></div>';
+  }
+  function typeCounts() {
+    var c = {};
+    PTYPE_KEYS.forEach(function (k) { c[k] = 0; });
+    allItems().forEach(function (it) { var t = itemPtype(it); if (c[t] == null) c[t] = 0; c[t]++; });
+    return c;
+  }
+  var NF_TITLES = { deal: '거래유형', type: '매물유형', price: '가격', area: '면적', walk: '역세권', floor: '층/방향', years: '사용승인일', complex: '단지정보', fee: '관리비', rooms: '방·욕실', contract: '계약조건', all: '필터' };
+
+  function nfBodyHtml(key) {
+    var f = state.filters, i;
+    if (key === 'deal') {
+      return '<div class="nfGrid two">' + DEAL_KEYS.map(function (d) { return nfOptBtn('deal', d, d); }).join('') + '</div>' +
+        '<p class="nfNote">여러 개를 함께 고를 수 있어요. 모두 끄면 전체가 됩니다.</p>';
+    }
+    if (key === 'type') {
+      var c = typeCounts();
+      return '<div class="nfGrid three">' + PTYPE_KEYS.map(function (t) {
+        return nfOptBtn('type', t, t + '<i class="nfCnt">' + (c[t] || 0) + '</i>');
+      }).join('') + '</div>' +
+        '<p class="nfNote">청년주택은 LH·SH·청년안심주택 공고예요. 0건인 유형은 아직 실거래 데이터를 모으지 못한 유형입니다.</p>';
+    }
+    if (key === 'price') {
+      return rangeBlock('sale', '매매가', 0, PRICE_LIMIT.sale, 1000) +
+        rangeBlock('deposit', '보증금 (전세·월세)', 0, PRICE_LIMIT.deposit, 500) +
+        rangeBlock('rent', '월세', 0, PRICE_LIMIT.rent, 10) +
+        '<p class="nfNote">가격이 공고문에 없는 청년주택은 가격을 좁히면 목록에서 빠집니다.</p>';
+    }
+    if (key === 'area') {
+      return '<div class="nfUnitRow"><span>전용면적</span><button class="nfUnitBtn sm" data-unit="1">' + state.unit + '</button></div>' +
+        rangeBlock('area', '면적', 0, AREA_MAX, 1) +
+        '<p class="nfNote">㎡ ↔ 평 전환은 지도·카드의 면적 표시에도 함께 적용됩니다.</p>';
+    }
+    if (key === 'walk') {
+      return '<div class="nfGrid four">' + [1, 5, 10, 0].map(function (v) {
+        return nfOptBtn('walk', v, v ? '도보 ' + v + '분' : '전체');
+      }).join('') + '</div><p class="nfNote">역에서 도보 거리가 기록된 매물만 대상으로 걸러요.</p>';
+    }
+    if (key === 'floor') {
+      return '<p class="nfLabel">층</p><div class="nfGrid three">' +
+        [['저층', '저층 1~5층'], ['중층', '중층 6~15층'], ['고층', '고층 16층+']].map(function (x) {
+          return nfOptBtn('floor', x[0], x[1]);
+        }).join('') + '</div>' +
+        '<p class="nfLabel">방향</p><div class="nfGrid four">' +
+        [['동향', '동향'], ['서향', '서향'], ['남향', '남향'], ['북향', '북향']].map(function (x) {
+          return nfOptBtn('dir', x[0], x[1], { dis: true });
+        }).join('') + '</div>' +
+        soonBox('방향 데이터는 아직 모으지 못했어요. 층 필터는 실거래의 층수로 실제 적용됩니다.');
+    }
+    if (key === 'years') {
+      return rangeBlock('years', '사용승인일 (건물 연차)', 0, YEAR_MAX, 1) +
+        '<div class="nfQuick"><button data-nfquick="5">5년 이내</button><button data-nfquick="10">10년 이내</button><button data-nfquick="20">20년 이내</button></div>' +
+        '<p class="nfNote">실거래 단지의 사용승인 연도를 기준으로 계산해요.</p>';
+    }
+    if (key === 'complex') {
+      return soonBox('세대수·주차·전기차 충전·현관 구조 데이터는 수집 준비중이에요. 지금은 필터가 적용되지 않습니다.') +
+        '<div class="nfGrid two">' + ['세대대수', '주차 1대 이상', '전기차충전소', '계단식'].map(function (t) {
+          return '<button class="nfOpt dis" disabled>' + t + '</button>';
+        }).join('') + '</div>';
+    }
+    if (key === 'fee') {
+      return soonBox('관리비 데이터는 수집 준비중이에요. 공고·실거래 원장에는 관리비가 없습니다.');
+    }
+    if (key === 'rooms') {
+      return soonBox('방·욕실 수 데이터는 수집 준비중이에요. 청년주택 공고문에서 직접 확인해 주세요.');
+    }
+    if (key === 'contract') {
+      return soonBox('융자금·입주가능일 같은 계약조건은 수집 준비중이에요.');
+    }
+    if (key === 'all') {
+      var order = ['deal', 'type', 'price', 'area', 'walk', 'floor', 'years', 'complex', 'fee', 'rooms', 'contract'];
+      return '<div class="nfMenu">' + order.map(function (k) {
+        var val = k === 'deal' ? chipDealText() : k === 'type' ? ((f.types && f.types.length) ? f.types.join('·') : '전체')
+          : k === 'price' ? chipPriceText() : k === 'area' ? chipAreaText() : k === 'walk' ? chipWalkText()
+          : k === 'floor' ? chipFloorText() : k === 'years' ? chipYearText() : '준비중';
+        return '<button class="nfRow" data-nfopen="' + k + '"><b>' + NF_TITLES[k] + '</b><span>' + esc(val) + '</span><i>›</i></button>';
+      }).join('') + '</div>';
+    }
+    return '';
+  }
+
+  function nfCount() {
+    var list = allItems().filter(matchesFilters);
+    if (state.scope) list = list.filter(function (it) { return it.station === state.scope; });
+    return list.length;
+  }
+  function renderNfSheet(key) {
+    var host = $('#nfSheet');
+    if (!host) return;
+    state.nfKey = key;
+    host.innerHTML =
+      '<div class="nfGrab"></div>' +
+      '<div class="nfHead"><b>' + (NF_TITLES[key] || '필터') + '</b><button data-nfclose="1" aria-label="닫기">×</button></div>' +
+      '<div class="nfBody">' + nfBodyHtml(key) + '</div>' +
+      '<div class="nfFoot"><button class="nfReset" data-nfreset="1">초기화</button>' +
+        '<button class="nfApply" data-nfclose="1">' + nfCount() + '건 보기</button></div>';
+    syncNfRanges();
+  }
+  function openNf(key) {
+    var host = $('#nfSheet'), scrim = $('#nfScrim');
+    if (!host) return;
+    renderNfSheet(key || 'all');
+    host.classList.add('on');
+    if (scrim) scrim.classList.add('on');
+  }
+  function closeNf() {
+    var host = $('#nfSheet'), scrim = $('#nfScrim');
+    if (host) host.classList.remove('on');
+    if (scrim) scrim.classList.remove('on');
+  }
+  function syncNfRanges() {
+    ['sale', 'deposit', 'rent', 'area', 'years'].forEach(function (k) {
+      var max = k === 'sale' ? PRICE_LIMIT.sale : k === 'deposit' ? PRICE_LIMIT.deposit
+        : k === 'rent' ? PRICE_LIMIT.rent : k === 'area' ? AREA_MAX : YEAR_MAX;
+      var r = state.filters[k];
+      var fill = document.querySelector('[data-rf="' + k + '"]');
+      if (fill) {
+        fill.style.left = (r[0] / max * 100) + '%';
+        fill.style.right = (100 - r[1] / max * 100) + '%';
+      }
+      var mn = document.querySelector('[data-rv="' + k + '-min"]');
+      var mx = document.querySelector('[data-rv="' + k + '-max"]');
+      if (mn) mn.textContent = rangeLabel(k, r[0], max);
+      if (mx) mx.textContent = rangeLabel(k, r[1], max);
+    });
+  }
+
+  /* ---------- 지도 위 도구: 거리재기 ---------- */
+  var UNIT_M = 10;                       /* 지도 1좌표 = 약 10m (PROJ: 1 unit = 10 m) */
+  function measureMeters(a, b) {
+    if (!a || !b) return null;
+    return Math.hypot(b.x - a.x, b.y - a.y) * UNIT_M;
+  }
+  function measureText(m) {
+    if (m == null) return '';
+    var dist = m >= 1000 ? (m / 1000).toFixed(2) + 'km' : Math.round(m) + 'm';
+    var min = Math.max(1, Math.ceil(m / 67));      /* 4km/h 도보 */
+    var walk = min >= 60 ? Math.floor(min / 60) + '시간 ' + (min % 60 ? (min % 60) + '분' : '') : min + '분';
+    return dist + ' · 도보 약 ' + walk;
+  }
+  function measureHint() {
+    var ms = state.measure;
+    if (!ms.on) return '';
+    if (!ms.a) return '지도에서 출발 지점을 탭하세요';
+    if (!ms.b) return '도착 지점을 탭하세요 · ' + measureText(measureMeters(ms.a, ms.b) || 0).split(' · ')[0];
+    return measureText(measureMeters(ms.a, ms.b));
+  }
+
+  /* ---------- 지도 레이어: 매물 / 단지 / 실거래가 ---------- */
+  function propMarkList() {
+    var base = state.propList || [];
+    var m = MAP('prop');
+    var vk = (m.view && m.view.k) || 0.3;
+    var fitK = m.fitK || vk;
+    var items;
+    if (state.propLayer === '실거래가') {
+      items = base.filter(function (it) { return it.kind === 'listing'; });
+    } else if (state.propLayer === '단지') {
+      var g = {}, out = [];
+      base.forEach(function (it) {
+        var key = (it.station || '-') + '|' + (it.name || it.id);
+        if (!g[key]) {
+          g[key] = { id: 'G' + out.length, kind: 'group', station: it.station, line: it.line,
+            name: it.name, deal: it.deal, count: 0, items: [], walk: it.walk, type: it.type,
+            ptype: itemPtype(it), floorNo: it.floorNo, areaM2: it.areaM2, year: it.year, tag: it.tag };
+          out.push(g[key]);
+        }
+        g[key].count++;
+        g[key].items.push(it);
+      });
+      items = out;
+    } else {
+      items = base;
+    }
+    /* 멀리 보면 역별로 묶고, 화면에서 서로 붙는 묶음은 하나로 합쳐 숫자 하나만 — 핀이 겹쳐 보이지 않게 */
+    if (vk < fitK * 3.0) {
+      var by = {}, cl = [];
+      items.forEach(function (it) {
+        if (!it.station) return;
+        if (!by[it.station]) {
+          by[it.station] = { id: 'K' + it.station, kind: 'cluster', station: it.station, count: 0, items: [],
+            deal: it.deal, name: it.name, p: ST[it.station] && ST[it.station].p ? { x: ST[it.station].p.x, y: ST[it.station].p.y } : null };
+          cl.push(by[it.station]);
+        }
+        by[it.station].count++;
+        by[it.station].items.push(it);
+        if (by[it.station].deal !== it.deal) by[it.station].deal = 'mixed';
+      });
+      var merged = [];
+      cl.forEach(function (c) {
+        if (!c.p) return;
+        for (var i = 0; i < merged.length; i++) {
+          var o = merged[i];
+          var d = Math.hypot(o.p.x - c.p.x, o.p.y - c.p.y) * vk;
+          if (d < 34) {
+            var n1 = o.count, n2 = c.count;
+            o.p = { x: (o.p.x * n1 + c.p.x * n2) / (n1 + n2), y: (o.p.y * n1 + c.p.y * n2) / (n1 + n2) };
+            o.count += c.count;
+            o.items = o.items.concat(c.items);
+            if (o.deal !== c.deal) o.deal = 'mixed';
+            o.station = o.station;
+            return;
+          }
+        }
+        merged.push({ id: c.id, kind: 'cluster', station: c.station, deal: c.deal, count: c.count,
+          items: c.items.slice(), p: { x: c.p.x, y: c.p.y } });
+      });
+      return merged;
+    }
+    return items;
+  }
+
   function propertyList() {
     var list = allItems().filter(function (it) {
-      if (state.deal !== '전체' && it.deal !== state.deal) return false;
+      if (!matchesFilters(it)) return false;
       if (state.scope && it.station !== state.scope) return false;
       return true;
     });
@@ -3808,15 +4345,24 @@ var LINES = {
   }
 
   function priceHtml(it) {
+    if (it.kind === 'group') {
+      return '<b>' + it.count + '건</b><span> · ' + esc(mapPriceShort(it.items[0])) + '부터</span>';
+    }
     if (it.kind === 'notice') {
-      if (it.deposit) return '<b>' + esc(it.deposit) + '</b><span> / 월 ' + esc(it.price) + '</span>';
-      return '<b>' + esc(it.status || '공고중') + '</b><span> · ' + esc(it.period || '') + '</span>';
+      var nd = manOf(it.deposit), nr = manOf(it.price);
+      if (nd != null && nr != null) return '<b>' + esc(wonLabel(nd)) + '</b><span> / 월 ' + group(nr) + '만</span>';
+      if (nd != null) return '<b>' + esc(wonLabel(nd)) + '</b><span> 보증금</span>';
+      if (nr != null) return '<b>월 ' + group(nr) + '만</b><span> · 보증금 공고문</span>';
+      return '<b>보증금·월세</b><span> 공고문 확인</span>';
     }
     if (it.deal === '월세') {
       var p = String(it.price).split('/');
-      return '<b>' + p[0] + '</b><span> / ' + (p[1] || '') + '만</span>';
+      var dep = manOf(p[0]), rent = manOf(p[1]);
+      if (dep == null && rent == null) return '<b>가격 미상</b><span></span>';
+      return '<b>' + esc(dep != null ? wonLabel(dep) : '보증금 미상') + '</b><span> / ' +
+        (rent != null ? group(rent) + '만' : '월세 미상') + '</span>';
     }
-    return '<b>' + it.price + '</b><span>' + (/억$/.test(it.price) ? '' : '만원') + '</span>';
+    return '<b>' + esc(it.price) + '</b><span>' + (/억$/.test(it.price) ? '' : '만원') + '</span>';
   }
 
   function pcard(it) {
@@ -3841,7 +4387,7 @@ var LINES = {
         '<span class="pst">' + esc(it.station || it.src || '') + '</span></span>' +
       '<span class="pbody">' +
         '<span class="ptop"><span class="deal">' + esc(it.deal) + '</span>' +
-          '<span class="ptype">' + esc(it.type) + (it.kind === 'listing' ? ' · ' + it.area + '㎡형' : '') + '</span></span>' +
+          '<span class="ptype">' + esc(it.kind === 'notice' ? it.type : itemPtype(it)) + (it.kind === 'listing' && it.areaM2 != null ? ' · ' + areaDisp(it.areaM2) + '형' : '') + '</span></span>' +
         '<span class="pname">' + esc(it.name) + '</span>' +
         '<span class="pprice">' + priceHtml(it) + '</span>' +
         '<span class="pmeta">' + meta + '</span>' +
@@ -3880,16 +4426,20 @@ var LINES = {
     var g = $(MAP('prop').marks);
     if (!g) return;
     var m = MAP('prop');
-    var vk = m.view.k || 0.3;
+    var v = m.view;
+    var vk = v.k || 0.3;
     var k0 = m.k0 || 0.3;
     var relK = vk / k0;                      /* 기준 배율 대비 — 1보다 작으면 멀리 보는 중 */
+    var fitK = m.fitK || k0;
     var sc = propPinScale() * clamp(relK, 0.52, 1);   /* 멀리 보면 핀을 조금 줄여 겹침을 덜는다 */
     var upx = 1 / vk;                        /* 화면 1px 에 해당하는 지도 좌표 */
-    var showPrice = vk >= k0 * 0.995;   /* 기준 배율 이상이면 핀 옆에 가격표 */
-    var pinTopPx = 12 * sc * vk;             /* 역 점에서 핀 꾸대기까지 화면 px */
+    /* 가격표·단지 배지는 전체 보기보다 1.6배 이상 확대했을 때만 — 멀리 보면 핀만 남겨 겹침을 없앤다 */
+    var showPrice = vk >= fitK * 1.6;
+    var pinTopPx = 12 * sc * vk;             /* 역 점에서 핀 꼭대기까지 화면 px */
     var tagBoxes = [];                       /* 먼저 놓인 가격표 자리 — 겹치는 가격표는 숨긴다 */
-    var v = m.view;
-    var list = state.propList || [];
+    var tagBudget = 24;                      /* 한 화면에 붙는 가격표 최대 개수 */
+    var list = propMarkList();
+    state.propMarkList = list;
     var pos = pinPositions(list);
     var out = [];
     var dep = ST[depotObj().station];
@@ -3906,15 +4456,29 @@ var LINES = {
     list.forEach(function (it) {
       var st = ST[it.station];
       if (!st || !st.p) return;
+      if (it.kind === 'cluster') {
+        var cp = it.p || st.p;
+        var cc = it.deal === '매매' ? '#0f8f4d' : it.deal === '전세' ? '#e08b00' : it.deal === '월세' ? '#8e44ad'
+          : it.deal === '청년주택' ? '#1552c8' : '#0d1a2b';
+        var rr = 7.5 + Math.min(5.5, Math.sqrt(it.count) * 1.3);
+        var fs2 = it.count > 99 ? 8 : 9.6;
+        out.push('<g class="cluster" data-cluster="' + esc(it.station) + '" transform="translate(' + r1(cp.x) + ' ' + r1(cp.y) + ') scale(' + upx.toFixed(4) + ')">' +
+          '<circle cx="0" cy="0" r="' + (rr + 2.5).toFixed(1) + '" fill="rgba(255,255,255,.92)"/>' +
+          '<circle cx="0" cy="0" r="' + rr.toFixed(1) + '" fill="' + cc + '" stroke="#fff" stroke-width="1.4"/>' +
+          '<text x="0" y="' + (fs2 * 0.36).toFixed(1) + '" text-anchor="middle" font-size="' + fs2 + '" font-weight="900" fill="#fff">' + it.count + '</text></g>');
+        return;
+      }
       var o = pos[it.id] || { dx: 0, dy: 0 };
-      var sel = state.pick === it.id;
+      var sel = state.pick === it.id ||
+        (it.kind === 'group' && it.items && it.items.some(function (x) { return x.id === state.pick; }));
       var col = dealColor(it);
       var g0 = '<g class="pin' + (sel ? ' on' : '') + '" data-pin="' + it.id + '" transform="translate(' + r1(st.p.x) + ' ' + r1(st.p.y) + ') scale(' + sc.toFixed(3) + ')">';
       if (sel) {
-        var label = it.kind === 'notice' ? it.type : it.name;
-        var price0 = it.kind === 'notice' ? (it.deposit + ' / 월 ' + it.price) : (it.deal === '월세' ? it.price + '만' : it.price + '만');
-        var txt = label.length > 12 ? label.slice(0, 12) + '…' : label;
-        var bw = Math.max(72, Math.min(200, txt.length * 11 + 26));
+        var label = it.kind === 'group' ? it.name : (it.kind === 'notice' ? it.type : it.name);
+        var price0 = mapPriceFull(it);
+        var txt = String(label || '');
+        if (txt.length > 12) txt = txt.slice(0, 12) + '…';
+        var bw = Math.max(76, Math.min(210, Math.max(txt.length, price0.length * 0.92) * 11 + 26));
         var top = -(pinTopPx + 12 + 40);            /* 화면 px */
         out.push(g0 +
           '<ellipse cx="' + o.dx + '" cy="' + (o.dy + 2) + '" rx="6" ry="2" fill="rgba(13,26,43,.18)"/>' +
@@ -3925,50 +4489,127 @@ var LINES = {
           '<path d="M-6 ' + (top + 40) + 'h12l-6 7z" fill="#0d1a2b"/>' +
           '<text x="0" y="' + (top + 16).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">' + esc(txt) + '</text>' +
           '<text x="0" y="' + (top + 30).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#9fc0ff">' + esc(price0) + '</text></g>');
-      } else {
+        return;
+      }
+      if (it.kind === 'group') {
+        /* 단지 묶음 — 핀 위에 ‘n건’ 배지 하나만. 가격표를 여러 개 붙이지 않아 겹치지 않는다 */
+        var gw = Math.max(26, String(it.count).length * 6 + 18);
         out.push(g0 +
-          '<ellipse cx="' + o.dx + '" cy="' + (o.dy + 2) + '" rx="6" ry="2" fill="rgba(13,26,43,.18)"/>' +
-          '<path d="M' + o.dx + ' ' + (o.dy + 9.5) + 'l-8-9.6v-4.4a8 8 0 0 1 16 0v4.4z" fill="' + col + '" stroke="#fff" stroke-width="2"/>' +
+          '<ellipse cx="' + o.dx + '" cy="' + (o.dy + 2) + '" rx="7" ry="2.4" fill="rgba(13,26,43,.18)"/>' +
+          '<path d="M' + o.dx + ' ' + (o.dy + 9.5) + 'l-8.5-9.6v-4.4a8.5 8.5 0 0 1 17 0v4.4z" fill="' + col + '" stroke="#fff" stroke-width="2"/>' +
           '<circle cx="' + o.dx + '" cy="' + (o.dy - 4.4) + '" r="2.7" fill="#fff"/></g>');
         if (showPrice) {
-          var price1 = it.kind === 'notice' ? (it.deposit + '/월' + it.price) : (it.price + '만');
-          var w1 = Math.max(30, String(price1).length * 5.6 + 12);
-          /* 화면 좌표로 겹침을 확인 — 이미 놓인 가격표와 겹치면 이 가격표는 생략 */
-          var tagCx = (st.p.x + o.dx * sc - v.tx) * vk;
-          var tagCy = (st.p.y - v.ty) * vk - (pinTopPx + 10);
-          var tb = { x1: tagCx - w1 / 2 - 1, x2: tagCx + w1 / 2 + 1, y1: tagCy - 8, y2: tagCy + 8 };
-          var hit = false;
-          for (var ti = 0; ti < tagBoxes.length; ti++) {
-            var o2 = tagBoxes[ti];
-            if (Math.min(tb.x2, o2.x2) > Math.max(tb.x1, o2.x1) && Math.min(tb.y2, o2.y2) > Math.max(tb.y1, o2.y1)) { hit = true; break; }
-          }
-          if (!hit) {
-            tagBoxes.push(tb);
-            out.push('<g class="pinTag" transform="translate(' + r1(st.p.x + o.dx * sc) + ' ' + r1(st.p.y) + ') scale(' + upx.toFixed(4) + ')">' +
-              '<rect x="' + (-w1 / 2).toFixed(1) + '" y="' + (-(pinTopPx + 17)).toFixed(1) + '" width="' + w1.toFixed(1) + '" height="14" rx="7" fill="#fff" stroke="' + col + '" stroke-width="1.3"/>' +
-              '<text x="0" y="' + (-(pinTopPx + 6.6)).toFixed(1) + '" text-anchor="middle" font-size="8.4" font-weight="800" fill="#243b57">' + esc(price1) + '</text></g>');
-          }
+          out.push('<g class="pinTag grp" transform="translate(' + r1(st.p.x + o.dx * sc) + ' ' + r1(st.p.y) + ') scale(' + upx.toFixed(4) + ')">' +
+            '<rect x="' + (-gw / 2).toFixed(1) + '" y="' + (-(pinTopPx + 17)).toFixed(1) + '" width="' + gw.toFixed(1) + '" height="14" rx="7" fill="#0d1a2b"/>' +
+            '<text x="0" y="' + (-(pinTopPx + 6.6)).toFixed(1) + '" text-anchor="middle" font-size="8.4" font-weight="800" fill="#fff">' + it.count + '건</text></g>');
+        }
+        return;
+      }
+      out.push(g0 +
+        '<ellipse cx="' + o.dx + '" cy="' + (o.dy + 2) + '" rx="6" ry="2" fill="rgba(13,26,43,.18)"/>' +
+        '<path d="M' + o.dx + ' ' + (o.dy + 9.5) + 'l-8-9.6v-4.4a8 8 0 0 1 16 0v4.4z" fill="' + col + '" stroke="#fff" stroke-width="2"/>' +
+        '<circle cx="' + o.dx + '" cy="' + (o.dy - 4.4) + '" r="2.7" fill="#fff"/></g>');
+      if (showPrice && tagBudget > 0) {
+        var price1 = mapPriceShort(it);
+        if (!price1) return;
+        var w1 = Math.max(33, String(price1).length * 6.1 + 13);
+        /* 화면 좌표로 겹침을 확인 — 이미 놓인 가격표와 겹치면 이 가격표는 생략 */
+        var tagCx = (st.p.x + o.dx * sc) * vk + v.tx;
+        var tagCy = st.p.y * vk + v.ty - (pinTopPx + 10);
+        if (tagCx < -60 || tagCx > (mapSize('prop').w + 60) || tagCy < -20 || tagCy > (mapSize('prop').h + 20)) return;
+        var tb = { x1: tagCx - w1 / 2 - 2, x2: tagCx + w1 / 2 + 2, y1: tagCy - 8, y2: tagCy + 8 };
+        var hit = false;
+        for (var ti = 0; ti < tagBoxes.length; ti++) {
+          var o2 = tagBoxes[ti];
+          if (Math.min(tb.x2, o2.x2) > Math.max(tb.x1, o2.x1) && Math.min(tb.y2, o2.y2) > Math.max(tb.y1, o2.y1)) { hit = true; break; }
+        }
+        if (!hit) {
+          tagBoxes.push(tb);
+          tagBudget--;
+          out.push('<g class="pinTag" transform="translate(' + r1(st.p.x + o.dx * sc) + ' ' + r1(st.p.y) + ') scale(' + upx.toFixed(4) + ')">' +
+            '<rect x="' + (-w1 / 2).toFixed(1) + '" y="' + (-(pinTopPx + 18)).toFixed(1) + '" width="' + w1.toFixed(1) + '" height="15.5" rx="7.7" fill="#fff" stroke="' + col + '" stroke-width="1.3"/>' +
+            '<text x="0" y="' + (-(pinTopPx + 6.6)).toFixed(1) + '" text-anchor="middle" font-size="9.2" font-weight="800" fill="#243b57">' + esc(price1) + '</text></g>');
         }
       }
     });
+    /* 거리재기 — 두 지점을 화면 크기에 맞춰 그린다 */
+    var ms = state.measure;
+    if (ms && ms.on && ms.a) {
+      function dot(p, label) {
+        return '<circle cx="' + r1(p.x) + '" cy="' + r1(p.y) + '" r="' + (5 * upx).toFixed(2) + '" fill="#e11d48" stroke="#fff" stroke-width="' + (2 * upx).toFixed(2) + '"/>' +
+          '<text x="' + r1(p.x + 8 * upx) + '" y="' + r1(p.y - 7 * upx) + '" font-size="' + (10 * upx).toFixed(2) + '" font-weight="800" fill="#e11d48">' + label + '</text>';
+      }
+      out.push('<g class="meas">' + dot(ms.a, 'A'));
+      if (ms.b) {
+        out.push('<line x1="' + r1(ms.a.x) + '" y1="' + r1(ms.a.y) + '" x2="' + r1(ms.b.x) + '" y2="' + r1(ms.b.y) + '" stroke="#e11d48" stroke-width="' + (2.4 * upx).toFixed(2) + '" stroke-dasharray="' + (6 * upx).toFixed(2) + ' ' + (4 * upx).toFixed(2) + '"/>');
+        out.push(dot(ms.b, 'B'));
+        var mid = { x: (ms.a.x + ms.b.x) / 2, y: (ms.a.y + ms.b.y) / 2 };
+        var mt = measureText(measureMeters(ms.a, ms.b));
+        var mw = mt.length * 6.2 + 16;
+        out.push('<g transform="translate(' + r1(mid.x) + ' ' + r1(mid.y) + ') scale(' + upx.toFixed(4) + ')">' +
+          '<rect x="' + (-mw / 2).toFixed(1) + '" y="-24" width="' + mw.toFixed(1) + '" height="17" rx="8.5" fill="#e11d48"/>' +
+          '<text x="0" y="-12" text-anchor="middle" font-size="9.6" font-weight="800" fill="#fff">' + esc(mt) + '</text></g>');
+      }
+      out.push('</g>');
+    }
     g.innerHTML = out.join('');
+    var hintEl = $('.propHint');
+    if (hintEl && state.tab === 'property') hintEl.innerHTML = propHintText();
   }
 
   function nearestPin(sx, sy, maxPx) {
     var m = MAP('prop'), v = m.view;
     var sc = propPinScale() * clamp(v.k / (m.k0 || 0.3), 0.52, 1);
-    var list = state.propList || [];
+    var list = state.propMarkList || propMarkList();
     var pos = pinPositions(list);
     var mx = (sx - v.tx) / v.k, my = (sy - v.ty) / v.k;
     var best = null, bd = Infinity;
     list.forEach(function (it) {
       var st = ST[it.station];
-      if (!st || !st.p) return;
+      var base = it.p || (st && st.p);
+      if (!base) return;
       var o = pos[it.id] || { dx: 0, dy: 0 };
-      var d = Math.hypot(st.p.x + o.dx * sc - mx, st.p.y + o.dy * sc - my) * v.k;
+      var d = Math.hypot(base.x + o.dx * sc - mx, base.y + o.dy * sc - my) * v.k;
       if (d < bd) { bd = d; best = it; }
     });
     return bd <= maxPx ? best : null;
+  }
+
+  /* ---------- 거리재기: 지도 탭 → 가까운 역에 스냅, 두 번째 탭에서 거리·도보 시간 ---------- */
+  function addMeasurePoint(sx, sy) {
+    var m = MAP('prop'), v = m.view;
+    var ms = state.measure;
+    var mx = (sx - v.tx) / v.k, my = (sy - v.ty) / v.k;
+    var snap = nearestStation(sx, sy, 18, 'prop');
+    var p = { x: mx, y: my };
+    if (snap && ST[snap] && ST[snap].p) {
+      /* 너무 멀리 있는 역으로 튀지 않게 — 화면 18px 이내이면서 실제 1.2km 이내일 때만 붙인다 */
+      if (Math.hypot(ST[snap].p.x - mx, ST[snap].p.y - my) * UNIT_M <= 1200) p = { x: ST[snap].p.x, y: ST[snap].p.y };
+    }
+    if (!ms.a || ms.b) { ms.a = p; ms.b = null; }
+    else ms.b = p;
+    refreshPropMarks();
+    var slot2 = $('#propMeasSlot');
+    if (slot2) slot2.innerHTML = measBarHtml();
+  }
+  function measBarHtml() {
+    var ms = state.measure;
+    if (!ms || !ms.on) return '';
+    var t = ms.a && ms.b ? measureText(measureMeters(ms.a, ms.b)) : measureHint();
+    return '<div class="measBar" id="propMeasBar"><i class="measIcon"></i><b>' + esc(t) + '</b>' +
+      (ms.a ? '<button data-measurereset="1">다시</button>' : '') +
+      '<button class="measX" data-measureclose="1" aria-label="거리재기 닫기">×</button></div>';
+  }
+  function toggleMeasure() {
+    var ms = state.measure;
+    if (ms.on) { ms.on = false; ms.a = null; ms.b = null; }
+    else { ms.on = true; ms.a = null; ms.b = null; }
+    refreshPropMarks();
+    var slot = $('#propMeasSlot');
+    if (slot) slot.innerHTML = measBarHtml();
+    var btn = $('[data-measure="1"]');
+    if (btn) btn.classList.toggle('on', ms.on);
+    if (ms.on) toast('지도에서 두 지점을 탭하면 거리와 도보 시간을 계산해요');
   }
 
   function fitPins(list, mid) {
@@ -4105,6 +4746,25 @@ var LINES = {
     if (btn) btn.textContent = '주변 실제 지도 접기';
   }
 
+  function propHintText() {
+    var n = (state.propList || []).length;
+    var marks = propMarkList();
+    if (marks.length && marks[0].kind === 'cluster') return '역 <b>' + marks.length + '</b>곳 · 매물 <b>' + n + '</b>건';
+    if (state.propLayer === '단지') return '단지 <b>' + marks.length + '</b>곳 · 거래 <b>' + n + '</b>건';
+    if (state.propLayer === '실거래가') return '실거래 <b>' + marks.length + '</b>건';
+    return '핀 <b>' + marks.length + '</b>곳';
+  }
+  function emptyHint() {
+    var f = state.filters;
+    if (f.types && f.types.length) {
+      var c = typeCounts();
+      var zero = f.types.filter(function (t) { return !c[t]; });
+      if (zero.length) return zero.join('·') + ' 유형은 아직 실거래 데이터가 없어요(준비중). 다른 유형을 골라 보세요.';
+    }
+    if (state.scope) return esc(state.scope) + ' 역 주변에는 조건에 맞는 매물이 없어요.';
+    return '필터를 바꿔 보세요.';
+  }
+
   function renderProperty() {
     var host = $('#vProp');
     var oldScroll = host.querySelector ? host.querySelector('.pScroll') : null;
@@ -4126,6 +4786,7 @@ var LINES = {
     clearTimeout(propRebuildT);
     var showReal = state.maptab === 'real';
     var fit = fitPins(list, 'prop') || { k: MAP('prop').k0 || 0.105, tx: 0, ty: 0 };
+    MAP('prop').fitK = fit.k;
     /* 이름표·핀은 fit 보다 조금 큰 배율을 기준으로 그린다 → 전체 보기에서 살짝 작고, 확대하면 자연스럽다 */
     var k0p = fit.k * 1.15;
 
@@ -4138,8 +4799,17 @@ var LINES = {
                   buildMapSvg({ mid: 'prop', k0: k0p, labels: labelNames, labelBelow: true, labelScale: 0.66, muted: true, badges: false }) +
                 '</g></svg>' +
             '</div>' +
-            '<div class="propHint">핀 <b>' + list.length + '</b>곳</div>' +
+            '<div class="mapLayers">' +
+              ['매물', '단지', '실거래가'].map(function (t) {
+                return '<button data-player="' + t + '"' + (state.propLayer === t ? ' class="on"' : '') + '>' + t + '</button>';
+              }).join('') +
+            '</div>' +
+            '<button class="mapUnitBtn" data-unit="1" aria-label="면적 단위">' + state.unit + '</button>' +
+            '<div class="propHint">' + propHintText() + '</div>' +
             '<div class="mapBtns mini">' +
+              '<button data-measure="1" class="measBtn' + (state.measure.on ? ' on' : '') + '" aria-label="거리재기">' +
+                '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 15.5 15.5 3.5l5 5-12 12z"/><path d="M7.5 11.5l2 2M10.5 8.5l2 2M13.5 5.5l2 2"/></svg>' +
+              '</button>' +
               '<button data-pzoom="in" aria-label="확대">+</button>' +
               '<button data-pzoom="out" aria-label="축소">−</button>' +
               '<button data-pzoom="fit" aria-label="매물 전체 보기">' +
@@ -4147,6 +4817,7 @@ var LINES = {
               '</button>' +
             '</div>' +
             '<div class="propLegend"><i class="lp lpT"></i>전세<i class="lp lpM"></i>매매<i class="lp lpW"></i>월세<i class="lp lpY"></i>청년<i class="lp lpD"></i>근무지</div>' +
+            '<div id="propMeasSlot">' + measBarHtml() + '</div>' +
           '</div>';
 
     host.innerHTML =
@@ -4164,23 +4835,27 @@ var LINES = {
           '</div>' +
           (showReal ? realMapBlock(realMapStation()) : lineMap) +
         '</div>' +
-        '<div class="chipRow">' +
-          ['전체', '전세', '매매', '월세', '청년주택'].map(function (t) {
-            return '<button class="chip' + (state.deal === t ? ' on' : '') + '" data-deal="' + t + '">' + t + '</button>';
-          }).join('') +
+        '<div class="nfBar">' +
+          '<button class="nfIcon" data-nfopen="all" aria-label="필터">' +
+            '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>' +
+            (filterCount() ? '<i class="nfDot">' + filterCount() + '</i>' : '') +
+          '</button>' +
+          '<div class="nfScroll">' + nfChipsHtml() + '</div>' +
+          '<button class="nfUnitBtn" data-unit="1" aria-label="면적 단위 바꾸기">' + state.unit + '</button>' +
         '</div>' +
-        (state.deal === '청년주택' ? siteStrip() : '') +
-        '<p class="srcLine">매물 ' + LISTINGS.length + '건 · 청년주택 공고 ' + NOTICES.length + '건 · 실거래 신고분과 기관 공고를 그대로 연결했습니다</p>' +
+        (filterCount() ? '<div class="nfSum"><b>' + list.length + '건</b><span>조건 ' + filterCount() + '개 적용</span><button data-nfreset="1">초기화</button></div>' : '') +
+        (dealFilter() && dealFilter().length === 1 && dealFilter()[0] === '청년주택' ? siteStrip() : '') +
+        '<p class="srcLine">실거래 ' + LISTINGS.length + '건(아파트·오피스텔) · 청년주택 공고 ' + NOTICES.length + '건 · 2026-12-09 기준</p>' +
         (state.scope ? '<div class="scopeBar"><b>' + esc(state.scope) + '</b> 역 주변만 보는 중' +
           '<button data-scopeclear="1" aria-label="해제">×</button></div>' : '') +
         '<div class="sumStrip">' +
-          '<div><b>' + list.length + '</b><span>곳</span></div>' +
+          '<div><b>' + list.length + '</b><span>건</span></div>' +
           '<div><b>' + freeCount + '</b><span>곳 무임 출퇴근</span></div>' +
           '<div><b>' + esc(depotObj().station) + '</b><span>역 도착 기준</span></div>' +
         '</div>' +
         '<div class="pScroll">' +
           '<div class="pcards">' + (list.length ? list.map(pcard).join('')
-            : '<div class="emptyBox"><p class="ebTitle">조건에 맞는 매물이 없어요</p><p class="ebSub">필터를 바꿔 보세요.</p></div>') + '</div>' +
+            : '<div class="emptyBox"><p class="ebTitle">조건에 맞는 매물이 없어요</p><p class="ebSub">' + emptyHint() + '</p></div>') + '</div>' +
           '<p class="disc">실거래 신고분(국토부) · LH·청년안심주택·SH 공고 · 2026-12-09 기준</p>' +
         '</div>' +
       '</div>';
@@ -4196,6 +4871,8 @@ var LINES = {
       applyTransform('prop');
     }
     refreshPropMarks();
+    var hint = host.querySelector ? host.querySelector('.propHint') : null;
+    if (hint) hint.innerHTML = propHintText();
   }
 
   /* ================= 화면: 안내 ================= */
@@ -4209,16 +4886,15 @@ var LINES = {
         '<div class="infoCard"><h3>시각·요일 계산</h3><p>경로 화면의 <b>출발 / 도착</b> 시각을 누르면 카카오지하철처럼 <b>출발·도착 기준</b>과 <b>평일·토요일·공휴일</b>, <b>시·분</b>, <b>첫차타기·막차타기</b>를 고를 수 있습니다. 노선별 배차 간격(출근·퇴근·낮·심야)과 역별 첫차·막차 시각을 적용해 기다리는 시간까지 넣어 출발·도착 시각을 계산합니다.</p><p><b>첫차·막차는 실제 시각표</b>를 넣었습니다. 1~9호선 458개 역은 서울교통공사 <b>역별 열차운행시각표</b>(2025-09-30)의 역·방향·요일별 실제 첫차·막차이고, 경의중앙·경춘·수인분당·경강선은 국가철도공단 <b>코레일 열차요일별시각</b>의 열차 출발·종착 시각을 역 순서로 보간해 넣었습니다. 나머지 노선(인천 1·2, 공항철도, 신분당, 서해, 김포골드, 신림, 우이신설, 의정부경전철, 에버라인, GTX-A)은 <b>추정치</b>입니다. 역 상세 시트의 각 노선 옆 <b>실데이터 / 추정</b> 표시가 그 구분입니다.</p></div>' +
         '<div class="infoCard"><h3>실시간 도착</h3><p>역 상세 시트에서 <b>실시간 도착</b>을 보여 줍니다. 지금 그 역에 들어오는 열차를 방향·행선지·남은 시간으로 표시하고 30초마다 새로 고칩니다. 서울 열린데이터광장의 실시간 도착정보를 쓰므로 인터넷이 필요하고, 잠시 응답이 없으면 시각표 기준 첫차·막차 안내만 보입니다.</p></div>' +
         '<div class="infoCard"><h3>역 안내</h3><p>역을 누르면 <b>첫차·막차(방향별)</b>, <b>빠른 환승 칸</b>(예: 2-4 = 내리는 칸-타는 칸), <b>내리는 문 쪽</b>, <b>화장실이 개찰구 안인지 밖인지</b>를 보여 줍니다. 즐겨찾기는 역 상세의 ☆나 지도 위 ☆ 버튼으로 담고, 검색창에서 바로 꺼내 쓸 수 있습니다. 칸·문·화장실 안내는 대표 역 기준 참고값이니 현장 표지를 우선하세요.</p></div>' +
-        '<div class="infoCard"><h3>부동산 지도</h3><p>부동산 탭의 노선도는 <b>은은한 배경</b>(가는 선·연한 색)으로 깔고, <b>근무지 핀</b>과 <b>매물·공고 핀</b>(전세·매매·월세·청년주택 색 구분)을 그려 위치와 분포가 한눈에 보이게 했습니다. 지도는 <b>전체 보기보다 더 멀리, 골목 단위(약 13배)까지</b> 자유롭게 확대·축소되고, 멈추면 그 배율에 맞춰 다시 그려 글자·선 굵기가 커지지 않습니다. 확대하면 핀 옆에 가격표가 붙고(겹치는 가격표는 자동으로 숨김) 주변 역 이름까지 나옵니다. 매물 카드를 누르면 위 지도가 <b>그 매물 역의 실제 주변 지도(건물·골목)</b>로 바로 바뀌고, <b>노선도</b> 버튼으로 되돌릴 수 있습니다.</p></div>' +
+        '<div class="infoCard"><h3>부동산 지도</h3><p>부동산 탭 위쪽에 <b>네이버 부동산식 필터</b>를 붙였습니다. 거래유형·매물유형(아파트·오피스텔)·가격(매매가·보증금·월세)·면적(㎡↔평)·역세권 도보·층·사용승인일을 실제 값으로 거르고, 지도 왼쪽 위 <b>매물·단지·실거래가</b>로 보기 방식을 바꿀 수 있습니다. 지도 오른쪽 자 버튼은 <b>거리재기</b>로, 두 지점을 탭하면 직선거리와 도보 예상 시간이 나옵니다. 노선도는 <b>은은한 배경</b>(가는 선·연한 색)으로 깔고, <b>근무지 핀</b>과 <b>매물·공고 핀</b>(전세·매매·월세·청년주택 색 구분)을 그려 위치와 분포가 한눈에 보이게 했습니다. 지도는 <b>전체 보기보다 더 멀리, 골목 단위(약 13배)까지</b> 자유롭게 확대·축소되고, 멈추면 그 배율에 맞춰 다시 그려 글자·선 굵기가 커지지 않습니다. 확대하면 핀 옆에 가격표가 붙고(겹치는 가격표는 자동으로 숨김) 주변 역 이름까지 나옵니다. 매물 카드를 누르면 위 지도가 <b>그 매물 역의 실제 주변 지도(건물·골목)</b>로 바로 바뀌고, <b>노선도</b> 버튼으로 되돌릴 수 있습니다.</p></div>' +
         '<div class="infoCard"><h3>주변 실제 지도</h3><p>역을 탭하면 시트에서 <b>주변 실제 지도 보기</b>로 건물·상권·시설을 확인할 수 있고, 부동산 탭은 상단 지도를 <b>노선도 ↔ 실제 주변 지도</b>로 바꿀 수 있습니다. 지도는 매물을 고를 때 그 역 주변으로 바뀝니다. Pickle 앱 안에서 열었을 때만 지도가 그려지고, 파일로 열거나 미리보기에서는 빈 칸에 역명과 네이버지도 링크만 보입니다.</p></div>' +
         '<div class="infoCard"><h3>데이터 근거</h3><ul>' +
           '<li>운영구간: 서울교통공사·코레일·인천교통공사·서울시메트로9호선 공식 안내와 보도자료 대조 (2026-12 기준)</li>' +
           '<li>인천 1·2호선 전 구간은 사원증 무임 이용 구간으로 등록(사용자 확인)</li>' +
           '<li>한강 물줄기: OpenStreetMap 한강 중심선(ODbL) 좌표로 북·남안 생성</li>' +
           '<li>역 좌표: KoreaMetroData(2019)·nemorize 공개 좌표(CC0)·위키백과·OpenStreetMap을 대조해 사용</li>' +
-          '<li>전세·매매·월세 카드 ' + LISTINGS.length + '건: <b>국토교통부 실거래 신고분</b>(호갱노노 공개 API 경유)에서 역 도보 1km 이내 아파트의 가장 최근 계약을 유형별로 골라 넣었습니다. 계약일·전용면적·층이 카드에 그대로 표시됩니다.</li>' +
-          '<li>청년주택 공고 ' + NOTICES.length + '건: <b>LH 청약플러스</b>·<b>청년안심주택</b>(soco.seoul.go.kr)·<b>SH</b> 공식 공고를 2026-12-09에 조회한 값입니다. 카드를 누르면 공고 원문·기관 홈페이지로 이동합니다.</li>' +
-          '<li>도보 시간은 단지 좌표와 역 좌표의 직선거리에 1.25배 보정을 준 <b>추정치</b>입니다.</li>' +
+          '<li>매물 카드: 국토교통부 <b>실거래 신고분</b>을 호갱노노 단지 페이지에서 확인해 넣었습니다(아파트 36건·오피스텔 9건, 2026-12-09 조회). 공고 카드는 LH·청년안심주택·SH 공고입니다. 빌라·원룸은 아직 실거래를 넣지 못해 필터에서 <b>0건·준비중</b>으로 표시됩니다.</li>' +
+          '<li>가격·면적·층·계약일은 신고값을 그대로 썼고, 가격이 공고문에 없는 청년주택은 <b>공고문 확인</b>으로 표시합니다.</li>' +
           '<li>첫차·막차: 서울교통공사 <b>서울 도시철도 열차운행시각표</b>(2025-09-30, data.seoul.go.kr OA-22522)의 역별·방향별·요일별 첫차·막차. 1~9호선 458개 역을 그대로 넣었습니다.</li>' +
           '<li>경의중앙·경춘·수인분당·경강선: 국가철도공단 <b>코레일 열차요일별시각</b>(KRIC)의 열차별 출발·종착 시각을 노선 순서의 역간 평균 소요시간으로 보간 — 역별 시각 자체는 보간값입니다.</li>' +
           '<li>그 밖의 노선은 노선 대표값에 역 수를 곱해 만든 <b>추정치</b>입니다.</li>' +
@@ -4230,7 +4906,7 @@ var LINES = {
           '<li>업무 외 사용 범위와 사내 사원증 관리 규정</li>' +
           '<li>부동산 매물을 직접 중개하지 않는 정보 제공 범위(공인중개사법)</li></ul></div>' +
       '</div>' +
-      '<p class="infoFoot">메트로홈 v0.8 · 2026-12-09 · 서울교통공사 사원증 프로토타입 · 실거래·공고 연결</p>';
+      '<p class="infoFoot">메트로홈 v1.1 · 2026-12-09 · 서울교통공사 사원증 프로토타입</p>';
   }
 
   /* ================= 검색 · 환승 패널 ================= */
@@ -4736,15 +5412,21 @@ var LINES = {
       : '<div class="shBox"><b>실거래 정보</b>' +
         '<div class="miInfo">' +
           '<span><em>계약일</em>' + esc(it.date || '-') + '</span>' +
-          '<span><em>전용</em>' + esc(it.area) + '㎡</span>' +
-          '<span><em>층</em>' + esc(it.floor) + '</span></div>' +
+          '<span><em>전용</em>' + areaDisp(it.areaM2) + '</span>' +
+          '<span><em>층</em>' + esc(it.floor) + '</span>' +
+	          (it.dir ? '<span><em>방향</em>' + esc(it.dir) + '</span>' : '') +
+	          (it.rooms ? '<span><em>방</em>' + esc(it.rooms) + '</span>' : '') +
+	          (it.baths ? '<span><em>욕실</em>' + esc(it.baths) + '</span>' : '') +
+	          (it.maint != null ? '<span><em>관리비</em>월 ' + group(it.maint) + '만</span>' : '') +
+	          (it.households ? '<span><em>세대</em>' + group(it.households) + '</span>' : '') +
+	        '</div>' +
         '<p class="shMeta">' + esc(it.addr || '') + ' · 국토교통부 실거래 신고분</p></div>';
     openSheet(
       '<div class="shHead" style="--c:' + (it.line ? lineColor(it.line) : '#1552c8') + '">' +
         '<div class="shLines"><span class="lpill" style="--lc:' + (it.line ? lineColor(it.line) : '#1552c8') + '">' + (it.line ? lineLabel(it.line) : it.src || '청년') + '</span>' +
           '<span class="shTag">' + esc(it.deal) + '</span></div>' +
         '<h2>' + esc(it.name) + '</h2>' +
-        '<p>' + esc(it.type) + (it.kind === 'listing' ? ' · ' + it.area + '㎡형 · ' + it.floor : ' · ' + esc(it.region || '')) + (it.kind === 'listing' ? ' · 도보 ' + it.walk + '분' : '') + '</p>' +
+        '<p>' + esc(itemPtype(it)) + (it.kind === 'listing' ? ' · ' + areaDisp(it.areaM2) + '형 · ' + it.floor : ' · ' + esc(it.region || '')) + (it.kind === 'listing' && it.walk != null ? ' · 도보 ' + it.walk + '분' : '') + '</p>' +
       '</div>' +
       '<div class="shPrice">' + priceHtml(it) + '</div>' +
       srcBox +
@@ -4856,9 +5538,89 @@ var LINES = {
 
   /* ================= 이벤트 ================= */
   function bind() {
+    /* 필터 바텀시트 그릇 */
+    if (!$('#nfScrim')) {
+      var sc = document.createElement('div');
+      sc.id = 'nfScrim'; sc.className = 'nfScrim';
+      sc.setAttribute('data-nfclose', '1');
+      document.body.appendChild(sc);
+    }
+    if (!$('#nfSheet')) {
+      var sh = document.createElement('div');
+      sh.id = 'nfSheet'; sh.className = 'nfSheet';
+      sh.setAttribute('role', 'dialog');
+      sh.setAttribute('aria-label', '부동산 필터');
+      document.body.appendChild(sh);
+    }
+
     document.addEventListener('click', function (e) {
       var t = e.target;
       if (!t || !t.closest) return;
+
+      if (t.closest('[data-nfclose]')) { closeNf(); return; }
+      var nfOpen = t.closest('[data-nfopen]');
+      if (nfOpen) { openNf(nfOpen.dataset.nfopen); return; }
+      if (t.closest('[data-nfreset]')) {
+        clearFilters(); renderProperty(); syncNfRanges();
+        if (state.nfKey) renderNfSheet(state.nfKey);
+        toast('필터를 초기화했어요');
+        return;
+      }
+      var nfrReset = t.closest('[data-nfrreset]');
+      if (nfrReset) {
+        var rk = nfrReset.dataset.nfrreset;
+        state.filters[rk] = rk === 'area' ? [0, AREA_MAX] : [0, rk === 'sale' ? PRICE_LIMIT.sale : rk === 'deposit' ? PRICE_LIMIT.deposit : rk === 'rent' ? PRICE_LIMIT.rent : YEAR_MAX];
+        renderNfSheet(state.nfKey);
+        return;
+      }
+      var nfq = t.closest('[data-nfquick]');
+      if (nfq) {
+        var yv = Number(nfq.dataset.nfquick);
+        state.filters.years = [0, yv];
+        renderNfSheet(state.nfKey);
+        return;
+      }
+      var nfp = t.closest('[data-nfopt]');
+      if (nfp) {
+        var key = nfp.dataset.nfopt, val = nfp.dataset.nfv, f = state.filters;
+        if (key === 'deal') {
+          var cur = (dealFilter() || DEAL_KEYS).slice();
+          var i = cur.indexOf(val);
+          if (i > -1) cur.splice(i, 1); else cur.push(val);
+          state.deal = '전체';
+          state.filters.deals = (cur.length === DEAL_KEYS.length || !cur.length) ? null : cur;
+        } else if (key === 'type') {
+          var ty = (f.types || []).slice();
+          var j = ty.indexOf(val);
+          if (j > -1) ty.splice(j, 1); else ty.push(val);
+          f.types = ty.length ? ty : null;
+        } else if (key === 'floor') {
+          var fl = (f.floors || []).slice();
+          var k2 = fl.indexOf(val);
+          if (k2 > -1) fl.splice(k2, 1); else fl.push(val);
+          f.floors = fl.length ? fl : null;
+        } else if (key === 'walk') {
+          f.walk = Number(val) || 0;
+        } else if (key === 'dir') {
+          return;
+        }
+        state.pick = null;
+        renderProperty();
+        renderNfSheet(state.nfKey);
+        return;
+      }
+      var player = t.closest('[data-player]');
+      if (player) { state.propLayer = player.dataset.player; state.pick = null; renderProperty(); return; }
+      if (t.closest('[data-measure]')) { toggleMeasure(); return; }
+      if (t.closest('[data-measurereset]')) { state.measure.a = null; state.measure.b = null; refreshPropMarks(); var sl = $('#propMeasSlot'); if (sl) sl.innerHTML = measBarHtml(); return; }
+      if (t.closest('[data-measureclose]')) { toggleMeasure(); return; }
+      if (t.closest('[data-unit]')) {
+        state.unit = state.unit === '㎡' ? '평' : '㎡';
+        renderProperty();
+        if (state.nfKey) { renderNfSheet(state.nfKey); }
+        toast('면적 단위를 ' + state.unit + '(으)로 바꿨어요');
+        return;
+      }
 
       var tabBtn = t.closest('.tabbtn');
       if (tabBtn) { showTab(tabBtn.dataset.tab); return; }
@@ -5029,6 +5791,13 @@ var LINES = {
     });
 
     document.addEventListener('change', function (e) {
+      if (e.target.getAttribute && e.target.getAttribute('data-nfr')) {
+        state.pick = null;
+        renderProperty();
+        var applyBtn = document.querySelector('.nfApply');
+        if (applyBtn) applyBtn.textContent = nfCount() + '건 보기';
+        return;
+      }
       if (e.target.id === 'depotSel') {
         state.depot = e.target.value;
         state.pick = null;
@@ -5037,6 +5806,18 @@ var LINES = {
     });
 
     document.addEventListener('input', function (e) {
+      var nr = e.target.getAttribute ? e.target.getAttribute('data-nfr') : null;
+      if (nr) {
+        var parts2 = nr.split('-'), key2 = parts2[0], side = parts2[1];
+        var v = Number(e.target.value);
+        var r = state.filters[key2].slice();
+        if (side === 'min') r[0] = Math.min(v, r[1]);
+        else r[1] = Math.max(v, r[0]);
+        state.filters[key2] = r;
+        e.target.value = side === 'min' ? r[0] : r[1];
+        syncNfRanges();
+        return;
+      }
       if (e.target.id === 'pSearch') {
         state.q = e.target.value.trim();
         if (state.panel === 'search') renderSearchBody();
@@ -5048,7 +5829,7 @@ var LINES = {
     });
 
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { closeTimeModal(); closeSheet(); closePanel(); }
+      if (e.key === 'Escape') { closeTimeModal(); closeSheet(); closePanel(); closeNf(); }
     });
 
     bindMapGestures();
@@ -5059,8 +5840,19 @@ var LINES = {
      그리고 .mapPan 의 transform 한 줄만 바꾼다. */
   function tapAt(sx, sy, mid) {
     if (mid === 'prop') {
-      var pin = nearestPin(sx, sy, 22);
-      if (pin) focusItem(pin.id);
+      if (state.measure && state.measure.on) { addMeasurePoint(sx, sy); return; }
+      var pin = nearestPin(sx, sy, 26);
+      if (pin) {
+        if (pin.kind === 'cluster') {
+          var cp2 = pin.p || (ST[pin.station] && ST[pin.station].p);
+          if (cp2) {
+            var fitK2 = MAP('prop').fitK || MAP('prop').k0;
+            animateView('prop', Math.max(MAP('prop').view.k * 2.6, fitK2 * 2), cp2.x, cp2.y, function () { refreshPropMarks(); });
+            toast('이 주변 매물 ' + pin.count + '건을 확대해서 볼게요');
+          }
+        } else if (pin.kind === 'group') focusItem(pin.items[0].id);
+        else focusItem(pin.id);
+      }
     } else {
       var hit = nearestStation(sx, sy, 26, mid);
       if (hit) openStation(hit);
@@ -5202,7 +5994,6 @@ var LINES = {
   if (typeof window !== 'undefined') {
     window.__METRO__ = {
       route: route, compute: compute, LISTINGS: LISTINGS, NOTICES: NOTICES, stationMap: stationMap,
-      SITES: SITES, siteStrip: siteStrip,
       stationRows: stationRows, transferType: transferType, LINES: LINES, DEPOTS: DEPOTS,
       feeFor: feeFor, buildJourney: buildJourney, state: state, PROJ: PROJ, ST: ST,
       buildMapSvg: buildMapSvg, allItems: allItems, propertyList: propertyList,
@@ -5215,6 +6006,11 @@ var LINES = {
       MAPS: MAPS, focusItem: focusItem, openItem: openItem, isPass: isPass, centerOn: centerOn, animateView: animateView,
       minK: minK, maxK: maxK, mapSize: mapSize, applyFitPins: applyFitPins,
       rebuildPropMap: rebuildPropMap, lineIsFree: lineIsFree,
+      filters: state.filters, defaultFilters: defaultFilters, matchesFilters: matchesFilters,
+      priceParts: priceParts, manOf: manOf, wonLabel: wonLabel, areaDisp: areaDisp,
+      itemPtype: itemPtype, propMarkList: propMarkList, mapPriceShort: mapPriceShort,
+      mapPriceFull: mapPriceFull, measureMeters: measureMeters, measureText: measureText,
+      areaNumOf: areaNumOf, floorNumOf: floorNumOf, YEAR_MAX: YEAR_MAX, AREA_MAX: AREA_MAX,
       realMapSrc: realMapSrc, naverMapUrl: naverMapUrl, mapCoverage: mapCoverage,
       toggleStationRealMap: toggleStationRealMap, setPropRealMap: setPropRealMap,
       realMapStation: realMapStation, applyMapMetrics: applyMapMetrics, updateLabelTier: updateLabelTier,
@@ -5295,11 +6091,20 @@ var LINES = {
     return man;
   }
   function shortPrice(it) {
-    if (it.kind === 'notice') return it.deposit ? String(it.price).replace(/만$/, '') + '만' : (it.status || '공고');
-    if (it.deal === '월세') return String(it.price).split('/').join('/');
-    var man = parseMan(it.price);
-    if (!man) return it.price;
-    return (man / 10000).toFixed(man % 10000 === 0 ? 0 : 1) + '억';
+    if (it.kind === 'group') return it.count + '건';
+    if (it.kind === 'notice') {
+      var nd = M.manOf(it.deposit), nr = M.manOf(it.price);
+      if (nd != null && nr != null) return M.wonLabel(nd) + '/' + group(nr);
+      if (nd != null) return M.wonLabel(nd);
+      return '공고문';
+    }
+    if (it.deal === '월세') {
+      var pp = M.priceParts(it);
+      if (pp.deposit != null && pp.rent != null) return M.wonLabel(pp.deposit) + '/' + group(pp.rent);
+      if (pp.deposit != null) return M.wonLabel(pp.deposit);
+      return '가격 미상';
+    }
+    return it.price ? String(it.price) + '만' : '가격 미상';
   }
   function dealClass(it) {
     if (it.kind === 'notice' || it.deal === '청년주택') return 'd-youth';
@@ -5308,13 +6113,20 @@ var LINES = {
     return 'd-wol';
   }
   function priceHTML(it) {
-    if (it.kind === 'notice' && !it.deposit) return '<b>' + esc(it.status || '공고중') + '</b><span> · ' + esc(it.period || '') + '</span>';
-    if (it.kind === 'notice') return '<b>' + esc(it.deposit) + '</b><span> / 월 ' + esc(it.price) + '</span>';
-    if (it.deal === '월세') {
-      var p = String(it.price).split('/');
-      return '<b>' + esc(p[0]) + '</b><span> / ' + esc(p[1] || '') + '만</span>';
+    if (it.kind === 'group') return '<b>' + it.count + '건</b><span> · ' + esc(shortPrice(it.items[0])) + '부터</span>';
+    if (it.kind === 'notice') {
+      var nd = M.manOf(it.deposit), nr = M.manOf(it.price);
+      if (nd != null && nr != null) return '<b>' + esc(M.wonLabel(nd)) + '</b><span> / 월 ' + group(nr) + '만</span>';
+      if (nd != null) return '<b>' + esc(M.wonLabel(nd)) + '</b><span> 보증금</span>';
+      if (nr != null) return '<b>월 ' + group(nr) + '만</b><span> · 보증금 공고문</span>';
+      return '<b>보증금·월세</b><span> 공고문 확인</span>';
     }
-    return '<b>' + esc(it.price) + '</b><span>' + (/억$/.test(it.price) ? '' : '만원') + '</span>';
+    if (it.deal === '월세') {
+      var pp = M.priceParts(it);
+      if (pp.deposit == null && pp.rent == null) return '<b>가격 미상</b><span></span>';
+      return '<b>' + esc(pp.deposit != null ? M.wonLabel(pp.deposit) : '보증금 미상') + '</b><span> / ' + (pp.rent != null ? group(pp.rent) + '만' : '월세 미상') + '</span>';
+    }
+    return '<b>' + esc(it.price) + '</b><span>만원</span>';
   }
   function toast(msg) {
     var t = $('#toast');
@@ -5337,6 +6149,8 @@ var LINES = {
     flag: null,
     depot: '지축',
     deal: '전체', pick: null, scope: null,
+    pf: false, layer: '매물',
+    meas: { on: false, a: null, b: null },
     q: '', xq: '', xline: 'all', xopen: null,
     style: 'detail'
   };
@@ -5382,6 +6196,7 @@ var LINES = {
     layers.label = L.layerGroup().addTo(map);
     layers.badge = L.layerGroup().addTo(map);
     layers.prop = L.layerGroup().addTo(map);
+    layers.meas = L.layerGroup().addTo(map);
 
     applyStyle(S.style, true);
     buildLines();
@@ -5404,7 +6219,10 @@ var LINES = {
     }
     map.on('movestart', closeTips);
     map.on('zoomstart', closeTips);
-    map.on('click', function () { hideMapCard(); });
+    map.on('click', function (ev) {
+      if (S.meas && S.meas.on && S.tab === 'prop') { addMeasPoint(ev.latlng); return; }
+      hideMapCard();
+    });
     scheduleChrome();
   }
 
@@ -6221,6 +7039,119 @@ var LINES = {
     return M.propertyList();
   }
 
+
+  /* ---------- PC 필터 (모바일과 같은 조건·같은 계산) ---------- */
+  function pfState() { return M.state.filters; }
+  function pfActive() {
+    var f = pfState(), n = 0;
+    if (M.state.deal && M.state.deal !== '전체') n++;
+    if (f.deals && f.deals.length) n++;
+    if (f.types && f.types.length) n++;
+    if (f.sale[0] > 0 || f.sale[1] < 500000) n++;
+    if (f.deposit[0] > 0 || f.deposit[1] < 300000) n++;
+    if (f.rent[0] > 0 || f.rent[1] < 1000) n++;
+    if (f.area[0] > 0 || f.area[1] < 200) n++;
+    if (f.walk) n++;
+    if (f.floors && f.floors.length) n++;
+    if (f.years[0] > 0 || f.years[1] < 60) n++;
+    return n;
+  }
+  function pfLabel(k) {
+    var f = pfState();
+    if (k === 'deal') {
+      var d = (f.deals && f.deals.length) ? f.deals : (M.state.deal !== '전체' ? [M.state.deal] : null);
+      return d ? d.join('·') : '거래유형';
+    }
+    if (k === 'type') return (f.types && f.types.length) ? f.types.join('·') : '매물유형';
+    if (k === 'price') {
+      var out = [];
+      if (f.sale[0] > 0 || f.sale[1] < 500000) out.push('매매 ' + M.wonLabel(f.sale[0]) + '~' + (f.sale[1] >= 500000 ? '최대' : M.wonLabel(f.sale[1])));
+      if (f.deposit[0] > 0 || f.deposit[1] < 300000) out.push('보증금 ' + M.wonLabel(f.deposit[0]) + '~' + (f.deposit[1] >= 300000 ? '최대' : M.wonLabel(f.deposit[1])));
+      if (f.rent[0] > 0 || f.rent[1] < 1000) out.push('월세 ' + group(f.rent[0]) + '~' + (f.rent[1] >= 1000 ? '최대' : group(f.rent[1])));
+      return out.length ? out.join(' · ') : '가격';
+    }
+    if (k === 'area') return (f.area[0] > 0 || f.area[1] < 200) ? M.areaDisp(f.area[0]) + '~' + (f.area[1] >= 200 ? '최대' : M.areaDisp(f.area[1])) : '면적';
+    if (k === 'walk') return f.walk ? '도보 ' + f.walk + '분' : '역세권';
+    if (k === 'floor') return (f.floors && f.floors.length) ? f.floors.join('·') : '층/방향';
+    if (k === 'years') return (f.years[0] > 0 || f.years[1] < 60) ? (f.years[0] > 0 ? f.years[1] + '년 이내' : f.years[0] + '~' + (f.years[1] >= 60 ? '전체' : f.years[1] + '년')) : '사용승인일';
+    return '필터';
+  }
+  function pfOpt(key, val, label, dis) {
+    var f = pfState(), on = false;
+    if (key === 'deal') { var d = (f.deals && f.deals.length) ? f.deals : (M.state.deal !== '전체' ? [M.state.deal] : ['매매', '전세', '월세', '청년주택']); on = d.indexOf(val) > -1; }
+    else if (key === 'type') on = !!(f.types && f.types.indexOf(val) > -1);
+    else if (key === 'floor') on = !!(f.floors && f.floors.indexOf(val) > -1);
+    else if (key === 'walk') on = f.walk === Number(val);
+    else if (key === 'years') on = (val === 0 ? (f.years[0] === 0 && f.years[1] === 60) : (f.years[0] === 0 && f.years[1] === Number(val)));
+    return '<button class="chip sm' + (on ? ' on' : '') + (dis ? ' dis' : '') + '" data-act="pfopt" data-v="' + key + ':' + val + '"' + (dis ? ' disabled' : '') + '>' + label + '</button>';
+  }
+  function pfRange(k, title, max, step) {
+    var r = pfState()[k];
+    function lab(v) {
+      if (v >= max) return '최대';
+      if (v <= 0) return '최소';
+      if (k === 'area') return M.areaDisp(v);
+      if (k === 'rent') return group(v) + '만';
+      return M.wonLabel(v);
+    }
+    return '<div class="pfR"><div class="pfRT"><b>' + title + '</b><span data-pfl="' + k + '">' + lab(r[0]) + ' ~ ' + lab(r[1]) + '</span></div>' +
+      '<div class="pfRI"><input type="range" min="0" max="' + max + '" step="' + step + '" value="' + r[0] + '" data-pfr="' + k + '-min">' +
+      '<input type="range" min="0" max="' + max + '" step="' + step + '" value="' + r[1] + '" data-pfr="' + k + '-max"></div></div>';
+  }
+  function pfCounts() {
+    var c = { '아파트': 0, '오피스텔': 0, '빌라': 0, '원룸': 0, '청년주택': 0 };
+    M.allItems().forEach(function (it) { var t = M.itemPtype(it); c[t] = (c[t] || 0) + 1; });
+    return c;
+  }
+  function propFiltersHtml() {
+    var t = pfCounts();
+    var html = '<div class="pfBar">' +
+      '<button class="pfOpen' + (pfActive() ? ' on' : '') + '" data-act="pfilter">필터' + (pfActive() ? ' <i>' + pfActive() + '</i>' : '') + '</button>' +
+      '<div class="pfChips">' +
+        ['deal', 'type', 'price', 'area', 'walk', 'floor', 'years'].map(function (k) {
+          var on = (k === 'deal') ? !!(pfState().deals && pfState().deals.length) : (k === 'type') ? !!(pfState().types && pfState().types.length) : (k === 'price') ? /~|이상|이하/.test(pfLabel('price')) : (k === 'area') ? (pfState().area[0] > 0 || pfState().area[1] < 200) : (k === 'walk') ? !!pfState().walk : (k === 'floor') ? !!(pfState().floors && pfState().floors.length) : (pfState().years[0] > 0 || pfState().years[1] < 60);
+          return '<button class="pfChip' + (on ? ' on' : '') + '" data-act="pfkey" data-v="' + k + '">' + esc(pfLabel(k)) + '⌄</button>';
+        }).join('') +
+      '</div>' +
+      '<button class="pfUnit" data-act="unit">' + M.state.unit + '</button>' +
+    '</div>';
+
+    if (S.pf) {
+      html += '<div class="pfPanel">' +
+        '<div class="pfSec"><b>거래유형</b><div class="chips">' + ['매매', '전세', '월세', '청년주택'].map(function (d) { return pfOpt('deal', d, d); }).join('') + '</div></div>' +
+        '<div class="pfSec"><b>매물유형</b><div class="chips">' + ['아파트', '오피스텔', '빌라', '원룸', '청년주택'].map(function (x) { return pfOpt('type', x, x + ' ' + (t[x] || 0)); }).join('') + '</div></div>' +
+        '<div class="pfSec"><b>가격 (만원)</b>' + pfRange('sale', '매매가', 500000, 1000) + pfRange('deposit', '보증금', 300000, 500) + pfRange('rent', '월세', 1000, 10) + '</div>' +
+        '<div class="pfSec"><b>면적</b>' + pfRange('area', '전용면적', 200, 1) + '</div>' +
+        '<div class="pfSec"><b>역세권</b><div class="chips">' + [1, 5, 10, 0].map(function (v) { return pfOpt('walk', v, v ? '도보 ' + v + '분' : '전체'); }).join('') + '</div></div>' +
+        '<div class="pfSec"><b>층</b><div class="chips">' + [['저층', '저층 1~5층'], ['중층', '중층 6~15층'], ['고층', '고층 16층+']].map(function (x) { return pfOpt('floor', x[0], x[1]); }).join('') + '</div></div>' +
+        '<div class="pfSec"><b>사용승인일</b><div class="chips">' + [5, 10, 20, 0].map(function (v) { return pfOpt('years', v, v ? v + '년 이내' : '전체'); }).join('') + '</div></div>' +
+        '<div class="pfSec soon"><b>준비중</b><p>단지정보(세대수·주차)·관리비·방향·방·욕실·계약조건은 아직 수집한 값이 없어 필터가 적용되지 않습니다.</p></div>' +
+        '<div class="pfFoot"><button class="chip" data-act="pfreset">초기화</button><span>' + propList().length + '건</span></div>' +
+      '</div>';
+    }
+    html += '<div class="chips pfLayer">' +
+      ['매물', '단지', '실거래가'].map(function (x) {
+        return '<button class="chip sm' + (S.layer === x ? ' on' : '') + '" data-act="player" data-v="' + x + '">' + x + '</button>';
+      }).join('') +
+      '<button class="chip sm' + (S.meas.on ? ' on' : '') + '" data-act="measure">📐 거리재기' + (S.meas.on ? ' 끄기' : '') + '</button>' +
+    '</div>';
+    return html;
+  }
+  function pfVisibleList() {
+    var list = propList();
+    if (S.layer === '실거래가') return list.filter(function (x) { return x.kind === 'listing'; });
+    if (S.layer === '단지') {
+      var m = {}, out = [];
+      list.forEach(function (it) {
+        var key = (it.station || '-') + '|' + (it.name || it.id);
+        if (!m[key]) { m[key] = { id: 'G' + out.length, kind: 'group', station: it.station, name: it.name, deal: it.deal, count: 0, items: [] }; out.push(m[key]); }
+        m[key].count++; m[key].items.push(it);
+      });
+      return out;
+    }
+    return list;
+  }
+
   function propPanel() {
     var list = propList();
     var freeCnt = list.filter(function (it) { return it.c.free; }).length;
@@ -6238,11 +7169,8 @@ var LINES = {
       }).join('') + '</select></div>';
     html += '<p class="dpHint">' + dep.name + ' 기준으로 통근 시간을 계산했습니다. 카드를 누르면 오른쪽 지도가 그 집 주변(건물·골목)으로 확대됩니다.</p>';
 
-    html += '<div class="chips">' + ['전체', '전세', '매매', '월세', '청년주택'].map(function (d) {
-      return '<button class="chip' + (S.deal === d ? ' on' : '') + '" data-act="deal" data-v="' + d + '">' + d + '</button>';
-    }).join('') + '</div>';
+    html += propFiltersHtml();
 
-    if (S.deal === '청년주택') html += M.siteStrip();
     html += '<div class="sumBar"><span><b>' + list.length + '</b>건</span><i></i><span>사원증 무임 <b>' + freeCnt + '</b></span><i></i>' +
       '<span>최단 통근 <b>' + (best != null ? (Math.round(best) === 0 ? '0분(근무지)' : Math.round(best) + '분') : '—') + '</b></span></div>';
 
@@ -6266,17 +7194,15 @@ var LINES = {
         '<span class="pThumb ' + dealClass(it) + '"><b>' + esc(lineLabel(it.line)) + '</b><span>' + esc(it.station) + '</span></span>' +
         '<span class="pBody">' +
           '<span class="pTop"><span class="deal ' + dealClass(it) + '">' + esc(it.deal) + '</span>' +
-            '<span class="pType">' + esc(it.type) + (it.kind === 'listing' ? ' · ' + it.area + '㎡형' : (it.region ? ' · ' + esc(it.region) : '')) + '</span></span>' +
+            '<span class="pType">' + esc(it.kind === 'notice' ? it.type : M.itemPtype(it)) + (it.kind === 'listing' && it.areaM2 != null ? ' · ' + M.areaDisp(it.areaM2) : '') + '</span></span>' +
           '<span class="pName">' + esc(it.name) + '</span>' +
           '<span class="pPrice">' + priceHTML(it) + '</span>' +
-          (it.kind === 'notice'
-            ? '<span class="pMeta"><span>' + esc(it.region || '서울') + '</span><i>·</i><span>' + esc(it.status || '공고중') + '</span><i>·</i><span>' + esc(it.src) + '</span></span>'
-            : '<span class="pMeta"><span>도보 ' + walk + '분</span><i>·</i>' + travel +
-              '<i>·</i><span>환승 ' + (free ? free.transfers : (fast ? fast.transfers : 0)) + '</span></span>') +
+          '<span class="pMeta">' + (walk != null ? '<span>도보 ' + walk + '분</span><i>·</i>' : '') + travel +
+            '<i>·</i><span>환승 ' + (free ? free.transfers : (fast ? fast.transfers : 0)) + '</span></span>' +
         '</span></button>';
     }).join('') + '</div>';
 
-    html += '<p class="disc">실거래 신고분(국토부 실거래 공개자료) · LH·청년안심주택·SH 공고 · 2026-12-09 기준</p></div>';
+    html += '<p class="disc">매물·공고는 화면 확인용 예시입니다. 실제 시세·공고가 아닙니다.</p></div>';
     return html;
   }
 
@@ -6455,7 +7381,8 @@ var LINES = {
     if (!map) return;
     document.getElementById('map').classList.toggle('tab-prop', S.tab === 'prop');
     if (S.tab === 'prop') {
-      renderPins(propList());
+      renderPins(pfVisibleList());
+      drawMeasure();
       drawRouteTo();
     } else if (S.tab === 'route') {
       clearPins();
@@ -6517,13 +7444,13 @@ var LINES = {
         var mk = L.marker(ll, {
           icon: L.divIcon({
             className: 'dv', iconSize: [0, 0], iconAnchor: [0, 0],
-            html: '<span class="pin ' + dealClass(it) + (S.pick === it.id ? ' on' : '') + '"><i></i>' +
+            html: '<span class="pin ' + dealClass(it) + ((S.pick === it.id || (it.kind === 'group' && it.items.some(function (x) { return x.id === S.pick; }))) ? ' on' : '') + '"><i></i>' +
               '<span class="pinP">' + esc(shortPrice(it)) + '</span></span>'
           }), keyboard: false, zIndexOffset: 200
         });
         mk.on('click', function (e) {
           if (e.originalEvent) L.DomEvent.stopPropagation(e.originalEvent);
-          selectItem(it.id, true);
+          selectItem(it.kind === 'group' ? it.items[0].id : it.id, true);
         });
         mk.addTo(layers.prop);
         pinMarks[it.id] = mk;
@@ -6531,7 +7458,48 @@ var LINES = {
     });
     var note = $('#mapNote');
     note.hidden = false;
-    note.innerHTML = '<b>' + list.length + '건</b> 표시 · 핀을 누르면 그 집 주변으로 확대됩니다';
+    note.innerHTML = '<b>' + list.length + (S.layer === '단지' ? '곳' : '건') + '</b> 표시 · 핀을 누르면 그 집 주변으로 확대됩니다';
+  }
+
+  function measText(d) {
+    if (d == null) return '';
+    var dist = d >= 1000 ? (d / 1000).toFixed(2) + 'km' : Math.round(d) + 'm';
+    var min = Math.max(1, Math.ceil(d / 67));
+    var walk = min >= 60 ? Math.floor(min / 60) + '시간 ' + (min % 60 ? (min % 60) + '분' : '') : min + '분';
+    return dist + ' · 도보 약 ' + walk;
+  }
+  function addMeasPoint(latlng) {
+    var m = S.meas;
+    if (!m.a || m.b) { m.a = latlng; m.b = null; }
+    else m.b = latlng;
+    drawMeasure();
+    renderPane();
+  }
+  function drawMeasure() {
+    if (!map || !layers.meas) return;
+    layers.meas.clearLayers();
+    var note = $('#mapNote');
+    if (!S.meas.on || S.tab !== 'prop') {
+      if (note && !S.meas.on) return;
+      return;
+    }
+    note.hidden = false;
+    if (!S.meas.a) {
+      note.innerHTML = '📐 <b>거리재기</b> · 지도에서 첫 지점을 클릭하세요';
+      return;
+    }
+    L.circleMarker(S.meas.a, { radius: 6, color: '#e11d48', weight: 3, fillColor: '#fff', fillOpacity: 1 }).addTo(layers.meas);
+    if (!S.meas.b) {
+      note.innerHTML = '📐 <b>거리재기</b> · 두 번째 지점을 클릭하세요';
+      return;
+    }
+    L.circleMarker(S.meas.b, { radius: 6, color: '#e11d48', weight: 3, fillColor: '#fff', fillOpacity: 1 }).addTo(layers.meas);
+    L.polyline([S.meas.a, S.meas.b], { color: '#e11d48', weight: 3, dashArray: '7 5' }).addTo(layers.meas);
+    var d = S.meas.a.distanceTo(S.meas.b);
+    L.tooltip({ permanent: true, direction: 'center', className: 'measTip' })
+      .setLatLng(L.latLng((S.meas.a.lat + S.meas.b.lat) / 2, (S.meas.a.lng + S.meas.b.lng) / 2))
+      .setContent(measText(d)).addTo(layers.meas);
+    note.innerHTML = '📐 <b>' + measText(d) + '</b> · 다시 버튼으로 새로 재기';
   }
 
   function fitPins() {
@@ -6581,18 +7549,14 @@ var LINES = {
         '<button class="mcX" data-act="cardclose" aria-label="닫기">×</button></div>' +
       '<div class="mcName">' + esc(it.name) + '</div>' +
       '<div class="mcPrice">' + priceHTML(it) + '</div>' +
-      '<div class="mcMeta">' + esc(it.type) +
-        (it.kind === 'listing' ? ' · ' + esc(it.area) + '㎡형 · ' + esc(it.floor) + ' · 도보 ' + it.walk + '분'
-          : ' · ' + esc(it.region || '서울') + ' · ' + esc(it.status || '공고중')) + '</div>' +
+      '<div class="mcMeta">' + esc(it.type) + ' · ' + esc(it.area) + (String(it.area).indexOf('㎡') === -1 ? '㎡' : '') +
+        ' · ' + esc(it.floor) + ' · 도보 ' + it.walk + '분</div>' +
       '<div class="mcCommute"><span class="mcDep">' + esc(dep.name) + '까지</span><b>' + commute + '</b></div>' +
-      (it.kind === 'notice'
-        ? '<div class="mcNotice">' + esc(it.src) + ' · ' + esc(it.region || '') + ' · 접수 ' + esc(it.period || '-') + ' · ' + esc(it.status || '') + '</div>'
-        : '<div class="mcNotice">계약 ' + esc(it.date || '-') + ' · 전용 ' + esc(it.area) + '㎡ · ' + esc(it.floor) + ' · 국토부 실거래</div>') +
+      (it.kind === 'notice' ? '<div class="mcNotice">공고 기간 ' + esc(it.floor) + ' · ' + esc(it.tag) + '</div>' : '') +
       '<div class="mcLinks">' +
-        (it.href ? '<a href="' + it.href + '" target="_blank" rel="noopener">' + (it.kind === 'notice' ? '공고 열기' : '실거래 원장') + '</a>' : '') +
         '<a href="https://map.naver.com/p/search/' + encodeURIComponent(q) + '" target="_blank" rel="noopener">네이버지도</a>' +
         '<a href="https://map.kakao.com/link/search/' + encodeURIComponent(q) + '" target="_blank" rel="noopener">카카오맵</a>' +
-        (it.station ? '<a href="https://hogangnono.com/search?q=' + encodeURIComponent(it.station) + '" target="_blank" rel="noopener">호갱노노</a>' : '') +
+        '<a href="https://hogangnono.com/search?q=' + encodeURIComponent(it.station) + '" target="_blank" rel="noopener">호갱노노</a>' +
       '</div>' +
       '<div class="mcActs">' +
         '<button data-act="st-from" data-v="' + esc(it.station) + '">출발역으로</button>' +
@@ -6702,6 +7666,48 @@ var LINES = {
         break;
       }
       case 'deal': S.deal = v; renderPane(); refreshMap(); break;
+      case 'pfilter': S.pf = !S.pf; renderPane(); break;
+      case 'pfkey': S.pf = true; renderPane(); break;
+      case 'pfopt': {
+        var pk = String(v || '').split(':')[0], pv = String(v || '').split(':')[1];
+        var f = M.state.filters;
+        if (pk === 'deal') {
+          var cur = (f.deals && f.deals.length) ? f.deals.slice() : (S.deal !== '전체' ? [S.deal] : ['매매', '전세', '월세', '청년주택']);
+          var di = cur.indexOf(pv);
+          if (di > -1) cur.splice(di, 1); else cur.push(pv);
+          S.deal = '전체';
+          f.deals = (cur.length === 4 || !cur.length) ? null : cur;
+        } else if (pk === 'type') {
+          var ty = (f.types || []).slice(), ti = ty.indexOf(pv);
+          if (ti > -1) ty.splice(ti, 1); else ty.push(pv);
+          f.types = ty.length ? ty : null;
+        } else if (pk === 'floor') {
+          var fl = (f.floors || []).slice(), fi = fl.indexOf(pv);
+          if (fi > -1) fl.splice(fi, 1); else fl.push(pv);
+          f.floors = fl.length ? fl : null;
+        } else if (pk === 'walk') {
+          f.walk = Number(pv) || 0;
+        } else if (pk === 'years') {
+          f.years = Number(pv) ? [0, Number(pv)] : [0, 60];
+        }
+        S.pick = null; renderPane(); refreshMap(); break;
+      }
+      case 'pfreset':
+        M.state.filters = M.defaultFilters();
+        S.deal = '전체'; S.pick = null; S.scope = null;
+        renderPane(); refreshMap(); fitPins(); break;
+      case 'player':
+        S.layer = v; S.pick = null; renderPane(); refreshMap(); break;
+      case 'unit':
+        M.state.unit = M.state.unit === '㎡' ? '평' : '㎡';
+        renderPane(); refreshMap(); break;
+      case 'measure':
+        S.meas.on = !S.meas.on; S.meas.a = null; S.meas.b = null;
+        drawMeasure(); renderPane();
+        if (S.meas.on) toast('지도에서 두 지점을 차례로 클릭하면 거리와 도보 시간을 계산합니다');
+        break;
+      case 'measreset':
+        S.meas.a = null; S.meas.b = null; drawMeasure(); break;
       case 'item': selectItem(v); break;
       case 'xline': S.xline = v; renderPane(); break;
       case 'xopen': S.xopen = (S.xopen === v ? null : v); renderPane(); break;
@@ -6764,7 +7770,7 @@ var LINES = {
     M.state.depot = id;
     $('#depotName').textContent = d.name;
     toast('근무지: ' + d.name + ' · ' + lineLabel(d.line) + ' ' + d.station + '역');
-    if (S.tab === 'prop') { renderPane(); renderPins(propList()); fitPins(); }
+    if (S.tab === 'prop') { renderPane(); renderPins(pfVisibleList()); fitPins(); }
     else if (S.tab === 'route' && S.to === d.station) refreshRoute();
   }
 
@@ -6859,6 +7865,21 @@ var LINES = {
     $('#btnDepotGo').addEventListener('click', flyDepot);
 
     $('#pane').addEventListener('input', function (e) {
+      var pr = e.target.getAttribute ? e.target.getAttribute('data-pfr') : null;
+      if (pr) {
+        var pp = pr.split('-'), k = pp[0], side = pp[1], val = Number(e.target.value);
+        var r = M.state.filters[k].slice();
+        if (side === 'min') r[0] = Math.min(val, r[1]); else r[1] = Math.max(val, r[0]);
+        M.state.filters[k] = r;
+        e.target.value = side === 'min' ? r[0] : r[1];
+        var lab = document.querySelector('[data-pfl="' + k + '"]');
+        if (lab) {
+          var max = k === 'sale' ? 500000 : k === 'deposit' ? 300000 : k === 'rent' ? 1000 : k === 'area' ? 200 : 60;
+          var fm = function (x) { if (x >= max) return '최대'; if (x <= 0) return '최소'; return k === 'area' ? M.areaDisp(x) : k === 'rent' ? group(x) + '만' : M.wonLabel(x); };
+          lab.textContent = fm(r[0]) + ' ~ ' + fm(r[1]);
+        }
+        return;
+      }
       if (e.target.id === 'rq') { S.q = e.target.value; renderRSug(); }
       else if (e.target.id === 'xq') {
         S.xq = e.target.value;
@@ -6867,6 +7888,11 @@ var LINES = {
       }
     });
     $('#pane').addEventListener('change', function (e) {
+      if (e.target.getAttribute && e.target.getAttribute('data-pfr')) {
+        S.pick = null;
+        renderPane(); refreshMap();
+        return;
+      }
       if (e.target.id === 'tm') {
         var p = String(e.target.value).split(':');
         if (p.length === 2) { S.hh = Number(p[0]) || 0; S.mm = Number(p[1]) || 0; S.flag = null; renderPane(); }
