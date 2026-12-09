@@ -3816,7 +3816,7 @@ var LINES = {
       var p = String(it.price).split('/');
       return '<b>' + p[0] + '</b><span> / ' + (p[1] || '') + '만</span>';
     }
-    return '<b>' + it.price + '</b><span>만원</span>';
+    return '<b>' + it.price + '</b><span>' + (/억$/.test(it.price) ? '' : '만원') + '</span>';
   }
 
   function pcard(it) {
@@ -5314,7 +5314,7 @@ var LINES = {
       var p = String(it.price).split('/');
       return '<b>' + esc(p[0]) + '</b><span> / ' + esc(p[1] || '') + '만</span>';
     }
-    return '<b>' + esc(it.price) + '</b><span>만원</span>';
+    return '<b>' + esc(it.price) + '</b><span>' + (/억$/.test(it.price) ? '' : '만원') + '</span>';
   }
   function toast(msg) {
     var t = $('#toast');
@@ -6266,11 +6266,13 @@ var LINES = {
         '<span class="pThumb ' + dealClass(it) + '"><b>' + esc(lineLabel(it.line)) + '</b><span>' + esc(it.station) + '</span></span>' +
         '<span class="pBody">' +
           '<span class="pTop"><span class="deal ' + dealClass(it) + '">' + esc(it.deal) + '</span>' +
-            '<span class="pType">' + esc(it.type) + (it.kind === 'listing' ? ' · ' + it.area + '㎡' : ' · ' + esc(it.area)) + '</span></span>' +
+            '<span class="pType">' + esc(it.type) + (it.kind === 'listing' ? ' · ' + it.area + '㎡형' : (it.region ? ' · ' + esc(it.region) : '')) + '</span></span>' +
           '<span class="pName">' + esc(it.name) + '</span>' +
           '<span class="pPrice">' + priceHTML(it) + '</span>' +
-          '<span class="pMeta"><span>도보 ' + walk + '분</span><i>·</i>' + travel +
-            '<i>·</i><span>환승 ' + (free ? free.transfers : (fast ? fast.transfers : 0)) + '</span></span>' +
+          (it.station
+            ? '<span class="pMeta"><span>도보 ' + walk + '분</span><i>·</i>' + travel +
+              '<i>·</i><span>환승 ' + (free ? free.transfers : (fast ? fast.transfers : 0)) + '</span></span>'
+            : '<span class="pMeta"><span>' + esc(it.src || it.type) + '</span><i>·</i><span>' + esc(it.status || '공고중') + '</span></span>') +
         '</span></button>';
     }).join('') + '</div>';
 
@@ -6579,8 +6581,9 @@ var LINES = {
         '<button class="mcX" data-act="cardclose" aria-label="닫기">×</button></div>' +
       '<div class="mcName">' + esc(it.name) + '</div>' +
       '<div class="mcPrice">' + priceHTML(it) + '</div>' +
-      '<div class="mcMeta">' + esc(it.type) + ' · ' + esc(it.area) + (String(it.area).indexOf('㎡') === -1 ? '㎡' : '') +
-        ' · ' + esc(it.floor) + ' · 도보 ' + it.walk + '분</div>' +
+      '<div class="mcMeta">' + esc(it.type) +
+        (it.kind === 'listing' ? ' · ' + esc(it.area) + '㎡형 · ' + esc(it.floor) + ' · 도보 ' + it.walk + '분'
+          : ' · ' + esc(it.region || '서울') + (it.station ? ' · 도보 ' + it.walk + '분' : '')) + '</div>' +
       '<div class="mcCommute"><span class="mcDep">' + esc(dep.name) + '까지</span><b>' + commute + '</b></div>' +
       (it.kind === 'notice' ? '<div class="mcNotice">공고 기간 ' + esc(it.floor) + ' · ' + esc(it.tag) + '</div>' : '') +
       (it.kind === 'notice'
