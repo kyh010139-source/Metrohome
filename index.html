@@ -4552,6 +4552,7 @@ var LINES = {
         id: l.id, kind: 'listing', station: l.station, line: l.line || lineOfStation(l.station), deal: l.deal,
         name: l.name, area: l.area, floor: l.floor, walk: l.walk, price: l.price,
         type: l.type, ptype: l.type || '아파트', tag: l.tag, date: l.date, href: l.href, addr: l.addr,
+        src: l.src || null,
         si: l.si || '', gu: l.gu || '', dong: l.dong || '',
         areaM2: areaNumOf(l.area), floorNo: floorNumOf(l.floor), year: yearOfTag(l.tag),
         rooms: l.rooms || null, baths: l.baths || null, dir: l.dir || null,
@@ -6384,7 +6385,7 @@ var LINES = {
       (NOTES[it.station] ? '<div class="shNote">' + esc(NOTES[it.station]) + '</div>' : '') +
       '<div class="shActs sub">' +
         (it.href ? '<a class="miniBtn" href="' + it.href + '" target="_blank" rel="noopener">' +
-          (it.kind === 'notice' ? '공고 열기 ↗' : '실거래가 원장 ↗') + '</a>' : '') +
+          (it.kind === 'notice' ? '공고 열기 ↗' : (it.src === '매물' ? '매물 보기 ↗' : '실거래가 원장 ↗')) + '</a>' : '') +
         (it.kind === 'notice' && it.org ? '<a class="miniBtn" href="' + siteByOrg(it.org).url + '" target="_blank" rel="noopener">' + siteByOrg(it.org).name + ' ↗</a>' : '') +
         (it.station ? '<button class="miniBtn" data-property="' + esc(it.station) + '">' + esc(it.station) + ' 주변 매물</button>' : '') +
         (it.station ? '<button class="miniBtn" data-stationopen="' + esc(it.station) + '">' + esc(it.station) + '역 정보</button>' : '') +
