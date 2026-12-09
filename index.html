@@ -3826,10 +3826,9 @@ var LINES = {
       : (fast ? '<b>' + fmt(fast.min) + '</b><span>약 ' + won(c.fastFee) + '</span>' : '');
     var meta;
     if (it.kind === 'notice') {
-      meta = '<span class="pmWalk">' + esc(it.region || '서울') + '</span>' +
-        (travel ? '<i></i><span class="pmGo">' + travel + '</span><i></i><span>환승 ' + xfer + '</span>' +
-          (free ? '<span class="b b-free">사원증</span>' : '') : '') +
-        '<i></i><span class="b bc">' + esc(it.src) + '</span>';
+      meta = '<span class="pmWalk">' + esc(it.region || '서울') + '</span><i></i>' +
+        '<span class="pmGo">' + esc(it.status || '공고중') + '</span>' +
+        '<span class="b bc">' + esc(it.src) + '</span>';
     } else {
       meta = '<span class="pmWalk">도보 ' + it.walk + '분</span><i></i>' +
         '<span class="pmGo">' + travel + '</span><i></i>' +
@@ -6269,10 +6268,10 @@ var LINES = {
             '<span class="pType">' + esc(it.type) + (it.kind === 'listing' ? ' · ' + it.area + '㎡형' : (it.region ? ' · ' + esc(it.region) : '')) + '</span></span>' +
           '<span class="pName">' + esc(it.name) + '</span>' +
           '<span class="pPrice">' + priceHTML(it) + '</span>' +
-          (it.station
-            ? '<span class="pMeta"><span>도보 ' + walk + '분</span><i>·</i>' + travel +
-              '<i>·</i><span>환승 ' + (free ? free.transfers : (fast ? fast.transfers : 0)) + '</span></span>'
-            : '<span class="pMeta"><span>' + esc(it.src || it.type) + '</span><i>·</i><span>' + esc(it.status || '공고중') + '</span></span>') +
+          (it.kind === 'notice'
+            ? '<span class="pMeta"><span>' + esc(it.region || '서울') + '</span><i>·</i><span>' + esc(it.status || '공고중') + '</span><i>·</i><span>' + esc(it.src) + '</span></span>'
+            : '<span class="pMeta"><span>도보 ' + walk + '분</span><i>·</i>' + travel +
+              '<i>·</i><span>환승 ' + (free ? free.transfers : (fast ? fast.transfers : 0)) + '</span></span>') +
         '</span></button>';
     }).join('') + '</div>';
 
@@ -6583,7 +6582,7 @@ var LINES = {
       '<div class="mcPrice">' + priceHTML(it) + '</div>' +
       '<div class="mcMeta">' + esc(it.type) +
         (it.kind === 'listing' ? ' · ' + esc(it.area) + '㎡형 · ' + esc(it.floor) + ' · 도보 ' + it.walk + '분'
-          : ' · ' + esc(it.region || '서울') + (it.station ? ' · 도보 ' + it.walk + '분' : '')) + '</div>' +
+          : ' · ' + esc(it.region || '서울') + ' · ' + esc(it.status || '공고중')) + '</div>' +
       '<div class="mcCommute"><span class="mcDep">' + esc(dep.name) + '까지</span><b>' + commute + '</b></div>' +
       (it.kind === 'notice' ? '<div class="mcNotice">공고 기간 ' + esc(it.floor) + ' · ' + esc(it.tag) + '</div>' : '') +
       (it.kind === 'notice'
