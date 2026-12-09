@@ -644,6 +644,20 @@ b,strong{font-weight:800}
   .stSheet .lvRow { font-size: 11px; }
 }
 
+
+/* ---------- 청년주택 기관 바로가기 · 실데이터 표기 ---------- */
+.siteStrip { display:flex; gap:6px; padding:0 12px 8px; }
+.siteLink { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; padding:8px 9px;
+  border:1px solid #dbe3ee; border-radius:10px; background:#fff; text-decoration:none; color:#0d1a2b; }
+.siteLink b { font-size:11.5px; font-weight:800; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.siteLink span { font-size:9.5px; color:#6b7688; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.siteLink:active { background:#f2f6fc; }
+.srcLine { margin:0 12px 6px; font-size:10.5px; color:#7d8798; letter-spacing:-.02em; }
+a.miniBtn { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
+.miInfo { display:flex; flex-wrap:wrap; gap:6px 14px; margin:6px 0 4px; }
+.miInfo span { display:inline-flex; gap:5px; font-size:11.5px; color:#2a3444; }
+.miInfo em { font-style:normal; color:#7d8798; }
+.b.bc { background:#eef3fb; color:#1552c8; }
 </style>
 </head>
 <body>
@@ -1992,28 +2006,84 @@ var LINES = {
 
   /* ---------- 예시 매물 ---------- */
   var LISTINGS = [
-    { id: 'L1', station: '창동', line: '4', walk: 6, type: '아파트', deal: '매매', price: '6억 9,000', area: 84, floor: '12/20층', name: '창동 센트럴파크 84', tag: '역세권' },
-    { id: 'L2', station: '노원', line: '4', walk: 3, type: '오피스텔', deal: '전세', price: '1억 9,000', area: 29, floor: '8/15층', name: '노원 스테이온', tag: '신축' },
-    { id: 'L3', station: '연신내', line: '3', walk: 5, type: '빌라', deal: '매매', price: '3억 2,000', area: 49, floor: '3/4층', name: '연신내 다세대 49', tag: '3·6호선' },
-    { id: 'L4', station: '구파발', line: '3', walk: 4, type: '아파트', deal: '전세', price: '4억 1,000', area: 59, floor: '5/15층', name: '구파발 푸르지오 59', tag: '직통' },
-    { id: 'L5', station: '응암', line: '6', walk: 7, type: '오피스텔', deal: '월세', price: '1,000/55', area: 26, floor: '6/12층', name: '응암 오피스텔', tag: '보증금 낮음' },
-    { id: 'L6', station: '신내', line: '6', walk: 5, type: '아파트', deal: '매매', price: '5억 4,000', area: 74, floor: '10/18층', name: '신내 데시앙 74', tag: '6호선' },
-    { id: 'L7', station: '사당', line: '4', walk: 2, type: '오피스텔', deal: '전세', price: '2억 4,000', area: 33, floor: '11/15층', name: '사당 역세권텔', tag: '2·4호선' },
-    { id: 'L8', station: '잠실', line: '2', walk: 8, type: '아파트', deal: '매매', price: '13억 5,000', area: 84, floor: '15/25층', name: '잠실 레이크 84', tag: '2·8호선' },
-    { id: 'L9', station: '미사', line: '5', walk: 6, type: '아파트', deal: '전세', price: '5억 2,000', area: 74, floor: '9/20층', name: '미사 강변 74', tag: '5호선' },
-    { id: 'L10', station: '여의도', line: '5', walk: 4, type: '오피스텔', deal: '월세', price: '2,000/70', area: 30, floor: '7/20층', name: '여의도 파크텔', tag: '5·9호선' },
-    { id: 'L11', station: '김포공항', line: '5', walk: 9, type: '오피스텔', deal: '월세', price: '1,000/62', area: 27, floor: '4/12층', name: '김포공항 스카이', tag: '5·9호선' },
-    { id: 'L12', station: '수서', line: '3', walk: 3, type: '오피스텔', deal: '전세', price: '2억 8,000', area: 32, floor: '12/16층', name: '수서 S-타워', tag: '3·분당' },
-    { id: 'L13', station: '노량진', line: '9', walk: 3, type: '오피스텔', deal: '월세', price: '1,500/58', area: 28, floor: '5/15층', name: '노량진 리버텔', tag: '게이트 주의' }
+    { id: "R1", station: "고덕", line: "5", walk: 17, type: '아파트', deal: "매매", price: "20억 8,000", area: "82A", floor: "11층", name: "고덕그라시움", tag: "922m·2019년", date: "2026-11-23", href: "https://hogangnono.com/apt/aYO6d", addr: "서울특별시 강동구 고덕로 333" },
+    { id: "R2", station: "고덕", line: "5", walk: 12, type: '아파트', deal: "전세", price: "8억 1,900", area: "115B", floor: "16층", name: "래미안힐스테이트고덕", tag: "654m·2016년", date: "2026-12-04", href: "https://hogangnono.com/apt/aD44a", addr: "서울특별시 강동구 아리수로50길 50" },
+    { id: "R3", station: "고덕", line: "5", walk: 17, type: '아파트', deal: "월세", price: "10,000/244", area: "82A", floor: "16층", name: "고덕그라시움", tag: "922m·2019년", date: "2026-12-03", href: "https://hogangnono.com/apt/aYO6d", addr: "서울특별시 강동구 고덕로 333" },
+    { id: "R4", station: "노원", line: "4", walk: 6, type: '아파트', deal: "매매", price: "6억 8,000", area: "60C", floor: "6층", name: "상계주공7단지", tag: "305m·1988년", date: "2026-11-25", href: "https://hogangnono.com/apt/ycc9", addr: "서울특별시 노원구 동일로 1456" },
+    { id: "R5", station: "노원", line: "4", walk: 6, type: '아파트', deal: "전세", price: "2억 1,000", area: "60B", floor: "13층", name: "상계주공7단지", tag: "305m·1988년", date: "2026-12-06", href: "https://hogangnono.com/apt/ycc9", addr: "서울특별시 노원구 동일로 1456" },
+    { id: "R6", station: "노원", line: "4", walk: 6, type: '아파트', deal: "월세", price: "22,000/40", area: "60A", floor: "10층", name: "상계주공7단지", tag: "305m·1988년", date: "2026-11-27", href: "https://hogangnono.com/apt/ycc9", addr: "서울특별시 노원구 동일로 1456" },
+    { id: "R7", station: "도봉산", line: "7", walk: 8, type: '아파트', deal: "매매", price: "6억 7,000", area: "102A/102B", floor: "8층", name: "도봉한신", tag: "428m·1995년", date: "2026-11-19", href: "https://hogangnono.com/apt/uFcb", addr: "서울특별시 도봉구 마들로 859-19" },
+    { id: "R8", station: "도봉산", line: "7", walk: 8, type: '아파트', deal: "전세", price: "4억 2,000", area: "102A/102B", floor: "6층", name: "도봉한신", tag: "428m·1995년", date: "2026-11-20", href: "https://hogangnono.com/apt/uFcb", addr: "서울특별시 도봉구 마들로 859-19" },
+    { id: "R9", station: "도봉산", line: "7", walk: 15, type: '아파트', deal: "월세", price: "5,000/130", area: "104", floor: "3층", name: "유원도봉", tag: "801m·1990년", date: "2026-12-02", href: "https://hogangnono.com/apt/uT5c", addr: "서울특별시 도봉구 도봉로180길 50" },
+    { id: "R10", station: "모란", line: "8", walk: 16, type: '아파트', deal: "매매", price: "10억 500", area: "108", floor: "7층", name: "성남어울림", tag: "844m·2006년", date: "2026-10-29", href: "https://hogangnono.com/apt/5bD3a", addr: "경기도 성남시 중원구 둔촌대로171번길 6" },
+    { id: "R11", station: "모란", line: "8", walk: 2, type: '아파트', deal: "전세", price: "1억 7,850", area: "78B1", floor: "11층", name: "성남메트로칸", tag: "119m·2011년", date: "2026-11-13", href: "https://hogangnono.com/apt/bIQ67", addr: "경기도 성남시 중원구 성남대로 1133" },
+    { id: "R12", station: "모란", line: "8", walk: 2, type: '아파트', deal: "월세", price: "1,000/80", area: "78B1", floor: "10층", name: "성남메트로칸", tag: "119m·2011년", date: "2026-11-30", href: "https://hogangnono.com/apt/bIQ67", addr: "경기도 성남시 중원구 성남대로 1133" },
+    { id: "R13", station: "수서", line: "3", walk: 1, type: '아파트', deal: "매매", price: "3억 500", area: "77C", floor: "6층", name: "수서현대벤쳐빌", tag: "79m·2002년", date: "2026-11-25", href: "https://hogangnono.com/apt/bC346", addr: "서울특별시 강남구 밤고개로1길 10" },
+    { id: "R14", station: "수서", line: "3", walk: 5, type: '아파트', deal: "전세", price: "9억 6,000", area: "120", floor: "8층", name: "수서한아름", tag: "266m·1993년", date: "2026-11-29", href: "https://hogangnono.com/apt/1W146", addr: "서울특별시 강남구 광평로51길 22" },
+    { id: "R15", station: "수서", line: "3", walk: 5, type: '아파트', deal: "월세", price: "85,000/60", area: "120", floor: "9층", name: "수서한아름", tag: "266m·1993년", date: "2026-11-06", href: "https://hogangnono.com/apt/1W146", addr: "서울특별시 강남구 광평로51길 22" },
+    { id: "R16", station: "신내", line: "6", walk: 11, type: '아파트', deal: "매매", price: "9억 1,000", area: "118A", floor: "18층", name: "신내우디안1단지", tag: "605m·2014년", date: "2026-11-09", href: "https://hogangnono.com/apt/m74d", addr: "서울특별시 중랑구 신내역로1길 85" },
+    { id: "R17", station: "신내", line: "6", walk: 11, type: '아파트', deal: "전세", price: "5억 5,000", area: "120A", floor: "17층", name: "신내우디안1단지", tag: "605m·2014년", date: "2026-12-06", href: "https://hogangnono.com/apt/m74d", addr: "서울특별시 중랑구 신내역로1길 85" },
+    { id: "R18", station: "신내", line: "6", walk: 14, type: '아파트', deal: "월세", price: "27,000/20", area: "71", floor: "15층", name: "신내9단지진흥", tag: "766m·1996년", date: "2026-12-02", href: "https://hogangnono.com/apt/m3e1", addr: "서울특별시 중랑구 신내로 127" },
+    { id: "R19", station: "신도림", line: "2", walk: 9, type: '아파트', deal: "매매", price: "12억 3,000", area: "109", floor: "2층", name: "신도림동아2차", tag: "476m·2000년", date: "2026-11-29", href: "https://hogangnono.com/apt/19G59", addr: "서울특별시 구로구 경인로 643" },
+    { id: "R20", station: "신도림", line: "2", walk: 15, type: '아파트', deal: "전세", price: "7억 5,000", area: "108", floor: "11층", name: "신도림동아1차", tag: "779m·1999년", date: "2026-11-22", href: "https://hogangnono.com/apt/19Fd9", addr: "서울특별시 구로구 신도림로 87" },
+    { id: "R21", station: "신도림", line: "2", walk: 9, type: '아파트', deal: "월세", price: "25,000/157", area: "109", floor: "7층", name: "신도림동아2차", tag: "476m·2000년", date: "2026-12-06", href: "https://hogangnono.com/apt/19G59", addr: "서울특별시 구로구 경인로 643" },
+    { id: "R22", station: "여의도", line: "5", walk: 8, type: '아파트', deal: "매매", price: "37억 7,000", area: "185W/185F", floor: "11층", name: "여의도자이", tag: "417m·2008년", date: "2026-09-10", href: "https://hogangnono.com/apt/1otb4", addr: "서울특별시 영등포구 여의동로3길 10" },
+    { id: "R23", station: "여의도", line: "5", walk: 15, type: '아파트', deal: "전세", price: "4억 6,000", area: "61", floor: "6층", name: "여의도진주", tag: "804m·1977년", date: "2026-10-27", href: "https://hogangnono.com/apt/a1118", addr: "서울특별시 영등포구 국제금융로 108-6" },
+    { id: "R24", station: "여의도", line: "5", walk: 15, type: '아파트', deal: "월세", price: "30,000/80", area: "61", floor: "9층", name: "여의도진주", tag: "804m·1977년", date: "2026-08-30", href: "https://hogangnono.com/apt/a1118", addr: "서울특별시 영등포구 국제금융로 108-6" },
+    { id: "R25", station: "잠실", line: "2", walk: 14, type: '아파트', deal: "매매", price: "37억 5,700", area: "112A/112B", floor: "14층", name: "잠실주공5단지", tag: "729m·1978년", date: "2026-11-12", href: "https://hogangnono.com/apt/1Xhb6", addr: "서울특별시 송파구 송파대로 567" },
+    { id: "R26", station: "잠실", line: "2", walk: 14, type: '아파트', deal: "전세", price: "6억 5,000", area: "112A/112B", floor: "9층", name: "잠실주공5단지", tag: "729m·1978년", date: "2026-10-09", href: "https://hogangnono.com/apt/1Xhb6", addr: "서울특별시 송파구 송파대로 567" },
+    { id: "R27", station: "잠실", line: "2", walk: 14, type: '아파트', deal: "월세", price: "45,000/30", area: "112A/112B", floor: "5층", name: "잠실주공5단지", tag: "729m·1978년", date: "2026-10-01", href: "https://hogangnono.com/apt/1Xhb6", addr: "서울특별시 송파구 송파대로 567" },
+    { id: "R28", station: "지축", line: "3", walk: 12, type: '아파트', deal: "매매", price: "9억 2,300", area: "110A", floor: "2층", name: "지축역한림풀에버", tag: "649m·2020년", date: "2026-12-06", href: "https://hogangnono.com/apt/ctj20", addr: "경기도 고양시 덕양구 오부자로 15" },
+    { id: "R29", station: "지축", line: "3", walk: 16, type: '아파트', deal: "전세", price: "3억 8,000", area: "81A", floor: "16층", name: "지축나인포레", tag: "853m·2022년", date: "2026-12-06", href: "https://hogangnono.com/apt/dEe3f", addr: "경기도 고양시 덕양구 오부자로 99" },
+    { id: "R30", station: "지축", line: "3", walk: 16, type: '아파트', deal: "월세", price: "15,073/20", area: "81A", floor: "11층", name: "지축나인포레", tag: "853m·2022년", date: "2026-11-29", href: "https://hogangnono.com/apt/dEe3f", addr: "경기도 고양시 덕양구 오부자로 99" },
+    { id: "R31", station: "진접", line: "4", walk: 12, type: '아파트', deal: "매매", price: "4억 2,600", area: "114", floor: "19층", name: "진접하우스토리", tag: "662m·2010년", date: "2026-11-20", href: "https://hogangnono.com/apt/5YO8b", addr: "경기도 남양주시 진접읍 금강로 1530-14" },
+    { id: "R32", station: "진접", line: "4", walk: 6, type: '아파트', deal: "전세", price: "3억", area: "109B", floor: "2층", name: "남양주진접롯데캐슬", tag: "341m·2009년", date: "2026-11-12", href: "https://hogangnono.com/apt/5YC2e", addr: "경기도 남양주시 진접읍 장현천로 8" },
+    { id: "R33", station: "진접", line: "4", walk: 12, type: '아파트', deal: "월세", price: "25,000/50", area: "114", floor: "8층", name: "진접하우스토리", tag: "662m·2010년", date: "2026-11-30", href: "https://hogangnono.com/apt/5YO8b", addr: "경기도 남양주시 진접읍 금강로 1530-14" },
+    { id: "R34", station: "창동", line: "4", walk: 12, type: '아파트', deal: "매매", price: "9억 6,000", area: "113", floor: "9층", name: "창동금호어울림", tag: "642m·2004년", date: "2026-10-27", href: "https://hogangnono.com/apt/u60a", addr: "서울특별시 도봉구 도봉로136가길 68" },
+    { id: "R35", station: "창동", line: "4", walk: 12, type: '아파트', deal: "전세", price: "5억 9,000", area: "113", floor: "4층", name: "창동금호어울림", tag: "642m·2004년", date: "2026-11-22", href: "https://hogangnono.com/apt/u60a", addr: "서울특별시 도봉구 도봉로136가길 68" },
+    { id: "R36", station: "창동", line: "4", walk: 3, type: '아파트', deal: "월세", price: "44,000/50", area: "109", floor: "19층", name: "창동대림", tag: "179m·2003년", date: "2026-11-01", href: "https://hogangnono.com/apt/u7e0", addr: "서울특별시 도봉구 노해로63길 75" }
   ];
 
   var NOTICES = [
-    { id: 'N1', line: '3', station: '지축', src: '마이홈', kind: '행복주택', title: '지축역 인근 행복주택 입주자 모집', region: '경기 고양시 덕양구', period: '2026.12.15 ~ 12.24', deposit: '3,200만', rent: '18만', size: '26~36㎡', note: '청년·신혼부부' },
-    { id: 'N2', line: '4', station: '창동', src: 'SH', kind: '청년안심주택', title: '창동역 역세권 청년안심주택', region: '서울 도봉구 창동', period: '2026.12.18 ~ 12.27', deposit: '5,800만', rent: '32만', size: '19~29㎡', note: '만 19~39세' },
-    { id: 'N3', line: '4', station: '노원', src: 'LH', kind: '청년매입임대', title: '노원구 청년매입임대 1차', region: '서울 노원구', period: '2027.01.05 ~ 01.14', deposit: '1,200만', rent: '24만', size: '24~40㎡', note: '무주택 청년' },
-    { id: 'N4', line: '5', station: '미사', src: '마이홈', kind: '국민임대', title: '하남 미사 국민임대 예비입주자', region: '경기 하남시', period: '2026.12.22 ~ 12.31', deposit: '4,100만', rent: '21만', size: '36~46㎡', note: '소득·자산 기준' },
-    { id: 'N5', line: '6', station: '신내', src: 'SH', kind: '청년안심주택', title: '신내역 청년안심주택 2차', region: '서울 중랑구 신내동', period: '2027.01.08 ~ 01.19', deposit: '6,300만', rent: '35만', size: '19~32㎡', note: '만 19~39세' }
+    { id: "C1", line: "", station: "", src: "LH", kind: "매입임대", title: "26년 4차 청년 매입임대주택 예비입주자 모집공고", region: "서울 20개 자치구", period: "12.14~12.16", status: "접수 D-5", note: "서울지역본부 · 공고 12.03~12.16", detail: "전용면적별 193호 · 시중시세 40~50% · 임대 2년(최장 10년)", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
+    { id: "C2", line: "", station: "", src: "LH", kind: "매입임대", title: "26년 4차 기숙사형 청년주택 예비입주자 모집공고", region: "서울", period: "12.03~12.16", status: "공고중", note: "서울지역본부 · 기숙사형(공용시설)", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
+    { id: "C3", line: "", station: "", src: "LH", kind: "매입임대", title: "26년 4차 신혼·신생아 매입임대Ⅰ 예비입주자 모집공고", region: "서울", period: "12.03~12.16", status: "공고중", note: "서울지역본부 · 신혼·신생아", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
+    { id: "C4", line: "", station: "", src: "LH", kind: "매입임대", title: "26년 4차 신혼·신생아 매입임대Ⅱ(전세형) 예비입주자 모집공고", region: "서울", period: "12.03~12.16", status: "공고중", note: "서울지역본부 · 전세형", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
+    { id: "C5", line: "1", station: "휘경", src: "LH", kind: "행복주택", title: "서울가좌·휘경 행복주택 예비입주자 모집공고", region: "서울 서대문·동대문", period: "11.30~12.15", status: "마감임박", note: "공고 2026.11.30", detail: "청년·신혼부부·대학생", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
+    { id: "C6", line: "7", station: "부천시청", src: "LH", kind: "행복주택", title: "부천시 행복주택 예비입주자 모집공고", region: "경기 부천시", period: "12.07~12.23", status: "공고중", note: "공고 2026.12.07", detail: "청년·신혼부부·고령자", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
+    { id: "C7", line: "5", station: "하남시청", src: "LH", kind: "국민임대", title: "하남풍산3단지 국민임대 예비입주자 모집", region: "경기 하남시", period: "12.04~12.16", status: "공고중", note: "공고 2026.12.04", detail: "무주택 세대구성원", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
+    { id: "C8", line: "1", station: "수원", src: "LH", kind: "집주인임대", title: "[경기남부] 집주인 임대주택 예비입주자 모집공고", region: "경기 남부", period: "12.04~12.22", status: "공고중", note: "경기남부지역본부", detail: "전세형 임대", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
+    { id: "C9", line: "2", station: "교대", src: "청년안심주택", kind: "공공지원민간임대", title: "교대역 도무스서초 최초모집공고", region: "서울 서초구 서초동", period: "12.16~12.20", status: "모집예정", note: "총 76세대 중 42세대(특별 9·일반 33)", detail: "2·3호선 교대역 5번 출구", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6930&menuNo=400008", org: "soco" },
+    { id: "C10", line: "4", station: "미아사거리", src: "청년안심주택", kind: "공공지원민간임대", title: "미아사거리역 미아 헤리츠타워 추가모집", region: "서울 성북구 월계로", period: "12.07~12.09", status: "오늘 마감", note: "총 254세대 · 예비자 모집", detail: "4호선 미아사거리역 2번 출구", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6929&menuNo=400008", org: "soco" },
+    { id: "C11", line: "5", station: "공덕", src: "청년안심주택", kind: "공공지원민간임대", title: "공덕역 e·seo(이서) 추가모집공고", region: "서울 마포구 염리동", period: "12.07~12.09", status: "오늘 마감", note: "총 299세대 중 16세대", detail: "5·6호선·공항철도 공덕역 1번 출구", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6927&menuNo=400008", org: "soco" },
+    { id: "C12", line: "1", station: "독산", src: "청년안심주택", kind: "공공지원민간임대", title: "신독산역 센트레빌 웨스트온 추가모집", region: "서울 금천구 시흥대로", period: "12.05~12.10", status: "내일 마감", note: "총 589세대 중 39세대+예비자", detail: "1호선 독산역 1번 출구", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6923&menuNo=400008", org: "soco" },
+    { id: "C13", line: "1", station: "서울역", src: "청년안심주택", kind: "공공지원민간임대", title: "서울역 어반허브 서울스테이션 추가모집", region: "서울 용산구 서계동", period: "12.08~12.10", status: "모집중", note: "총 265세대 중 2세대", detail: "1·4호선 서울역 15번 출구", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6886&menuNo=400008", org: "soco" },
+    { id: "C14", line: "4", station: "이수", src: "청년안심주택", kind: "공공지원민간임대", title: "총신대입구(이수)역 브릭스 방배 최초모집", region: "서울 서초구 방배동", period: "12.11~12.14", status: "모집예정", note: "총 144세대 중 79세대", detail: "4·7호선 이수역 1번 출구", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6917&menuNo=400008", org: "soco" },
+    { id: "C15", line: "2", station: "건대입구", src: "청년안심주택", kind: "공공지원민간임대", title: "건대입구역 더포디엄830 추가모집공고", region: "서울 광진구 아차산로", period: "12.07~12.08", status: "마감", note: "총 480세대 중 5세대", detail: "2·7호선 건대입구역 6번 출구", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6924&menuNo=400008", org: "soco" },
+    { id: "C16", line: "6", station: "고려대", src: "청년안심주택", kind: "공공지원민간임대", title: "고려대역 리스트안암 추가모집공고", region: "서울 동대문구 고산자로", period: "12.07~12.09", status: "오늘 마감", note: "총 299세대 · 예비자 모집", detail: "6호선 고려대역 3·4번 출구", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6921&menuNo=400008", org: "soco" },
+    { id: "C17", line: "1", station: "독산", src: "SH", kind: "청년 매입임대", title: "[청년형] 특화형 매입임대주택(금천구) 입주자 모집", region: "서울 금천구", period: "공고 12.04", status: "공고중", note: "운영기관 사단법인 가치있는누림", detail: "청년형 특화 임대(보증금·월세는 공고문)", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/view.do?seq=314336&notType1=2&page=1", org: "sh" },
+    { id: "C18", line: "2", station: "구로디지털단지", src: "SH", kind: "청년 매입임대", title: "[청년형] 특화형 매입임대주택(구로구) 입주자 모집", region: "서울 구로구", period: "공고 11.30", status: "공고중", note: "운영기관 사단법인 길가온복지회", detail: "청년형 특화 임대(보증금·월세는 공고문)", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do", org: "sh" },
+    { id: "C19", line: "2", station: "교대", src: "SH", kind: "청년 매입임대", title: "[청년형] 특화형 매입임대주택(서초구) 입주자 모집", region: "서울 서초구", period: "공고 11.23", status: "공고중", note: "운영기관 마을과집 협동조합", detail: "청년형 특화 임대(보증금·월세는 공고문)", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do", org: "sh" },
+    { id: "C20", line: "", station: "", src: "SH", kind: "청년 매입임대", title: "자립준비청년 2026년 하반기 청년 매입임대 우선공급", region: "서울", period: "공고 11.30", status: "공고중", note: "자립준비청년 우선공급", detail: "공고문 참조", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do", org: "sh" },
+    { id: "C21", line: "", station: "", src: "SH", kind: "사회주택", title: "[토지임대부 사회주택] 옥류서원 입주자 모집", region: "서울", period: "공고 12.09", status: "공고중", note: "빈집사업부 · 오늘 신규", detail: "공고문 참조", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do", org: "sh" },
+    { id: "C22", line: "5", station: "마곡", src: "SH", kind: "도전숙", title: "마곡 이음스테이(도전숙) 입주자 모집 공고", region: "서울 강서구 마곡", period: "공고 12.07", status: "공고중", note: "공공주택공급부", detail: "청년 도전숙(단기 임대)", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do", org: "sh" }
   ];
+
+  /* ---------- 청년주택 기관 바로가기 ---------- */
+  var SITES = [
+    { key: 'lh', name: 'LH 청약플러스', sub: '청년·신혼·행복주택 공고', url: 'https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026' },
+    { key: 'soco', name: '청년안심주택', sub: '서울시 청년안심주택 모집공고', url: 'https://soco.seoul.go.kr/youth/bbs/BMSR00015/list.do?menuNo=400008' },
+    { key: 'sh', name: 'SH 서울주택도시개발공사', sub: '청년 매입임대·사회주택 공고', url: 'https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do?notType1=2' }
+  ];
+  function siteByOrg(org) {
+    return SITES.filter(function (s) { return s.key === org; })[0] || SITES[0];
+  }
+  function siteStrip() {
+    return '<div class="siteStrip">' + SITES.map(function (s) {
+      return '<a class="siteLink" href="' + s.url + '" target="_blank" rel="noopener">' +
+        '<b>' + s.name + '</b><span>' + s.sub + ' ↗</span></a>';
+    }).join('') + '</div>';
+  }
 
   var NOTES = {
     '서울역': '1·4호선 게이트(서울교통공사)만 사원증으로 열립니다. 경의중앙선 서울역은 서부 역사라 개찰구 밖으로 나가야 하고, 공항철도·GTX-A는 별도 게이트입니다.',
@@ -3708,14 +3778,15 @@ var LINES = {
       out.push({
         id: l.id, kind: 'listing', station: l.station, line: l.line, deal: l.deal,
         name: l.name, area: l.area, floor: l.floor, walk: l.walk, price: l.price,
-        type: l.type, tag: l.tag
+        type: l.type, tag: l.tag, date: l.date, href: l.href, addr: l.addr
       });
     });
     NOTICES.forEach(function (n) {
       out.push({
         id: n.id, kind: 'notice', station: n.station, line: n.line, deal: '청년주택',
-        name: n.title, price: n.rent, deposit: n.deposit, area: n.size, floor: n.period,
-        walk: 5, type: n.kind, tag: n.src
+        name: n.title, price: n.rent, deposit: n.deposit, area: n.period, floor: n.period,
+        walk: 5, type: n.kind, tag: n.src, src: n.src, region: n.region, period: n.period,
+        status: n.status, note: n.note, detail: n.detail, href: n.href, org: n.org
       });
     });
     return out;
@@ -3727,7 +3798,7 @@ var LINES = {
       if (state.scope && it.station !== state.scope) return false;
       return true;
     });
-    list.forEach(function (it) { it.c = compute(it); });
+    list.forEach(function (it) { it.c = it.station ? compute(it) : { free: null, fast: null, fastFee: 0 }; });
     list.sort(function (a, b) {
       var ta = a.c.free ? a.c.free.min : (a.c.fast ? a.c.fast.min + 15 : 999);
       var tb = b.c.free ? b.c.free.min : (b.c.fast ? b.c.fast.min + 15 : 999);
@@ -3738,7 +3809,8 @@ var LINES = {
 
   function priceHtml(it) {
     if (it.kind === 'notice') {
-      return '<b>' + esc(it.deposit) + '</b><span> / 월 ' + esc(it.price) + '</span>';
+      if (it.deposit) return '<b>' + esc(it.deposit) + '</b><span> / 월 ' + esc(it.price) + '</span>';
+      return '<b>' + esc(it.status || '공고중') + '</b><span> · ' + esc(it.period || '') + '</span>';
     }
     if (it.deal === '월세') {
       var p = String(it.price).split('/');
@@ -3748,24 +3820,32 @@ var LINES = {
   }
 
   function pcard(it) {
-    var c = it.c, free = c.free, fast = c.fast;
+    var c = it.c || {}, free = c.free, fast = c.fast;
     var xfer = free ? free.transfers : (fast ? fast.transfers : 0);
     var travel = free ? '<b>' + fmt(free.min) + '</b><span>무임</span>'
-      : (fast ? '<b>' + fmt(fast.min) + '</b><span>약 ' + won(c.fastFee) + '</span>' : '<span>경로 없음</span>');
+      : (fast ? '<b>' + fmt(fast.min) + '</b><span>약 ' + won(c.fastFee) + '</span>' : '');
+    var meta;
+    if (it.kind === 'notice') {
+      meta = '<span class="pmWalk">' + esc(it.region || '서울') + '</span>' +
+        (travel ? '<i></i><span class="pmGo">' + travel + '</span><i></i><span>환승 ' + xfer + '</span>' +
+          (free ? '<span class="b b-free">사원증</span>' : '') : '') +
+        '<i></i><span class="b bc">' + esc(it.src) + '</span>';
+    } else {
+      meta = '<span class="pmWalk">도보 ' + it.walk + '분</span><i></i>' +
+        '<span class="pmGo">' + travel + '</span><i></i>' +
+        '<span>환승 ' + xfer + '</span>' +
+        (free ? '<span class="b b-free">사원증</span>' : '<span class="b b-fee">요금</span>');
+    }
     return '<button class="pcard' + (state.pick === it.id ? ' on' : '') + '" data-item="' + it.id + '" data-kind="' + it.kind + '">' +
-      '<span class="pthumb" style="--c:' + lineColor(it.line) + '">' +
-        '<span class="pline">' + lineLabel(it.line) + '</span>' +
-        '<span class="pst">' + esc(it.station) + '</span></span>' +
+      '<span class="pthumb" style="--c:' + (it.line ? lineColor(it.line) : '#1552c8') + '">' +
+        '<span class="pline">' + (it.line ? lineLabel(it.line) : '청년') + '</span>' +
+        '<span class="pst">' + esc(it.station || it.src || '') + '</span></span>' +
       '<span class="pbody">' +
         '<span class="ptop"><span class="deal">' + esc(it.deal) + '</span>' +
-          '<span class="ptype">' + esc(it.type) + (it.kind === 'listing' ? ' · ' + it.area + '㎡' : '') + '</span></span>' +
+          '<span class="ptype">' + esc(it.type) + (it.kind === 'listing' ? ' · ' + it.area + '㎡형' : '') + '</span></span>' +
         '<span class="pname">' + esc(it.name) + '</span>' +
         '<span class="pprice">' + priceHtml(it) + '</span>' +
-        '<span class="pmeta"><span class="pmWalk">도보 ' + it.walk + '분</span><i></i>' +
-          '<span class="pmGo">' + travel + '</span><i></i>' +
-          '<span>환승 ' + xfer + '</span>' +
-          (free ? '<span class="b b-free">사원증</span>' : '<span class="b b-fee">요금</span>') +
-        '</span>' +
+        '<span class="pmeta">' + meta + '</span>' +
       '</span>' +
       '<span class="chev">›</span></button>';
   }
@@ -4037,7 +4117,7 @@ var LINES = {
       return '<option value="' + d.id + '"' + (d.id === state.depot ? ' selected' : '') + '>' + d.name + '</option>';
     }).join('');
     var labelNames = [];
-    list.forEach(function (it) { if (labelNames.indexOf(it.station) === -1) labelNames.push(it.station); });
+    list.forEach(function (it) { if (it.station && labelNames.indexOf(it.station) === -1) labelNames.push(it.station); });
     var depName = depotObj().station;
     if (labelNames.indexOf(depName) === -1) labelNames.push(depName);
     Object.keys(ST).forEach(function (n) {
@@ -4090,6 +4170,8 @@ var LINES = {
             return '<button class="chip' + (state.deal === t ? ' on' : '') + '" data-deal="' + t + '">' + t + '</button>';
           }).join('') +
         '</div>' +
+        (state.deal === '청년주택' ? siteStrip() : '') +
+        '<p class="srcLine">매물 ' + LISTINGS.length + '건 · 청년주택 공고 ' + NOTICES.length + '건 · 실거래 신고분과 기관 공고를 그대로 연결했습니다</p>' +
         (state.scope ? '<div class="scopeBar"><b>' + esc(state.scope) + '</b> 역 주변만 보는 중' +
           '<button data-scopeclear="1" aria-label="해제">×</button></div>' : '') +
         '<div class="sumStrip">' +
@@ -4100,7 +4182,7 @@ var LINES = {
         '<div class="pScroll">' +
           '<div class="pcards">' + (list.length ? list.map(pcard).join('')
             : '<div class="emptyBox"><p class="ebTitle">조건에 맞는 매물이 없어요</p><p class="ebSub">필터를 바꿔 보세요.</p></div>') + '</div>' +
-          '<p class="disc">화면 확인용 예시 매물·공고입니다 · 실제 시세가 아니에요</p>' +
+          '<p class="disc">실거래 신고분(국토부) · LH·청년안심주택·SH 공고 · 2026-12-09 기준</p>' +
         '</div>' +
       '</div>';
 
@@ -4135,7 +4217,9 @@ var LINES = {
           '<li>인천 1·2호선 전 구간은 사원증 무임 이용 구간으로 등록(사용자 확인)</li>' +
           '<li>한강 물줄기: OpenStreetMap 한강 중심선(ODbL) 좌표로 북·남안 생성</li>' +
           '<li>역 좌표: KoreaMetroData(2019)·nemorize 공개 좌표(CC0)·위키백과·OpenStreetMap을 대조해 사용</li>' +
-          '<li>매물·공고 카드: 화면 확인용 <b>예시 데이터</b>. 실제 시세·공고가 아닙니다.</li>' +
+          '<li>전세·매매·월세 카드 ' + LISTINGS.length + '건: <b>국토교통부 실거래 신고분</b>(호갱노노 공개 API 경유)에서 역 도보 1km 이내 아파트의 가장 최근 계약을 유형별로 골라 넣었습니다. 계약일·전용면적·층이 카드에 그대로 표시됩니다.</li>' +
+          '<li>청년주택 공고 ' + NOTICES.length + '건: <b>LH 청약플러스</b>·<b>청년안심주택</b>(soco.seoul.go.kr)·<b>SH</b> 공식 공고를 2026-12-09에 조회한 값입니다. 카드를 누르면 공고 원문·기관 홈페이지로 이동합니다.</li>' +
+          '<li>도보 시간은 단지 좌표와 역 좌표의 직선거리에 1.25배 보정을 준 <b>추정치</b>입니다.</li>' +
           '<li>첫차·막차: 서울교통공사 <b>서울 도시철도 열차운행시각표</b>(2025-09-30, data.seoul.go.kr OA-22522)의 역별·방향별·요일별 첫차·막차. 1~9호선 458개 역을 그대로 넣었습니다.</li>' +
           '<li>경의중앙·경춘·수인분당·경강선: 국가철도공단 <b>코레일 열차요일별시각</b>(KRIC)의 열차별 출발·종착 시각을 노선 순서의 역간 평균 소요시간으로 보간 — 역별 시각 자체는 보간값입니다.</li>' +
           '<li>그 밖의 노선은 노선 대표값에 역 수를 곱해 만든 <b>추정치</b>입니다.</li>' +
@@ -4147,7 +4231,7 @@ var LINES = {
           '<li>업무 외 사용 범위와 사내 사원증 관리 규정</li>' +
           '<li>부동산 매물을 직접 중개하지 않는 정보 제공 범위(공인중개사법)</li></ul></div>' +
       '</div>' +
-      '<p class="infoFoot">메트로홈 v0.7 · 2026-12-08 · 서울교통공사 사원증 프로토타입</p>';
+      '<p class="infoFoot">메트로홈 v0.8 · 2026-12-09 · 서울교통공사 사원증 프로토타입 · 실거래·공고 연결</p>';
   }
 
   /* ================= 검색 · 환승 패널 ================= */
@@ -4643,14 +4727,28 @@ var LINES = {
           '<em>' + lineLabel(lg.line) + ' ' + Math.round(lg.min) + '분</em></span>';
       }).join('') + '</div>';
     }
+    var srcBox = it.kind === 'notice'
+      ? '<div class="shBox"><b>' + esc(it.src) + ' · ' + esc(it.type) + '</b>' +
+        '<div class="miInfo">' +
+          '<span><em>지역</em>' + esc(it.region || '-') + '</span>' +
+          '<span><em>접수</em>' + esc(it.period || '-') + '</span>' +
+          '<span><em>상태</em>' + esc(it.status || '-') + '</span></div>' +
+        '<p class="shMeta">' + esc(it.note || '') + (it.detail && it.detail !== '공고문 참조' ? ' · ' + esc(it.detail) : '') + '</p></div>'
+      : '<div class="shBox"><b>실거래 정보</b>' +
+        '<div class="miInfo">' +
+          '<span><em>계약일</em>' + esc(it.date || '-') + '</span>' +
+          '<span><em>전용</em>' + esc(it.area) + '㎡</span>' +
+          '<span><em>층</em>' + esc(it.floor) + '</span></div>' +
+        '<p class="shMeta">' + esc(it.addr || '') + ' · 국토교통부 실거래 신고분</p></div>';
     openSheet(
-      '<div class="shHead" style="--c:' + lineColor(it.line) + '">' +
-        '<div class="shLines"><span class="lpill" style="--lc:' + lineColor(it.line) + '">' + lineLabel(it.line) + '</span>' +
+      '<div class="shHead" style="--c:' + (it.line ? lineColor(it.line) : '#1552c8') + '">' +
+        '<div class="shLines"><span class="lpill" style="--lc:' + (it.line ? lineColor(it.line) : '#1552c8') + '">' + (it.line ? lineLabel(it.line) : it.src || '청년') + '</span>' +
           '<span class="shTag">' + esc(it.deal) + '</span></div>' +
         '<h2>' + esc(it.name) + '</h2>' +
-        '<p>' + esc(it.type) + (it.kind === 'listing' ? ' · ' + it.area + '㎡ · ' + it.floor : ' · ' + it.area) + ' · 도보 ' + it.walk + '분</p>' +
+        '<p>' + esc(it.type) + (it.kind === 'listing' ? ' · ' + it.area + '㎡형 · ' + it.floor : ' · ' + esc(it.region || '')) + (it.station ? ' · 도보 ' + it.walk + '분' : '') + '</p>' +
       '</div>' +
       '<div class="shPrice">' + priceHtml(it) + '</div>' +
+      srcBox +
       '<div class="shStats">' +
         '<div><span>무임 출근</span><b>' + (c.free ? fmt(c.free.min) : '불가') + '</b></div>' +
         '<div><span>최단</span><b>' + (c.fast ? fmt(c.fast.min) : '-') + '</b></div>' +
@@ -4661,8 +4759,11 @@ var LINES = {
           : '<p class="shMeta warn">사원증 불가 · 약 ' + won(c.fastFee) + '</p>') + '</div>' : '') +
       (NOTES[it.station] ? '<div class="shNote">' + esc(NOTES[it.station]) + '</div>' : '') +
       '<div class="shActs sub">' +
-        '<button class="miniBtn" data-property="' + esc(it.station) + '">' + esc(it.station) + ' 주변 매물</button>' +
-        '<button class="miniBtn" data-stationopen="' + esc(it.station) + '">' + esc(it.station) + '역 정보</button>' +
+        (it.href ? '<a class="miniBtn" href="' + it.href + '" target="_blank" rel="noopener">' +
+          (it.kind === 'notice' ? '공고 열기 ↗' : '실거래가 원장 ↗') + '</a>' : '') +
+        (it.kind === 'notice' && it.org ? '<a class="miniBtn" href="' + siteByOrg(it.org).url + '" target="_blank" rel="noopener">' + siteByOrg(it.org).name + ' ↗</a>' : '') +
+        (it.station ? '<button class="miniBtn" data-property="' + esc(it.station) + '">' + esc(it.station) + ' 주변 매물</button>' : '') +
+        (it.station ? '<button class="miniBtn" data-stationopen="' + esc(it.station) + '">' + esc(it.station) + '역 정보</button>' : '') +
       '</div>',
       { compact: !!compact }
     );
@@ -5194,7 +5295,7 @@ var LINES = {
     return man;
   }
   function shortPrice(it) {
-    if (it.kind === 'notice') return String(it.price).replace(/만$/, '') + '만';
+    if (it.kind === 'notice') return it.deposit ? String(it.price).replace(/만$/, '') + '만' : (it.status || '공고');
     if (it.deal === '월세') return String(it.price).split('/').join('/');
     var man = parseMan(it.price);
     if (!man) return it.price;
@@ -5207,6 +5308,7 @@ var LINES = {
     return 'd-wol';
   }
   function priceHTML(it) {
+    if (it.kind === 'notice' && !it.deposit) return '<b>' + esc(it.status || '공고중') + '</b><span> · ' + esc(it.period || '') + '</span>';
     if (it.kind === 'notice') return '<b>' + esc(it.deposit) + '</b><span> / 월 ' + esc(it.price) + '</span>';
     if (it.deal === '월세') {
       var p = String(it.price).split('/');
@@ -6140,6 +6242,7 @@ var LINES = {
       return '<button class="chip' + (S.deal === d ? ' on' : '') + '" data-act="deal" data-v="' + d + '">' + d + '</button>';
     }).join('') + '</div>';
 
+    if (S.deal === '청년주택') html += siteStrip();
     html += '<div class="sumBar"><span><b>' + list.length + '</b>건</span><i></i><span>사원증 무임 <b>' + freeCnt + '</b></span><i></i>' +
       '<span>최단 통근 <b>' + (best != null ? (Math.round(best) === 0 ? '0분(근무지)' : Math.round(best) + '분') : '—') + '</b></span></div>';
 
@@ -6171,7 +6274,7 @@ var LINES = {
         '</span></button>';
     }).join('') + '</div>';
 
-    html += '<p class="disc">매물·공고는 화면 확인용 예시입니다. 실제 시세·공고가 아닙니다.</p></div>';
+    html += '<p class="disc">실거래 신고분(국토부 실거래 공개자료) · LH·청년안심주택·SH 공고 · 2026-12-09 기준</p></div>';
     return html;
   }
 
@@ -6480,10 +6583,14 @@ var LINES = {
         ' · ' + esc(it.floor) + ' · 도보 ' + it.walk + '분</div>' +
       '<div class="mcCommute"><span class="mcDep">' + esc(dep.name) + '까지</span><b>' + commute + '</b></div>' +
       (it.kind === 'notice' ? '<div class="mcNotice">공고 기간 ' + esc(it.floor) + ' · ' + esc(it.tag) + '</div>' : '') +
+      (it.kind === 'notice'
+        ? '<div class="mcNotice">' + esc(it.src) + ' · ' + esc(it.region || '') + ' · 접수 ' + esc(it.period || '-') + ' · ' + esc(it.status || '') + '</div>'
+        : '<div class="mcNotice">계약 ' + esc(it.date || '-') + ' · 전용 ' + esc(it.area) + '㎡ · ' + esc(it.floor) + ' · 국토부 실거래</div>') +
       '<div class="mcLinks">' +
+        (it.href ? '<a href="' + it.href + '" target="_blank" rel="noopener">' + (it.kind === 'notice' ? '공고 열기' : '실거래 원장') + '</a>' : '') +
         '<a href="https://map.naver.com/p/search/' + encodeURIComponent(q) + '" target="_blank" rel="noopener">네이버지도</a>' +
         '<a href="https://map.kakao.com/link/search/' + encodeURIComponent(q) + '" target="_blank" rel="noopener">카카오맵</a>' +
-        '<a href="https://hogangnono.com/search?q=' + encodeURIComponent(it.station) + '" target="_blank" rel="noopener">호갱노노</a>' +
+        (it.station ? '<a href="https://hogangnono.com/search?q=' + encodeURIComponent(it.station) + '" target="_blank" rel="noopener">호갱노노</a>' : '') +
       '</div>' +
       '<div class="mcActs">' +
         '<button data-act="st-from" data-v="' + esc(it.station) + '">출발역으로</button>' +
