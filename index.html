@@ -4744,7 +4744,7 @@ var LINES = {
         '<div class="shLines"><span class="lpill" style="--lc:' + (it.line ? lineColor(it.line) : '#1552c8') + '">' + (it.line ? lineLabel(it.line) : it.src || '청년') + '</span>' +
           '<span class="shTag">' + esc(it.deal) + '</span></div>' +
         '<h2>' + esc(it.name) + '</h2>' +
-        '<p>' + esc(it.type) + (it.kind === 'listing' ? ' · ' + it.area + '㎡형 · ' + it.floor : ' · ' + esc(it.region || '')) + (it.station ? ' · 도보 ' + it.walk + '분' : '') + '</p>' +
+        '<p>' + esc(it.type) + (it.kind === 'listing' ? ' · ' + it.area + '㎡형 · ' + it.floor : ' · ' + esc(it.region || '')) + (it.kind === 'listing' ? ' · 도보 ' + it.walk + '분' : '') + '</p>' +
       '</div>' +
       '<div class="shPrice">' + priceHtml(it) + '</div>' +
       srcBox +
@@ -6585,7 +6585,6 @@ var LINES = {
         (it.kind === 'listing' ? ' · ' + esc(it.area) + '㎡형 · ' + esc(it.floor) + ' · 도보 ' + it.walk + '분'
           : ' · ' + esc(it.region || '서울') + ' · ' + esc(it.status || '공고중')) + '</div>' +
       '<div class="mcCommute"><span class="mcDep">' + esc(dep.name) + '까지</span><b>' + commute + '</b></div>' +
-      (it.kind === 'notice' ? '<div class="mcNotice">공고 기간 ' + esc(it.floor) + ' · ' + esc(it.tag) + '</div>' : '') +
       (it.kind === 'notice'
         ? '<div class="mcNotice">' + esc(it.src) + ' · ' + esc(it.region || '') + ' · 접수 ' + esc(it.period || '-') + ' · ' + esc(it.status || '') + '</div>'
         : '<div class="mcNotice">계약 ' + esc(it.date || '-') + ' · 전용 ' + esc(it.area) + '㎡ · ' + esc(it.floor) + ' · 국토부 실거래</div>') +
