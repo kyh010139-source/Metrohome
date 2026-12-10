@@ -432,6 +432,7 @@ b,strong{font-weight:800}
 .pMeta{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);flex-wrap:wrap}
 .pMeta i{color:#c3cddd;font-style:normal}
 .pMeta .goFree{color:#0b7a42}
+.pMeta .pWhen{color:#1246b8;font-weight:800}
 
 /* ---------- 환승 구분기 ---------- */
 .sum3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}
@@ -722,6 +723,7 @@ b,strong{font-weight:800}
 .pfChip{flex:0 0 auto;height:31px;padding:0 10px;border-radius:9px;border:1px solid var(--hair);background:#fff;font-size:12.2px;font-weight:800;color:var(--ink2);white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
 .pfChip.on{background:#0d1a2b;border-color:#0d1a2b;color:#fff}
 .pfUnit{height:30px;min-width:34px;border-radius:9px;border:1px solid var(--hair);background:#fff;font-size:11px;font-weight:900;color:var(--ink)}
+.pfReset{flex:0 0 auto;height:30px;padding:0 10px;border-radius:9px;border:1px solid #cddcf5;background:#fff;font-size:11.5px;font-weight:900;color:#1246b8}
 .pfPanel{margin-top:8px;background:#fff;border:1px solid var(--hair);border-radius:12px;padding:10px 11px;max-height:330px;overflow-y:auto}
 .pfSec{padding:7px 0;border-bottom:1px solid #f1f5fa}
 .pfSec:last-of-type{border-bottom:0}
@@ -737,12 +739,13 @@ b,strong{font-weight:800}
 .pfRI{position:relative;height:26px;margin-top:6px}
 .pfRI .track{position:absolute;left:0;right:0;top:11px;height:5px;border-radius:4px;background:#e6edf8}
 .pfRI .fill{position:absolute;top:11px;height:5px;border-radius:4px;background:#1246b8}
-.pfRI input[type=range]{position:absolute;left:0;top:0;width:100%;height:26px;margin:0;background:none;-webkit-appearance:none;appearance:none;pointer-events:none}
+.pfRI input[type=range]{position:absolute;left:0;top:5px;width:100%;height:16px;margin:0;background:none;-webkit-appearance:none;appearance:none;pointer-events:none}
+/* 손잡이 높이 = 트랙 높이 → 브라우저가 손잡이를 위·아래 어디에 붙이든 트랙 선 중앙에 온다 */
 .pfRI input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;pointer-events:auto;width:16px;height:16px;border-radius:50%;
-  background:#fff;border:3px solid #1246b8;box-shadow:0 1px 4px rgba(13,26,43,.25);cursor:pointer;margin-top:0}
+  background:#fff;border:3px solid #1246b8;box-shadow:0 1px 4px rgba(13,26,43,.25);cursor:pointer;margin:0}
 .pfRI input[type=range]::-moz-range-thumb{pointer-events:auto;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #1246b8;cursor:pointer}
-.pfRI input[type=range]::-webkit-slider-runnable-track{height:26px;background:none;border:0}
-.pfRI input[type=range]::-moz-range-track{height:26px;background:none;border:0}
+.pfRI input[type=range]::-webkit-slider-runnable-track{height:16px;background:none;border:0}
+.pfRI input[type=range]::-moz-range-track{height:16px;background:none;border:0}
 .pfFoot{display:flex;align-items:center;justify-content:space-between;padding-top:8px}
 .pfFoot span{font-size:11px;font-weight:900;color:var(--ink)}
 .pfLayer{margin-top:8px}
@@ -2566,6 +2569,23 @@ var LINES = {
   /* 조합한 노드의 첫 역이 실제 출발역인지 확인 */
   function from_(dir, paidEnd, freeEnd) { return dir === 'paidFirst' ? paidEnd : freeEnd; }
 
+  /* 사원증 혼합 경계역 — 어느 쪽에서 어느 쪽으로 갈아타는지 한 곳에서 만든다.
+     dir 'paidLast' = 출발이 무임(사원증) → 경계역에서 사원증 태그아웃 → 카드로 이동.
+     dir 'paidFirst' = 출발이 유료(카드) → 경계역에서 카드 태그아웃 → 사원증으로 이동. */
+  function mixSwitch(dir) {
+    var freeFirst = dir === 'paidLast';
+    return {
+      freeFirst: freeFirst,
+      label: freeFirst ? '사원증 → 카드' : '카드 → 사원증',
+      badge: freeFirst ? '사원증' : '카드',
+      tapText: freeFirst ? '사원증 태그아웃 → 교통카드 재승차' : '카드 태그아웃 → 사원증 재승차',
+      rideWord: freeFirst ? '사원증으로' : '교통카드로',
+      outWord: freeFirst ? '사원증을 태그아웃' : '카드를 태그아웃',
+      inWord: freeFirst ? '교통카드로' : '사원증으로',
+      tipTurn: freeFirst ? '사원증 태그아웃 후 교통카드로 갈아타면' : '카드 태그아웃 후 사원증으로 갈아타면'
+    };
+  }
+
   function computeOptions(from, to) {
     var day = curDay(), out = {};
     /* 비교·정렬은 ‘대기 포함 실제 소요시간(sMin)’으로 한다 — 배차가 드문 경로가
@@ -2607,7 +2627,8 @@ var LINES = {
     }
     if (mx) {
       out.mixed = { mode: 'mixed', r: mx.r, fare: mx.fare, detail: mx.detail, min: mx.min, sMin: mx.sMin, sch: mx.sch,
-        transfers: mx.r.transfers, boundary: mx.boundary, paidMin: mx.paidMin, freeMin: mx.freeMin, day: day };
+        transfers: mx.r.transfers, boundary: mx.boundary, paidMin: mx.paidMin, freeMin: mx.freeMin, day: day,
+        dir: mx.dir };   /* paidFirst: 카드→사원증 · paidLast: 사원증→카드 */
     }
     var cands = [out.card, out.mixed, out.free].filter(Boolean);
     out.cheap = cands.slice().sort(function (a, b) { return a.fare - b.fare || a.sMin - b.sMin; })[0] || out.fast;
@@ -9114,10 +9135,10 @@ var LINES = {
   })();
 
   var NOTICES = [
-    { id: "Y1", line: "", station: "서울역", src: "청년안심주택", kind: "공공지원민간임대", title: "[민간임대] 서울역 어반허브 서울스테이션 추가모집공고", region: "서울특별시 용산구 서계동 100-1번지 (1,4호선 서울역 15번 출구)", period: "12.08~12.10", status: "오늘 마감", deadline: "2026-12-10", note: "총 265세대 중 금회 추가공급 공공지원민간임대 2세대 (일반공급 2세대)", detail: "공고문 참조", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6886&menuNo=400008", home: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/list.do?menuNo=400008", org: "soco" },
-    { id: "Y2", line: "", station: "독산", src: "청년안심주택", kind: "공공지원민간임대", title: "[민간임대] 신독산역 센트레빌 웨스트온 추가모집공고", region: "서울특별시 금천구 시흥대로 377 (1호선 독산역 1번 출구, 신안산선 ", period: "12.05~12.10", status: "오늘 마감", deadline: "2026-12-10", note: "총 589세대 중 공공지원민간임대 438세대 중 39세대 (특별공급 10세대, 일반공급 29세대) 및 예비자", detail: "공고문 참조", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6923&menuNo=400008", home: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/list.do?menuNo=400008", org: "soco" },
+    { recvStart: "2026-12-08 09:00", recvEnd: "2026-12-10 17:00", id: "Y1", line: "", station: "서울역", src: "청년안심주택", kind: "공공지원민간임대", title: "[민간임대] 서울역 어반허브 서울스테이션 추가모집공고", region: "서울특별시 용산구 서계동 100-1번지 (1,4호선 서울역 15번 출구)", period: "12.08~12.10", status: "오늘 마감", deadline: "2026-12-10", note: "총 265세대 중 금회 추가공급 공공지원민간임대 2세대 (일반공급 2세대)", detail: "공고문 참조", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6886&menuNo=400008", home: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/list.do?menuNo=400008", org: "soco" },
+    { recvStart: "2026-12-05 09:00", recvEnd: "2026-12-10 23:00", id: "Y2", line: "", station: "독산", src: "청년안심주택", kind: "공공지원민간임대", title: "[민간임대] 신독산역 센트레빌 웨스트온 추가모집공고", region: "서울특별시 금천구 시흥대로 377 (1호선 독산역 1번 출구, 신안산선 ", period: "12.05~12.10", status: "오늘 마감", deadline: "2026-12-10", note: "총 589세대 중 공공지원민간임대 438세대 중 39세대 (특별공급 10세대, 일반공급 29세대) 및 예비자", detail: "공고문 참조", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6923&menuNo=400008", home: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/list.do?menuNo=400008", org: "soco" },
     { id: "Y3", line: "", station: "의왕", src: "LH", kind: "행복주택(신혼희망)", title: "의왕월암 A-1, A-3블록 신혼희망타운 행복주택 입주자 모집공고", region: "경기도", period: "공고문 확인", status: "오늘 마감", deadline: "2026-12-10", note: "경기도 · 접수중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021137&ccrCnntSysDsCd=03&uppAisTpCd=39&aisTpCd=42", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
-    { id: "Y4", line: "", station: "총신대입구", src: "청년안심주택", kind: "공공지원민간임대", title: "[민간임대] 총신대입구(이수)역 브릭스 방배 최초모집공고", region: "서울특별시 서초구 방배동 1955번지 (4호선, 7호선 총신대입구(이수)", period: "12.11~12.14", status: "모집예정", deadline: "2026-12-14", note: "총 144세대 중 공공지원민간임대 79세대 (특별공급 24세대, 일반공급 55세대)", detail: "공고문 참조", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6917&menuNo=400008", home: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/list.do?menuNo=400008", org: "soco" },
+    { recvStart: "2026-12-11 00:00", recvEnd: "2026-12-14 23:00", id: "Y4", line: "", station: "총신대입구", src: "청년안심주택", kind: "공공지원민간임대", title: "[민간임대] 총신대입구(이수)역 브릭스 방배 최초모집공고", region: "서울특별시 서초구 방배동 1955번지 (4호선, 7호선 총신대입구(이수)", period: "12.11~12.14", status: "모집예정", deadline: "2026-12-14", note: "총 144세대 중 공공지원민간임대 79세대 (특별공급 24세대, 일반공급 55세대)", detail: "공고문 참조", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6917&menuNo=400008", home: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/list.do?menuNo=400008", org: "soco" },
     { id: "Y5", line: "", station: "가좌", src: "LH", kind: "행복주택", title: "서울가좌,휘경 행복주택 예비입주자 모집공고(2026.11.30)", region: "서울특별시", period: "공고문 확인", status: "모집중", deadline: "2026-12-15", note: "서울특별시 · 공고중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021145&ccrCnntSysDsCd=03&uppAisTpCd=06&aisTpCd=10", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
     { id: "Y6", line: "", station: "", src: "LH", kind: "매입임대", title: "[서울지역본부] 26년 4차 기숙사형 청년주택 예비입주자 모집 공고", region: "서울특별시", period: "공고문 확인", status: "모집중", deadline: "2026-12-16", note: "서울특별시 · 공고중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021163&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=26", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
     { id: "Y7", line: "", station: "", src: "LH", kind: "매입임대", title: "[서울지역본부] 26년 4차 신혼·신생아 매입임대Ⅰ 예비입주자 모집공고", region: "서울특별시", period: "공고문 확인", status: "모집중", deadline: "2026-12-16", note: "서울특별시 · 공고중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021156&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=26", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
@@ -9125,7 +9146,7 @@ var LINES = {
     { id: "Y9", line: "", station: "", src: "LH", kind: "매입임대", title: "[서울지역본부] 26년 4차 청년 매입임대주택 예비입주자 모집공고", region: "서울특별시", period: "공고문 확인", status: "모집중", deadline: "2026-12-16", note: "서울특별시 · 공고중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021160&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=26", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
     { id: "Y10", line: "", station: "하남풍산", src: "LH", kind: "국민임대", title: "하남풍산3단지 국민임대 예비입주자 모집", region: "경기도", period: "공고문 확인", status: "모집중", deadline: "2026-12-16", note: "경기도 · 공고중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021161&ccrCnntSysDsCd=03&uppAisTpCd=06&aisTpCd=07", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
     { id: "Y11", line: "", station: "마곡", src: "SH", kind: "도전숙", title: "마곡 이음스테이(도전숙) 입주자 모집 공고", region: "서울", period: "12.07~12.18", status: "모집중", deadline: "2026-12-18", note: "서울 · 2026-12-07", detail: "공고문 참조", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/view.do?seq=314237&notType1=2&page=1", home: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do?notType1=2", org: "sh" },
-    { id: "Y12", line: "", station: "서초", src: "청년안심주택", kind: "공공지원민간임대", title: "[민간임대] 교대역 도무스서초 최초모집공고", region: "서울특별시 서초구 서초동 1673-3 (2호선, 3호선 교대역 5번 출구", period: "12.16~12.20", status: "모집예정", deadline: "2026-12-20", note: "총 76세대 중 공공지원민간임대 42세대 (특별공급 9세대, 일반공급 33세대)", detail: "공고문 참조", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6930&menuNo=400008", home: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/list.do?menuNo=400008", org: "soco" },
+    { recvStart: "2026-12-16 09:00", recvEnd: "2026-12-20 23:00", id: "Y12", line: "", station: "서초", src: "청년안심주택", kind: "공공지원민간임대", title: "[민간임대] 교대역 도무스서초 최초모집공고", region: "서울특별시 서초구 서초동 1673-3 (2호선, 3호선 교대역 5번 출구", period: "12.16~12.20", status: "모집예정", deadline: "2026-12-20", note: "총 76세대 중 공공지원민간임대 42세대 (특별공급 9세대, 일반공급 33세대)", detail: "공고문 참조", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6930&menuNo=400008", home: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/list.do?menuNo=400008", org: "soco" },
     { id: "Y13", line: "", station: "", src: "LH", kind: "집주인임대", title: "[경기남부] 집주인 임대주택 예비입주자 모집공고", region: "경기도", period: "공고문 확인", status: "모집중", deadline: "2026-12-22", note: "경기도 · 공고중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021166&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=36", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
     { id: "Y14", line: "", station: "부천", src: "LH", kind: "행복주택", title: "20261207_부천시 행복주택 예비입주자 모집공고", region: "경기도", period: "공고문 확인", status: "모집중", deadline: "2026-12-23", note: "경기도 · 정정공고중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021172&ccrCnntSysDsCd=03&uppAisTpCd=06&aisTpCd=10", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
     { id: "Y15", line: "", station: "", src: "LH", kind: "매입임대", title: "[경기북부] 2026년 3차 청년 매입임대주택 예비입주자 모집공고", region: "경기도", period: "공고문 확인", status: "모집중", deadline: "2026-12-23", note: "경기도 · 공고중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021154&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=26", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
@@ -10765,10 +10786,11 @@ var LINES = {
       dots.push('<circle cx="' + r1(b.x) + '" cy="' + r1(b.y) + '" r="' + (6.6 * px).toFixed(2) +
         '" fill="#c0392b" stroke="#fff" stroke-width="' + (2 * px).toFixed(2) + '"/>');
     }
-    /* 사원증 혼합 — 카드로 나와 사원증으로 갈아타는 경계역 핀 */
+    /* 사원증 혼합 — 경계역에서 사원증↔카드로 갈아타는 핀 (방향에 따라 라벨이 달라진다) */
     if (d.mixedOpt && d.opt && d.opt.boundary && ST[d.opt.boundary] && ST[d.opt.boundary].p) {
       var mp = ST[d.opt.boundary].p;
-      var lbl = '카드 → 사원증';
+      var msw = mixSwitch(d.opt.dir);
+      var lbl = msw.label;
       var lw = 13 + lbl.length * 7.4;
       dots.push('<g class="mixG" transform="translate(' + r1(mp.x) + ' ' + r1(mp.y) + ') scale(' + px.toFixed(3) + ')" pointer-events="none">' +
         '<circle r="9" fill="#0f8f4d" fill-opacity=".18" stroke="#0f8f4d" stroke-width="2.4"/>' +
@@ -11027,12 +11049,15 @@ var LINES = {
 
   function mixedNote(from, to, o, opts) {
     var b = o.boundary;
-    var paidTo = o.dir === 'paidLast' ? esc(b) + '까지 사원증, ' + esc(b) + '부터 카드' : '';
-    var body = o.dir === 'paidLast'
+    var msw = mixSwitch(o.dir);
+    /* 유료(카드) 구간 — paidLast는 경계역→도착역, paidFirst는 출발역→경계역 */
+    var paidA = msw.freeFirst ? b : from, paidB = msw.freeFirst ? to : b;
+    var body = msw.freeFirst
       ? esc(from) + '에서 사원증으로 타고 ' + esc(b) + '까지 간 뒤, ' + esc(b) + '에서 사원증 태그아웃 → 교통카드로 다시 들어가 ' + esc(to) + '까지 이동합니다.'
       : esc(from) + '에서 교통카드로 타고 ' + esc(b) + '까지 간 뒤, ' + esc(b) + '에서 카드 태그아웃 → 사원증으로 다시 들어가 ' + esc(to) + '까지 이동합니다.';
-    return '<div class="noteCard ok mix"><b>사원증 혼합 · ' + won(o.fare) + '</b><p>' + body + '</p>' +
-      '<p class="mixSub">사원증은 입구 태그 없이 출구 태그만으로도 나갈 수 있어요. ' +
+    var split = '사원증 구간 0원 + ' + esc(paidA) + '~' + esc(paidB) + ' 카드 요금 ' + won(o.fare);
+    return '<div class="noteCard ok mix"><b>' + msw.label + ' · 사원증 혼합 ' + won(o.fare) + '</b><p>' + body + '</p>' +
+      '<p class="mixSub">' + split + '. 사원증은 입구 태그 없이 출구 태그만으로도 나갈 수 있어요. ' +
       (o.freeMin > 0 ? '무임 구간 약 ' + Math.round(o.freeMin) + '분 · ' : '') +
       (opts && opts.mixedSave > 0 ? won(opts.fast.fare) + ' → ' + won(o.fare) + ' (' + group(opts.mixedSave) + '원 절약)' : '전 구간 카드 ' + won(opts ? opts.card.fare : o.fare)) +
       '</p></div>';
@@ -11107,9 +11132,10 @@ var LINES = {
         var next = j.legs[i + 1];
         var qi = stInfo(tr.station);
         if (isMixed && o.boundary === tr.station) {
+          var msw1 = mixSwitch(o.dir);
           tl.push('<div class="tXfer xMix">' +
-            '<span class="xBadge">사원증</span>' +
-            '<span class="xText">' + esc(tr.station) + '에서 카드 태그아웃 → 사원증 재승차' +
+            '<span class="xBadge">' + msw1.badge + '</span>' +
+            '<span class="xText">' + esc(tr.station) + '에서 ' + msw1.tapText +
               (next ? ' · ' + lineLabel(next.line) : '') + '</span>' +
             '<span class="xMin">' + Math.round(tr.min) + '분</span></div>');
         } else {
@@ -11140,7 +11166,7 @@ var LINES = {
       warn = mixedNote(state.from, state.to, o, opts);
     } else if (opts.mixed && opts.mixedSave > 0) {
       warn = '<div class="noteCard tip"><b>사원증 혼합으로 ' + group(opts.mixedSave) + '원 절약</b><p>' +
-        esc(opts.mixed.boundary) + '에서 교통카드를 태그아웃해 사원증으로 다시 들어가면 ' +
+        esc(opts.mixed.boundary) + '에서 ' + mixSwitch(opts.mixed.dir).tipTurn + ' ' +
         won(d.fast.fare) + ' → ' + won(opts.mixed.fare) + '입니다. ' +
         '<b class="mixGo" data-mode="mixed">혼합 경로 보기</b></p></div>';
     } else {
@@ -11222,7 +11248,7 @@ var LINES = {
     var of = d.opt || {};
     var fareLine = (d.mode === 'free' || of.fare === 0) ? '사원증 0원'
       : (d.mixedOpt ? '사원증 혼합 ' + won(of.fare) : '카드 ' + won(of.fare));
-    if (d.mixedOpt && of.boundary) out.push('사원증 혼합 · ' + of.boundary + '에서 카드 태그아웃 → 사원증 재승차');
+    if (d.mixedOpt && of.boundary) out.push('사원증 혼합 · ' + of.boundary + '에서 ' + mixSwitch(of.dir).tapText);
     if (of.audit && of.audit.ok) {
       out.push('사원증 무태그 통과 · ' + (of.audit.frees.length ? '무태그 환승: ' + of.audit.frees.join(' · ') : '환승 없음') +
         ' (승차·하차에서만 태그)');
@@ -11435,6 +11461,46 @@ var LINES = {
     return String(n.deadline) < todayKst();
   }
 
+  /* 청년주택 접수 기간 — 시작 일시 ~ 마감 일시를 함께 적는다.
+     데이터에 시각이 있으면(recvStart·recvEnd) 시각까지, 날짜만 있으면 날짜만 쓰고 누락하지 않는다. */
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  function noticeDay(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(String(iso || ''));
+    if (!m) return null;
+    var y = +m[1], mo = +m[2], d = +m[3], hh = m[4], mi = m[5];
+    var w = WD[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()];
+    return {
+      date: y + '.' + m[2] + '.' + m[3] + '(' + w + ')',
+      time: (hh != null ? hh + ':' + mi : ''),
+      full: y + '.' + m[2] + '.' + m[3] + '(' + w + ')' + (hh != null ? ' ' + hh + ':' + mi : '')
+    };
+  }
+  /* 공고 하나의 접수 문구 — "2026.12.08(화) 09:00 ~ 2026.12.10(목) 17:00" */
+  function noticeWhen(it) {
+    if (!it) return '';
+    var s = noticeDay(it.recvStart), e = noticeDay(it.recvEnd || it.deadline);
+    if (s && e) return s.full + ' ~ ' + e.full;
+    if (s) return s.full + ' ~ 마감 미정';
+    if (e) return '마감 ' + e.full;
+    /* 날짜만 있는 기간 글자(12.08~12.10) — 앞에 연도를 붙여 완전한 날짜로 */
+    var per = String(it.period || '');
+    var mm = per.match(/(\d{1,2})\s*[.\/]\s*(\d{1,2})\s*~\s*(\d{1,2})\s*[.\/]\s*(\d{1,2})/);
+    if (mm) {
+      var y = (noticeDay(it.deadline) ? String(it.deadline).slice(0, 4) : String(THIS_YEAR));
+      function p2(n) { return (n < 10 ? '0' : '') + n; }
+      var a = noticeDay(y + '-' + p2(+mm[1]) + '-' + p2(+mm[2]));
+      var b2 = noticeDay(y + '-' + p2(+mm[3]) + '-' + p2(+mm[4]));
+      if (a && b2) return a.date + ' ~ ' + b2.date;
+    }
+    return per || '';
+  }
+  /* 공고 카드·상세에 붙는 한 줄 — 날짜가 있는 경우에만 앞에 '접수 '를 붙인다 */
+  function noticeWhenLine(it) {
+    var w = noticeWhen(it);
+    if (!w) return '';
+    return (/^(\d{4}\.|마감)/.test(w)) ? '접수 ' + w : w;
+  }
+
   function allItems() {
     var out = [];
     LISTINGS.forEach(function (l) {
@@ -11458,7 +11524,7 @@ var LINES = {
         area: n.period, floor: n.period,
         walk: null, type: n.kind, ptype: '청년주택', tag: n.src, src: n.src, region: n.region, period: n.period,
         status: n.status, note: n.note, detail: n.detail, href: n.href, home: n.home, org: n.org,
-        deadline: n.deadline || '',
+        deadline: n.deadline || '', recvStart: n.recvStart || '', recvEnd: n.recvEnd || '',
         si: (n._r || (n._r = regionOfAddr(n.region))).si,
         gu: n._r.gu, dong: n._r.dong,
         areaM2: null, floorNo: null, year: null, rooms: null, baths: null, dir: null,
@@ -11524,7 +11590,8 @@ var LINES = {
   }
 
   function dealFilter() {
-    if (state.filters.deals && state.filters.deals.length) return state.filters.deals;
+    /* deals === null → 거래유형 조건 없음(전체). deals === [] → 전부 해제한 상태(맞는 매물 0건). */
+    if (state.filters.deals != null) return state.filters.deals;
     if (state.deal && state.deal !== '전체') return [state.deal];
     return null;
   }
@@ -11576,7 +11643,7 @@ var LINES = {
     var f = state.filters;
     var deals = dealFilter();
     if (deals && deals.indexOf(it.deal) === -1) return false;
-    if (f.types && f.types.length && f.types.indexOf(itemPtype(it)) === -1) return false;
+    if (f.types && f.types.indexOf(itemPtype(it)) === -1) return false;
     var p = priceParts(it);
     if (narrowed(f.sale, PRICE_LIMIT.sale)) {
       if (p.sale == null || p.sale < f.sale[0] || p.sale > f.sale[1]) return false;
@@ -11686,7 +11753,8 @@ var LINES = {
   /* ---------- 필터 칩 ---------- */
   function chipDealText() {
     var d = dealFilter();
-    return d ? d.join('·') : '매매·전세·월세·청년주택';
+    if (!d) return '매매·전세·월세·청년주택';
+    return d.length ? d.join('·') : '거래유형';
   }
   function chipPriceText() {
     var f = state.filters, out = [];
@@ -11722,7 +11790,7 @@ var LINES = {
   }
   function nfChipsHtml() {
     var items = [
-      { k: 'deal', t: chipDealText(), on: !!dealFilter() },
+      { k: 'deal', t: chipDealText(), on: !!(dealFilter() && dealFilter().length) },
       { k: 'type', t: (state.filters.types && state.filters.types.length) ? state.filters.types.join('·') : '매물유형', on: !!(state.filters.types && state.filters.types.length) },
       { k: 'price', t: chipPriceText(), on: /[~]|매매 |보증금 |월세 /.test(chipPriceText()) },
       { k: 'area', t: chipAreaText(), on: narrowed(state.filters.area, AREA_MAX) },
@@ -11786,7 +11854,7 @@ var LINES = {
     var f = state.filters, i;
     if (key === 'deal') {
       return '<div class="nfGrid two">' + DEAL_KEYS.map(function (d) { return nfOptBtn('deal', d, d); }).join('') + '</div>' +
-        '<p class="nfNote">여러 개를 함께 고를 수 있어요. 모두 끄면 전체가 됩니다.</p>';
+        '<p class="nfNote">여러 개를 함께 고를 수 있어요. 모두 끄면 조건을 비운 상태(0건)로 두고, 하나를 다시 누르면 그것만 켜집니다.</p>';
     }
     if (key === 'type') {
       var c = typeCounts();
@@ -12163,6 +12231,7 @@ var LINES = {
         '<span class="pname">' + esc(it.name) + '</span>' +
         '<span class="pprice">' + priceHtml(it) + '</span>' +
         '<span class="pmeta">' + meta + '</span>' +
+        (it.kind === 'notice' ? '<span class="pwhen">' + esc(noticeWhenLine(it)) + '</span>' : '') +
       '</span>' +
       '<span class="chev">›</span></button>';
   }
@@ -12590,6 +12659,8 @@ var LINES = {
   }
   function emptyHint() {
     var f = state.filters;
+    if (dealFilter() && !dealFilter().length) return '거래유형을 모두 해제했어요. 칩을 눌러 하나 이상 고르거나 오른쪽 위 초기화를 누르면 다시 나옵니다.';
+    if (f.types && !f.types.length) return '매물유형을 모두 해제했어요. 칩을 눌러 하나 이상 고르거나 오른쪽 위 초기화를 누르면 다시 나옵니다.';
     if (f.types && f.types.length) {
       var c = typeCounts();
       var zero = f.types.filter(function (t) { return !c[t]; });
@@ -12734,6 +12805,7 @@ var LINES = {
           '</button>' +
           '<div class="nfScroll">' + nfChipsHtml() + '</div>' +
           '<button class="nfUnitBtn" data-unit="1" aria-label="면적 단위 바꾸기">' + state.unit + '</button>' +
+          '<button class="nfTopReset" data-nfreset="1" aria-label="필터 초기화">초기화</button>' +
         '</div>' +
         (filterCount() ? '<div class="nfSum"><b>' + list.length + '건</b><span>조건 ' + filterCount() + '개 적용</span><button data-nfreset="1">초기화</button></div>' : '') +
         (dealFilter() && dealFilter().length === 1 && dealFilter()[0] === '청년주택' ? siteStrip() : '') +
@@ -12793,7 +12865,7 @@ var LINES = {
           '<p>성인 교통카드 기준 <b>수도권 통합거리비례</b>로 계산합니다 — 10km까지 <b>1,550원</b>, 10~50km는 5km마다 100원, 50km 초과는 8km마다 100원. 역 좌표의 역간 거리를 더해 실제 영업거리에 가깝게 잡습니다.</p>' +
           '<p><b>GTX-A</b>는 별도 운임입니다 — 평일 기본 3,200원(10km)·토·공휴일 2,850원, 10km 초과 5km마다 250원(운정중앙~서울역 4,450원, 대곡~서울역 3,700원, 연신내~서울역 3,200원). GTX 기본운임에 통합 기본운임이 포함되어 나머지 구간은 거리 추가운임만 붙습니다.</p>' +
           '<p><b>신분당선</b>은 지나는 구간에 따라 700 / 1,000 / 1,500 / 1,700 / 2,200원을 더하고, <b>공항철도</b>는 청라국제도시 이남(영종~인천공항2터미널)에 독립운임 1,200~3,200원을 더합니다. <b>의정부경전철</b>은 별도운임 200원, 김포골드·우이신설·신림·에버라인은 추가 없음입니다.</p>' +
-          '<p>경로는 <b>최단시간 / 최소환승 / 최소요금 / 사원증 무임</b> 네 가지로 계산해 나란히 비교합니다. 타사 역에서 출발해 무임 구간으로 갈 때는 <b>사원증 혼합</b>(카드로 경계역까지 → 태그아웃 → 사원증 재승차) 경로를 만들어 <b>얼마 아끼는지</b>를 지도 배지와 경계역 핀으로 보여 줍니다.</p></div>' +
+          '<p>경로는 <b>최단시간 / 최소환승 / 최소요금 / 사원증 무임</b> 네 가지로 계산해 나란히 비교합니다. 타사 역에서 출발해 무임 구간으로 갈 때는 <b>사원증 혼합 · 카드 → 사원증</b>(카드로 경계역까지 → 카드 태그아웃 → 사원증 재승차), 무임 구간에서 타사 역으로 갈 때는 <b>사원증 혼합 · 사원증 → 카드</b>(사원증으로 경계역까지 → 사원증 태그아웃 → 교통카드 재승차) 경로를 만들어 <b>얼마 아끼는지</b>를 지도 배지와 경계역 핀으로 보여 줍니다.</p></div>' +
         '<div class="infoCard"><h3>실시간 도착</h3><p>역 상세 시트에서 <b>실시간 도착</b>을 보여 줍니다. 지금 그 역에 들어오는 열차를 방향·행선지·남은 시간으로 표시하고 30초마다 새로 고칩니다. 서울 열린데이터광장의 실시간 도착정보를 쓰므로 인터넷이 필요하고, 잠시 응답이 없으면 시각표 기준 첫차·막차 안내만 보입니다.</p></div>' +
         '<div class="infoCard"><h3>역 안내</h3><p>역을 누르면 <b>첫차·막차(방향별)</b>, <b>빠른 환승 칸</b>(예: 2-4 = 내리는 칸-타는 칸), <b>내리는 문 쪽</b>, <b>화장실이 개찰구 안인지 밖인지</b>를 보여 줍니다. 즐겨찾기는 역 상세의 ☆나 지도 위 ☆ 버튼으로 담고, 검색창에서 바로 꺼내 쓸 수 있습니다. 칸·문·화장실 안내는 대표 역 기준 참고값이니 현장 표지를 우선하세요.</p></div>' +
         '<div class="infoCard"><h3>부동산 지도</h3><p>부동산 탭 위쪽에 <b>네이버 부동산식 필터</b>를 붙였습니다. 거래유형·매물유형(아파트·오피스텔·빌라·원룸)·가격(매매가·보증금·월세)·면적(㎡↔평)·역세권 도보·층·사용승인일을 실제 값으로 거르고, 지도 왼쪽 위 <b>매물·단지·실거래가</b>로 보기 방식을 바꿀 수 있습니다. 지도 오른쪽 자 버튼은 <b>거리재기</b>로, 두 지점을 탭하면 직선거리와 도보 예상 시간이 나옵니다. 노선도는 <b>은은한 배경</b>(가는 선·연한 색)으로 깔고, <b>근무지 핀</b>과 <b>매물·공고 핀</b>(전세·매매·월세·청년주택 색 구분)을 그려 위치와 분포가 한눈에 보이게 했습니다. 지도는 <b>전체 보기보다 더 멀리, 골목 단위(약 13배)까지</b> 자유롭게 확대·축소되고, 멈추면 그 배율에 맞춰 다시 그려 글자·선 굵기가 커지지 않습니다. 확대하면 핀 옆에 가격표가 붙고(겹치는 가격표는 자동으로 숨김) 주변 역 이름까지 나옵니다. 매물 카드를 누르면 위 지도가 <b>그 매물 역의 실제 주변 지도(건물·골목)</b>로 바로 바뀌고, <b>노선도</b> 버튼으로 되돌릴 수 있습니다.</p></div>' +
@@ -13495,10 +13567,9 @@ var LINES = {
     var srcBox = it.kind === 'notice'
       ? '<div class="shBox"><b>' + esc(it.src) + ' · ' + esc(it.type) + '</b>' +
         '<div class="miInfo">' +
-          '<span><em>지역</em>' + esc(it.region || '-') + '</span>' +
-          '<span><em>접수</em>' + esc(it.period || '-') + '</span>' +
+          '<span><em>접수</em>' + esc(noticeWhen(it) || '-') + '</span>' +
           '<span><em>상태</em>' + esc(it.status || '-') + '</span></div>' +
-        '<p class="shMeta">' + esc(it.note || '') + (it.detail && it.detail !== '공고문 참조' ? ' · ' + esc(it.detail) : '') + '</p></div>'
+        '<p class="shMeta">' + esc(it.region || '-') + ' · ' + esc(it.note || '') + (it.detail && it.detail !== '공고문 참조' ? ' · ' + esc(it.detail) : '') + '</p></div>'
       : '<div class="shBox"><b>' + (it.src === '매물' ? '중개 매물 정보' : '실거래 정보') + '</b>' +
         '<div class="miInfo">' +
           '<span><em>' + (it.src === '매물' ? '확인일' : '계약일') + '</em>' + esc(it.date || '-') + '</span>' +
@@ -13729,12 +13800,13 @@ var LINES = {
           var i = cur.indexOf(val);
           if (i > -1) cur.splice(i, 1); else cur.push(val);
           state.deal = '전체';
-          state.filters.deals = (cur.length === DEAL_KEYS.length || !cur.length) ? null : cur;
+          /* 전부 해제한 상태([])도 그대로 둔다 — 다 켜면 조건 없음(null), 다 끄면 0건 */
+          state.filters.deals = (cur.length === DEAL_KEYS.length) ? null : cur;
         } else if (key === 'type') {
           var ty = (f.types || []).slice();
           var j = ty.indexOf(val);
           if (j > -1) ty.splice(j, 1); else ty.push(val);
-          f.types = ty.length ? ty : null;
+          f.types = ty;
         } else if (key === 'floor') {
           var fl = (f.floors || []).slice();
           var k2 = fl.indexOf(val);
@@ -14271,6 +14343,7 @@ var LINES = {
       auditRoute: auditRoute, passNote: passNote,
       feeFor: feeFor, fareOf: fareOf, fareParts: fareParts, routeOptions: routeOptions, quickExitBlock: quickExitBlock,
       mixedRoute: mixedRoute, boundaries: boundaries, hasPassLine: hasPassLine, fitRouteView: fitRouteView,
+      mixSwitch: mixSwitch,
       buildJourney: buildJourney, state: state, PROJ: PROJ, ST: ST,
       buildMapSvg: buildMapSvg, allItems: allItems, propertyList: propertyList,
       searchNames: searchNames, terminusOf: terminusOf, renderMap: renderMap, renderRoute: renderRoute,
@@ -14301,6 +14374,7 @@ var LINES = {
       openTimeModal: openTimeModal, closeTimeModal: closeTimeModal, commitTime: commitTime,
       toggleTimeFlag: toggleTimeFlag, timeDraft: timeDraft, previewSchedule: previewSchedule,
       routeSummaryText: routeSummaryText, copyText: copyText, shareRoute: shareRoute,
+      noticeWhen: noticeWhen, noticeWhenLine: noticeWhenLine, noticeExpired: noticeExpired,
       copyRoute: copyRoute, showRouteText: showRouteText,
       openFavPanel: openFavPanel, renderFavBody: renderFavBody, schedRowsHTML: schedRowsHTML, stInfoHTML: stInfoHTML,
       NOTES: NOTES, lineKeysOf: lineKeysOf, EXTRA: EXTRA, LINE_FILTERS: LINE_FILTERS, SEG_ORDER: SEG_ORDER,
@@ -15077,8 +15151,8 @@ var LINES = {
     layers.route.clearLayers();
     routeState.line = null;
     setRouteDim(false);
+    if (S.tab !== 'route') { layers.ends.clearLayers(); return; }
     drawEndMarks();
-    if (S.tab !== 'route') return;
     var info = routeInfo();
     if (!info || !info.r) return;
     var j = info.j;
@@ -15109,7 +15183,7 @@ var LINES = {
     if (mo && mo.d && mo.d.mixedOpt && mo.d.opt && mo.d.opt.boundary && COORD[mo.d.opt.boundary]) {
       var mll = COORD[mo.d.opt.boundary];
       L.circleMarker(mll, { pane: 'routePane', radius: 9, color: '#0f8f4d', weight: 2.6, fillColor: 'rgba(15,143,77,.18)', fillOpacity: 1, interactive: false }).addTo(layers.route);
-      addDiv(layers.route, mll, '<span class="mixPin">카드 → 사원증</span>', 'mixPinHolder');
+      addDiv(layers.route, mll, '<span class="mixPin">' + esc(M.mixSwitch(mo.d.opt.dir).label) + '</span>', 'mixPinHolder');
     }
     if (!allPts.length) { drawEndMarks(); return; }
     setRouteDim(true);
@@ -15419,12 +15493,13 @@ var LINES = {
 
     /* 안내 카드 */
     if (isMixed) {
-      var mxo = opt, mb = mxo.boundary;
-      html += '<div class="mixNote"><b>사원증 혼합 · ' + won(mxo.fare) + '</b>' +
-        '<p>' + (mxo.dir === 'paidLast'
+      var mxo = opt, mb = mxo.boundary, msw = M.mixSwitch(mxo.dir);
+      var paidA = msw.freeFirst ? mb : S.from, paidB = msw.freeFirst ? S.to : mb;
+      html += '<div class="mixNote"><b>' + msw.label + ' · 사원증 혼합 ' + won(mxo.fare) + '</b>' +
+        '<p>' + (msw.freeFirst
           ? esc(S.from) + '에서 사원증으로 타고 ' + esc(mb) + '까지 간 뒤, ' + esc(mb) + '에서 사원증 태그아웃 → 교통카드로 다시 들어가 ' + esc(S.to) + '까지 이동합니다.'
           : esc(S.from) + '에서 교통카드로 타고 ' + esc(mb) + '까지 간 뒤, ' + esc(mb) + '에서 카드 태그아웃 → 사원증으로 다시 들어가 ' + esc(S.to) + '까지 이동합니다.') + '</p>' +
-        '<p class="mixSub">사원증은 입구 태그 없이 출구 태그만으로도 나갈 수 있어요. ' +
+        '<p class="mixSub">사원증 구간 0원 + ' + esc(paidA) + '~' + esc(paidB) + ' 카드 요금 ' + won(mxo.fare) + '. 사원증은 입구 태그 없이 출구 태그만으로도 나갈 수 있어요. ' +
         (d.options.mixedSave > 0 ? won(d.fast.fare) + ' → ' + won(mxo.fare) + ' (' + group(d.options.mixedSave) + '원 절약)' : '') + '</p></div>';
     } else if (isFreeNow && opt.audit && opt.audit.ok) {
       var pn = M.passNote(opt.audit);
@@ -15450,7 +15525,7 @@ var LINES = {
           ? '<p class="nSub">사원증으로 가려면 <b>' + fmt(routeTotal(d.free.r)) + '</b>짜리 무태그 경로(위 비교의 ‘사원증 무태그’)를 고르세요.</p>' : '') +
         (d.options && d.options.mixed && d.options.mixedSave > 0
           ? '<p class="nSub">사원증 혼합으로 ' + group(d.options.mixedSave) + '원 아낄 수 있어요 — ' + esc(d.options.mixed.boundary) +
-            '에서 카드 태그아웃 후 사원증으로 갈아타면 ' + won(d.fast.fare) + ' → ' + won(d.options.mixed.fare) + '. <b class="mixGo" data-act="mixmode">혼합 경로 보기</b></p>' : '') + '</div>';
+            '에서 ' + M.mixSwitch(d.options.mixed.dir).tipTurn + ' ' + won(d.fast.fare) + ' → ' + won(d.options.mixed.fare) + '. <b class="mixGo" data-act="mixmode">혼합 경로 보기</b></p>' : '') + '</div>';
     }
 
     /* 타임라인 */
@@ -15529,8 +15604,8 @@ var LINES = {
   function pfLabel(k) {
     var f = pfState();
     if (k === 'deal') {
-      var d = (f.deals && f.deals.length) ? f.deals : (M.state.deal !== '전체' ? [M.state.deal] : null);
-      return d ? d.join('·') : '거래유형';
+      if (f.deals != null) return f.deals.length ? f.deals.join('·') : '거래유형';
+      return (M.state.deal && M.state.deal !== '전체') ? M.state.deal : '거래유형';
     }
     if (k === 'type') return (f.types && f.types.length) ? f.types.join('·') : '매물유형';
     if (k === 'price') {
@@ -15548,7 +15623,10 @@ var LINES = {
   }
   function pfOpt(key, val, label, dis) {
     var f = pfState(), on = false;
-    if (key === 'deal') { var d = (f.deals && f.deals.length) ? f.deals : (M.state.deal !== '전체' ? [M.state.deal] : ['매매', '전세', '월세', '청년주택']); on = d.indexOf(val) > -1; }
+    if (key === 'deal') {
+      var d = (f.deals != null) ? f.deals : (M.state.deal !== '전체' ? [M.state.deal] : ['매매', '전세', '월세', '청년주택']);
+      on = d.indexOf(val) > -1;
+    }
     else if (key === 'type') on = !!(f.types && f.types.indexOf(val) > -1);
     else if (key === 'floor') on = !!(f.floors && f.floors.indexOf(val) > -1);
     else if (key === 'walk') on = f.walk === Number(val);
@@ -15589,6 +15667,7 @@ var LINES = {
         }).join('') +
       '</div>' +
       '<button class="pfUnit" data-act="unit">' + M.state.unit + '</button>' +
+      '<button class="pfReset" data-act="pfreset" aria-label="필터 초기화">초기화</button>' +
     '</div>';
 
     if (S.pf) {
@@ -15686,8 +15765,11 @@ var LINES = {
     }
 
     if (!list.length) {
-      html += '<div class="empty"><b>조건에 맞는 매물이 없어요</b><p>' +
-        (S.scope ? esc(S.scope) + ' 주변에는 매물이 없습니다. 전체 보기로 돌아가세요.' : '필터를 바꿔 보세요.') + '</p></div></div>';
+      var f0 = M.state.filters || {};
+      var why0 = (f0.deals && !f0.deals.length) ? '거래유형을 모두 해제했어요. 칩을 눌러 하나 이상 고르거나 오른쪽 위 초기화를 누르면 다시 나옵니다.'
+        : (f0.types && !f0.types.length) ? '매물유형을 모두 해제했어요. 칩을 눌러 하나 이상 고르거나 오른쪽 위 초기화를 누르면 다시 나옵니다.'
+        : (S.scope ? esc(S.scope) + ' 주변에는 매물이 없습니다. 전체 보기로 돌아가세요.' : '필터를 바꿔 보세요.');
+      html += '<div class="empty"><b>조건에 맞는 매물이 없어요</b><p>' + why0 + '</p></div></div>';
       return html;
     }
 
@@ -15706,7 +15788,7 @@ var LINES = {
           '<span class="pName">' + esc(it.name) + '</span>' +
           '<span class="pPrice">' + priceHTML(it) + '</span>' +
           (isN
-            ? '<span class="pMeta"><span>' + esc(it.region || '서울') + '</span><i>·</i><span>' + esc(it.period || '공고문 확인') + '</span><i>·</i><span>' + esc(it.status || '공고중') + '</span></span>'
+            ? '<span class="pMeta"><span>' + esc(it.region || '서울') + '</span><i>·</i><span class="pWhen">' + esc(M.noticeWhenLine(it) || '공고문 확인') + '</span><i>·</i><span>' + esc(it.status || '공고중') + '</span></span>'
             : '<span class="pMeta">' + (walk != null ? '<span>도보 ' + walk + '분</span><i>·</i>' : '') + travel +
               '<i>·</i><span>환승 ' + (free ? free.transfers : (fast ? fast.transfers : 0)) + '</span></span>') +
         '</span>' +
@@ -15906,7 +15988,8 @@ var LINES = {
   /* ================= 지도와 패널 잇기 ================= */
   function refreshMap() {
     if (!map) return;
-    drawEndMarks();
+    /* 출발·도착 마커는 '노선·경로' 탭에서만 — 부동산·환승 구분기·안내 탭에서는 지도에서 지운다 */
+    if (S.tab === 'route') drawEndMarks(); else layers.ends.clearLayers();
     updateMixBadge();
     document.getElementById('map').classList.toggle('tab-prop', S.tab === 'prop');
     if (S.tab === 'prop') {
@@ -15923,6 +16006,8 @@ var LINES = {
       clearPins();
       hideMapCard();
       layers.route.clearLayers();
+      layers.ends.clearLayers();
+      setRouteDim(false);
       if (layers.area) layers.area.clearLayers();
       routeState.line = null;
     }
@@ -16336,7 +16421,7 @@ var LINES = {
     var org = ORG_SITE[it.org] || null;
     /* 공고는 매물이 아니라 ‘도보/층’이 없다 — 값이 있을 때만 붙인다 */
     var meta = isNotice
-      ? [it.type, it.region, it.period].filter(Boolean).join(' · ')
+      ? [it.type, it.region].filter(Boolean).join(' · ')
       : [it.type, it.areaM2 != null ? M.areaDisp(it.areaM2) : it.area, it.floor, it.walk != null ? '도보 ' + it.walk + '분' : ''].filter(Boolean).join(' · ');
     host.hidden = false;
     host.innerHTML =
@@ -16347,7 +16432,7 @@ var LINES = {
       '<div class="mcPrice">' + priceHTML(it) + '</div>' +
       '<div class="mcMeta">' + esc(meta) + '</div>' +
       '<div class="mcCommute"><span class="mcDep">' + esc(dep.name) + '까지</span><b>' + commute + '</b></div>' +
-      (isNotice ? '<div class="mcNotice">공고 기간 ' + esc(it.floor || it.period || '공고문 확인') + ' · ' + esc(it.tag || it.src || '') + '</div>' : '') +
+      (isNotice ? '<div class="mcNotice">' + esc(M.noticeWhenLine(it) || '공고문 확인') + ' · ' + esc(it.tag || it.src || '') + '</div>' : '') +
       (isNotice
         ? '<div class="mcLinks">' +
             (it.href ? '<a class="mcMain" href="' + esc(it.href) + '" target="_blank" rel="noopener">공고문 원문 열기 ↗</a>' : '') +
@@ -16480,15 +16565,16 @@ var LINES = {
         var pk = String(v || '').split(':')[0], pv = String(v || '').split(':')[1];
         var f = M.state.filters;
         if (pk === 'deal') {
-          var cur = (f.deals && f.deals.length) ? f.deals.slice() : (S.deal !== '전체' ? [S.deal] : ['매매', '전세', '월세', '청년주택']);
+          var cur = (f.deals != null) ? f.deals.slice() : (S.deal !== '전체' ? [S.deal] : ['매매', '전세', '월세', '청년주택']);
           var di = cur.indexOf(pv);
           if (di > -1) cur.splice(di, 1); else cur.push(pv);
           S.deal = '전체';
-          f.deals = (cur.length === 4 || !cur.length) ? null : cur;
+          /* 다 끄면 [](0건) 그대로 둔다 — 다 켜면 조건 없음(null) */
+          f.deals = (cur.length === 4) ? null : cur;
         } else if (pk === 'type') {
           var ty = (f.types || []).slice(), ti = ty.indexOf(pv);
           if (ti > -1) ty.splice(ti, 1); else ty.push(pv);
-          f.types = ty.length ? ty : null;
+          f.types = ty;
         } else if (pk === 'floor') {
           var fl = (f.floors || []).slice(), fi = fl.indexOf(pv);
           if (fi > -1) fl.splice(fi, 1); else fl.push(pv);
