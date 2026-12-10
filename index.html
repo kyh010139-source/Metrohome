@@ -15069,6 +15069,38 @@ var LINES = {
     return mode === 'fast' ? o.fast : mode === 'xfer' ? o.xfer : mode === 'cheap' ? o.cheap
       : mode === 'gtx' ? o.gtx : o.free;
   }
+  /* 카드 목록 — 중복 경로 제거 + 열등한(더 느리고 더 비싼) 카드 제거 */
+  function cmpCards(d) {
+    var o = d.options || {}, list = [];
+    [['fast', o.fast], ['xfer', o.xfer], ['cheap', o.cheap], ['free', o.free]].forEach(function (pr) {
+      var x = pr[1];
+      if (!x) return;
+      list.push({ m: pr[0], x: x, t: routeTotal(x.r), f: x.fare });
+    });
+    var g = o.gtx;
+    if (g) {
+      var ft = o.fast ? routeTotal(o.fast.r) : 1e9, ff = o.fast ? o.fast.fare : 1e9;
+      var gt = routeTotal(g.r), gf = g.fare;
+      if (g.r !== (o.fast && o.fast.r) && (gt <= ft - 3 || gf <= ff - 200)) {
+        list.push({ m: 'gtx', x: g, t: gt, f: gf });
+      }
+    }
+    var seen = {};
+    list = list.filter(function (c) {
+      var k = c.x.r.nodes.join('>');
+      if (seen[k]) return false;
+      seen[k] = 1;
+      return true;
+    });
+    list = list.filter(function (c) {
+      return !list.some(function (q) {
+        return q !== c && q.f <= c.f && q.t <= c.t + 0.5 && (q.f < c.f || q.t < c.t - 0.5);
+      });
+    });
+    if (!list.length) return '';
+    return list.map(function (c) { return routeCard(c.m, d); }).join('');
+  }
+
   function routeCard(mode, d) {
     var x = modeOpt(mode, d);
     var o = d.options || {};
@@ -15256,11 +15288,9 @@ var LINES = {
       return html;
     }
 
-    /* 최단시간 · 최소환승 · (GTX-A) · 최소요금 · 사원증 무임 */
-    var gtxRow = (d.options && d.options.gtx && d.options.gtx.r !== (d.options.fast && d.options.fast.r)
-      && d.options.gtx.fare > (d.options.fast ? d.options.fast.fare : 0)) ? routeCard('gtx', d) : '';
-    html += '<div class="cmpRow">' + routeCard('fast', d) + routeCard('xfer', d) + gtxRow +
-      routeCard('cheap', d) + routeCard('free', d) + '</div>';
+    /* 최단시간 · 최소환승 · 최소요금 · 사원증 무임 (+ 이득이 있을 때만 GTX-A)
+       — 같은 경로는 한 번만, 다른 카드보다 느리면서 비싼 카드는 숨긴다. */
+    html += '<div class="cmpRow">' + cmpCards(d) + '</div>';
 
     /* 히어로 */
     var opt = d.opt || {};
