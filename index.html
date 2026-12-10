@@ -2321,7 +2321,7 @@ var LINES = {
       if (lk === '공항' && (arexBeyond(nodes[i - 1].split('|')[0]) || arexBeyond(nodes[i].split('|')[0]))) continue;
       d2 = rideKm(nodes[i - 1], nodes[i]);
       km += d2;
-      if (OUT_ST.indexOf(nodes[i - 1].split('|')[0]) > -1 && OUT_ST.indexOf(nodes[i].split('|')[0]) > -1) outKm += d2;
+      if (OUT_ST.indexOf(nodes[i - 1].split('|')[0]) > -1 || OUT_ST.indexOf(nodes[i].split('|')[0]) > -1) outKm += d2;
       if (isGtxLine(lk)) gtxKm += d2;
       if (lk === '의정부') uij = true;
     }
