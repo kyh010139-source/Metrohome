@@ -13605,7 +13605,7 @@ var LINES = {
           (it.kind === 'notice' ? '공고문 원문 열기 ↗' : (it.src === '매물' ? '매물 보기 ↗' : '실거래가 원장 ↗')) + '</a>' : '') +
         (it.kind === 'notice' ? '<a class="miniBtn" href="' + esc(it.home || siteByOrg(it.org).url) + '" target="_blank" rel="noopener">' + siteByOrg(it.org).name + ' 홈페이지 ↗</a>' : '') +
         (it.station ? '<button class="miniBtn" data-property="' + esc(it.station) + '">' + esc(it.station) + ' 주변 매물</button>' : '') +
-        (it.station ? '<button class="miniBtn" data-stationopen="' + esc(it.station) + '">' + esc(it.station) + '역 정보</button>' : '') +
+        (it.station ? '<button class="miniBtn" data-stationopen="' + esc(it.station) + '">' + esc(it.station) + (/역$/.test(it.station) ? ' 정보' : '역 정보') + '</button>' : '') +
       '</div>',
       { compact: !!compact }
     );
