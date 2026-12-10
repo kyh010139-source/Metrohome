@@ -13754,6 +13754,9 @@ var LINES = {
     }
     popup._name = name;
     setTimeout(function () { startLive(name); loadQuickExit(name); watchPopupSize(); keepPopupInView(); }, 30);
+    /* 내용이 늦게 붙어 팝업이 위로 자라므로 몇 번 더 화면 안으로 밀어 넣는다 */
+    setTimeout(keepPopupInView, 400);
+    setTimeout(keepPopupInView, 1100);
   }
   function closePopup() {
     stopLive();
@@ -13863,6 +13866,7 @@ var LINES = {
       }).join('');
       h2.innerHTML = '<div class="lvH">실시간 도착<button class="lvKeyBtn" data-act="lvrefresh">새로고침</button><em>30초마다 자동</em></div>' + html +
         '<p class="lvFine">서울 열린데이터광장 실시간 도착정보 · 지금부터 남은 시간으로 계산한 시각입니다.</p>';
+      keepPopupInView();
     }).catch(function () {
       var h3 = liveHost();
       if (h3) h3.innerHTML = '<div class="lvH">실시간 도착<em>연결 실패</em></div>' + noKeyHTML(name);
