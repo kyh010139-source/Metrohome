@@ -81,9 +81,11 @@ b,strong{font-weight:800}
 #side{flex:0 0 432px;width:432px;display:flex;flex-direction:column;min-height:0;background:#fff;border-right:1px solid var(--hair);z-index:1100}
 #tabs{flex:0 0 auto;display:flex;padding:0 8px;border-bottom:1px solid var(--hair);background:#fff}
 #tabs .tab{flex:1;height:45px;font-size:12.8px;font-weight:800;color:var(--muted);border-bottom:2.5px solid transparent;letter-spacing:-.4px}
+/* 부동산 탭 — 크기만 살짝 키우고, 배경·테두리 같은 ‘선택된 모양’은 실제로 눌렀을 때(.on)만 준다.
+   (미선택 상태가 회색 알약으로 보여 선택된 것처럼 보이던 문제) */
 #tabs .tab[data-tab="prop"]{flex:1.2;height:38px;margin:6px 3px 2px;border-radius:10px;
-  border:1px solid #e6ecf5;background:#f5f7fb;color:#5b6b80;font-size:13.2px;border-bottom:1px solid #e6ecf5}
-#tabs .tab[data-tab="prop"]:hover{background:#eef3fb}
+  border:1px solid transparent;background:transparent;color:var(--muted);font-size:13.2px;border-bottom:1px solid transparent}
+#tabs .tab[data-tab="prop"]:hover{background:#f4f8ff;border-color:#e6ecf5;color:var(--ink2)}
 #tabs .tab[data-tab="prop"].on{background:#dce8ff;color:#0f3ea3;border-color:#c9d9f7;border-bottom:1px solid #c9d9f7}
 #tabs .tab[data-tab="route"].on,#tabs .tab[data-tab="xfer"].on,#tabs .tab[data-tab="info"].on{background:#f2f6ff;border-radius:9px 9px 0 0}
 #tabs .tab:hover{color:var(--ink2)}
@@ -544,9 +546,14 @@ b,strong{font-weight:800}
 .leaflet-tooltip.stTip{background:rgba(255,255,255,.97);color:#1b2b40;border:1px solid rgba(13,26,43,.16);border-radius:6px;font-size:10.5px;font-weight:700;padding:2px 7px;box-shadow:0 2px 8px rgba(13,26,43,.18)}
 .leaflet-tooltip.stTip:before{display:none}
 
-/* 역 팝업 */
+/* 역 팝업 — 내용이 화면보다 길면 팝업 안에서 스크롤된다(잘려서 안 보이는 일 없게) */
 .mhPopup .leaflet-popup-content-wrapper{border-radius:14px;box-shadow:0 14px 34px rgba(13,26,43,.24);padding:0;overflow:hidden}
-.mhPopup .leaflet-popup-content{margin:0;width:268px}
+.mhPopup .leaflet-popup-content{margin:0;width:268px;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#cfd9e8 transparent}
+.mhPopup .leaflet-popup-content::-webkit-scrollbar{width:8px}
+.mhPopup .leaflet-popup-content::-webkit-scrollbar-thumb{background:#cfd9e8;border-radius:99px;border:2px solid #fff}
+/* 닫기·역명은 스크롤해도 위에 붙어 있게 */
+.mhPopup .ppHead{position:sticky;top:0;z-index:3;background:#fff;padding:12px 13px 6px;margin:-12px -13px 0}
 .mhPopup .leaflet-popup-tip{box-shadow:none}
 .pp{padding:12px 13px 11px;font-size:12px}
 .ppHead{display:flex;align-items:center;gap:6px}
@@ -2087,6 +2094,11 @@ var LINES = {
     adj.get(b).push({ to: a, min: min, kind: kind, free: !!free });
   }
 
+  /* 환승 유형 표 — 그래프를 만들 때 쓰므로 build()보다 먼저 정의한다 */
+  var GATE_LINES = { '9': 1, '공항': 1, '신분당': 1, 'GTX북': 1, 'GTX남': 1, '김포골드': 1,
+    '의정부': 1, '에버라인': 1, '우이': 1, '신림': 1 };
+  var NO_TAG_OP = { m: 1, p: 1, k: 1 };          /* 통합환승 — 개찰구 안에서 그냥 갈아탄다 */
+
   (function build() {
     Object.keys(LINES).forEach(function (lk) {
       var st = LINES[lk].stations;
@@ -2156,14 +2168,23 @@ var LINES = {
     return deep ? 6.0 : 4.0;
   }
 
+  /* ---------- 환승 유형: 현장 기준 (2026-12-10 사용자 현장 설명 반영) ----------
+     · free(무태그) — 개찰구 안 통로로 그냥 이어지는 환승. 서울교통공사·인천교통공사·코레일 사이는
+       수도권 통합환승이라 카드를 찍는 단말기가 없다(대곡 3↔경의·서해, 부천종합운동장 서해↔7,
+       석남 7↔인천2 등). 부천종합운동장은 환승게이트가 설치돼 있지만 집계용이고 운용하지 않아 그냥 통과한다.
+     · gate(환승게이트) — 태그 단말기를 지나야 넘어간다. 9호선(김포공항·당산·여의도·노량진·동작·
+       고속터미널·선정릉·종합운동장·석촌·올림픽공원)과 공항철도(서울역·공덕·홍대입구·DMC·마곡나루·
+       계양·검암)에 있다. 신분당·GTX-A·김포골드·의정부경전철·에버라인·우이신설·신림선·별내선 지자체 역무처럼
+       별도 운영기관 게이트는 사원증 인식이 확인되지 않아 보수적으로 gate로 본다.
+     · outside(개찰구 밖) — 서울역·청량리의 경의중앙선처럼 역 밖으로 나갔다 다시 들어와야 한다. */
   function transferType(name, a, b) {
     if ((name === '서울역' || name === '청량리') && (a.line === '경의' || a.line === '경의서울' || b.line === '경의' || b.line === '경의서울' || a.line === '분당' || b.line === '분당' || a.line === '경춘' || b.line === '경춘')) {
       return 'outside';
     }
-    if (a.line === '9' || b.line === '9') return 'gate';
-    if (isPass(a.op) && isPass(b.op)) return 'free';
-    if (a.op === b.op && a.op !== O) return 'free';
-    return 'gate';
+    if (GATE_LINES[a.line] || GATE_LINES[b.line]) return 'gate';
+    if (a.op === b.op) return 'free';
+    if (NO_TAG_OP[a.op] && NO_TAG_OP[b.op]) return 'free';
+    return 'gate';                                /* 지자체 역무·그 밖의 별도 게이트 */
   }
 
   /* ---------- 다익스트라 ---------- */
@@ -2178,6 +2199,9 @@ var LINES = {
   }
 
   function computeRoute(from, to, mode) {
+    /* 사원증(free) 경로는 ‘무태그 통과’ 기준으로 찾는다 — 타사 노선을 타도 중간에 카드를 찍지 않고
+       지나가므로, 환승게이트(gate)·개찰구 밖(outside) 환승만 피하면 된다. 승차·하차 역은 사원증
+       게이트가 있어야 한다(서울교통공사·인천교통공사). */
     var startNodes = (stationMap.get(from) || []).filter(function (x) { return mode !== 'free' || isPass(x.op); })
       .map(function (x) { return key(from, x.line); });
     var goalNames = new Set((stationMap.get(to) || []).filter(function (x) { return mode !== 'free' || isPass(x.op); })
@@ -2220,7 +2244,7 @@ var LINES = {
       var edges = adj.get(u) || [];
       for (var i = 0; i < edges.length; i++) {
         var e = edges[i];
-        if (mode === 'free' && !e.free) continue;
+        if (mode === 'free' && e.kind !== 'ride' && e.kind !== 'free') continue;
         if (visited.has(e.to)) continue;
         var nd = d + weight(e), nm = (mins.get(u) || 0) + e.min;
         if (!dist.has(e.to) || nd < dist.get(e.to) - 0.001) {
@@ -2233,6 +2257,7 @@ var LINES = {
 
   function summarize(nodes, min) {
     var gates = 0, outside = 0, transfers = 0, allFree = true, hops = 0;
+    var audit = auditRoute(nodes);
     for (var i = 1; i < nodes.length; i++) {
       var a = nodes[i - 1], b = nodes[i];
       var edge = findEdge(a, b);
@@ -2244,7 +2269,7 @@ var LINES = {
     }
     return {
       min: min, nodes: nodes, gates: gates, outside: outside, transfers: transfers,
-      allFree: allFree, hops: hops
+      allFree: allFree, hops: hops, audit: audit
     };
   }
 
@@ -2252,6 +2277,31 @@ var LINES = {
     var es = adj.get(a) || [];
     for (var i = 0; i < es.length; i++) if (es[i].to === b) return es[i];
     return null;
+  }
+
+  /* 경로 하나를 현장 규칙으로 심사한다 — 사원증만으로(중간 태그 없이) 통과할 수 있는가.
+     승차역·하차역에 사원증 게이트가 있어야 하고, 중간 환승은 모두 무태그(개찰구 안)여야 한다.
+     중간에 코레일 같은 타사 노선을 타더라도 태그할 곳이 없으면 통과된다(사용자 현장 설명). */
+  function auditRoute(nodes) {
+    var out = { ok: false, entryOk: false, exitOk: false, entryOp: null, exitOp: null,
+      frees: [], gates: [], outside: [], transferN: 0 };
+    if (!nodes || !nodes.length) return out;
+    var p0 = nodes[0].split('|'), pn = nodes[nodes.length - 1].split('|');
+    out.entryOp = opOf(p0[0], p0[1]);
+    out.exitOp = opOf(pn[0], pn[1]);
+    out.entryOk = isPass(out.entryOp);
+    out.exitOk = isPass(out.exitOp);
+    for (var i = 1; i < nodes.length; i++) {
+      var e = pairEdge(nodes[i - 1], nodes[i]);
+      if (!e || e.kind === 'ride') continue;
+      var nm = nodes[i].split('|')[0];
+      out.transferN++;
+      if (e.kind === 'free') { if (out.frees.indexOf(nm) === -1) out.frees.push(nm); }
+      else if (e.kind === 'gate') { if (out.gates.indexOf(nm) === -1) out.gates.push(nm); }
+      else if (e.kind === 'outside') { if (out.outside.indexOf(nm) === -1) out.outside.push(nm); }
+    }
+    out.ok = out.entryOk && out.exitOk && !out.gates.length && !out.outside.length;
+    return out;
   }
 
   /* ---------- 운임 (2025-06-28 시행 · 성인 교통카드 기준) ----------
@@ -2528,8 +2578,14 @@ var LINES = {
       var reqMin = state.time ? (state.time.hh * 60 + state.time.mm) : 0;
       var wait0 = sch ? Math.max(0, sch.board0 - reqMin) : 0;
       var sMin = sch ? Math.max(r.min, sch.arrive - reqMin) : r.min;
-      return { mode: mode, r: r, fare: f.fare, detail: f, min: r.min, sMin: sMin, wait0: wait0, sch: sch,
-        transfers: r.transfers, day: day };
+      /* 현장 규칙 심사 — 중간 환승이 모두 무태그이고 승·하차역에 사원증 게이트가 있으면
+         카드를 찍을 곳이 없으므로 이 경로의 운임은 0원이다(카드로 낼 때의 값은 cardFare). */
+      var audit = auditRoute(r.nodes);
+      var pass = mode === 'free' ? true : audit.ok;
+      var fare = pass ? 0 : f.fare;
+      return { mode: mode, r: r, fare: fare, cardFare: f.fare, detail: pass ? null : f,
+        audit: audit, pass: pass, passFree: pass && mode !== 'free' && f.fare > 0,
+        min: r.min, sMin: sMin, wait0: wait0, sch: sch, transfers: r.transfers, day: day };
     }
     out.fast = pack('fast', route(from, to, 'fast'));
     out.xfer = pack('xfer', route(from, to, 'xfer'));
@@ -2538,7 +2594,11 @@ var LINES = {
     out.free = pack('free', route(from, to, 'free'));
     if (out.free) { out.free.fare = 0; out.free.detail = null; }
     var cardCands = [out.fast, out.xfer, pack('cheap', route(from, to, 'cheap'))].filter(Boolean);
-    out.card = cardCands.slice().sort(function (a, b) { return a.fare - b.fare || a.sMin - b.sMin; })[0] || null;
+    /* 카드로 낼 때의 값으로 가장 싼 후보 — ‘교통카드 루트’ */
+    out.card = cardCands.slice().sort(function (a, b) {
+      return (a.cardFare != null ? a.cardFare : a.fare) - (b.cardFare != null ? b.cardFare : b.fare) ||
+        a.sMin - b.sMin;
+    })[0] || null;
     var mx = mixedRoute(from, to, out.fast || out.card);
     /* 가성비 필터 — 200원도 못 아끼거나, 늘어나는 시간 대비 1분에 30원도 못 아끼면 후보에서 뺀다 (대기 포함 기준) */
     if (mx && out.fast) {
@@ -10879,6 +10939,21 @@ var LINES = {
     return 'xGate';
   }
 
+  /* 현장 심사 결과를 안내 문구 한 쌍으로 — 화면(폰·PC)이 같이 쓴다 */
+  function passNote(audit) {
+    if (!audit) return { ok: false, title: '', sub: '' };
+    if (audit.ok) {
+      return { ok: true, title: '사원증 무태그 통과 가능 (0원)',
+        sub: audit.frees.length ? '무태그 환승: ' + audit.frees.join(' · ') : '환승 없이 한 번에' };
+    }
+    var b = [];
+    if (audit.gates.length) b.push(audit.gates.join(' · ') + ' 환승게이트에서 태그 필요');
+    if (audit.outside.length) b.push(audit.outside.join(' · ') + ' 개찰구 밖 환승');
+    if (!audit.entryOk) b.push('출발역 개찰구가 사원증 게이트가 아님');
+    if (!audit.exitOk) b.push('도착역 개찰구가 사원증 게이트가 아님');
+    return { ok: false, title: '사원증 직통 불가 — 교통카드 필요', sub: b.join(' · ') };
+  }
+
   /* GTX-A 비교 카드·탭을 보일 만한가 — 최단시간보다 3분 이상 빠르거나 200원 이상 싸야 한다.
      둘 다 아니면(느리거나 같고 비싸기만 하면) 아예 숨긴다. */
   function gtxWorth(o) {
@@ -10934,13 +11009,17 @@ var LINES = {
       var on = r.k === 'mixed' ? (d.mode === 'mixed' || cur === 'mixed') : (r.k === cur && !(r.k === 'cheap' && o.cheap === o.mixed));
       if (r.k === 'cheap' && o.cheap === o.mixed) on = d.mode !== 'fast' && d.mode !== 'xfer' && d.mode !== 'free';
       var fare = r.x.fare === 0 ? '0원' : won(r.x.fare);
+      var pad = r.x.audit;
+      var freeTag = (pad && pad.ok) ? '사원증 0원'
+        : (pad && !pad.ok && r.x.fare > 0) ? '카드 ' + won(r.x.fare)
+          : fare;
       var save = ((r.k === 'mixed' || (r.k === 'cheap' && o.cheap === o.mixed)) && o.mixedSave > 0)
         ? '<i class="cmpSave">' + group(o.mixedSave) + '원 절약</i>' : '';
       var waitTag = (r.x.wait0 && r.x.wait0 >= 10) ? '<i class="cmpWait">탑승 ' + Math.round(r.x.wait0) + '분 대기</i>' : '';
       out.push('<button class="cmpRow' + (on ? ' on' : '') + '" data-mode="' + (r.k === 'mixed' ? 'mixed' : r.k) + '">' +
         '<span class="cmpT">' + r.t + save + waitTag + '</span>' +
         '<span class="cmpN">' + Math.round((r.x.sch && r.x.sch.ok) ? Math.max(r.x.min, r.x.sch.total) : r.x.min) + '분</span>' +
-        '<span class="cmpM">환승 ' + r.x.transfers + ' · ' + fare + '</span></button>');
+        '<span class="cmpM">환승 ' + r.x.transfers + ' · ' + freeTag + '</span></button>');
     });
     out.push('</div>');
     return out.join('');
@@ -11049,36 +11128,28 @@ var LINES = {
     }
 
     var warn = '';
-    function gateName(n) {
-      var st = ST[n];
-      if (!st) return '서울교통공사';
-      var ops = [];
-      st.lines.forEach(function (x) {
-        var nm = x.op === M ? '서울교통공사' : x.op === P ? '인천교통공사' : (x.op === K ? '코레일' : x.op === I ? '인천교통공사' : '타사');
-        if (ops.indexOf(nm) === -1) ops.push(nm);
-      });
-      return ops.join('·');
-    }
+    var aud = o.audit || null;
+    var pn = passNote(aud);
     if (isFree) {
-      var gf = gateName(state.from), gt = gateName(state.to);
-      warn = '<div class="noteCard ok"><b>사원증으로 끝까지</b><p>' +
-        esc(gf === gt ? gf : gf + '·' + gt) + ' 개찰구를 사원증으로 통과합니다. ' +
-        (r.transfers ? '환승 ' + r.transfers + '회' + (r.gates ? ' 중 환승게이트 ' + r.gates + '회(요금 차감 없음)' : '') + '.' : '환승 없이 한 번에 갑니다.') +
-        (r.outside ? ' 개찰구 밖 환승 ' + r.outside + '회는 역 밖으로 나갔다 다시 들어와야 합니다.' : '') + '</p></div>';
+      warn = '<div class="noteCard ok"><b>' + pn.title + '</b><p>' +
+        (aud && aud.frees.length
+          ? '중간 환승 ' + aud.frees.length + '곳 모두 개찰구 안 무태그 — ' + esc(aud.frees.join(' · ')) + '. '
+          : '환승 없이 한 번에 갑니다. ') +
+        '타는 곳에서와 내리는 곳에서만 사원증을 찍고, 중간에서는 카드를 꺼내지 않습니다.</p></div>';
     } else if (isMixed) {
       warn = mixedNote(state.from, state.to, o, opts);
     } else if (opts.mixed && opts.mixedSave > 0) {
       warn = '<div class="noteCard tip"><b>사원증 혼합으로 ' + group(opts.mixedSave) + '원 절약</b><p>' +
-        esc(opts.mixed.boundary) + '에서 교통카드를 태그아웃하고 사원증으로 다시 들어가면 ' +
+        esc(opts.mixed.boundary) + '에서 교통카드를 태그아웃해 사원증으로 다시 들어가면 ' +
         won(d.fast.fare) + ' → ' + won(opts.mixed.fare) + '입니다. ' +
         '<b class="mixGo" data-mode="mixed">혼합 경로 보기</b></p></div>';
     } else {
-      var fromPass = (stationMap.get(state.from) || []).some(function (x) { return isPass(x.op); });
-      var toPass = (stationMap.get(state.to) || []).some(function (x) { return isPass(x.op); });
-      warn = '<div class="noteCard warn"><b>' + (d.free ? '사원증보다 빠른 경로' : '사원증 무임 불가') + '</b><p>' +
-        (d.free ? '사원증으로는 ' + fmt(d.free.min) + ' 걸립니다. 이 경로는 타사 구간이나 환승게이트를 지나 운임이 붙습니다.' :
-          (!fromPass || !toPass) ? esc(!fromPass ? state.from : state.to) + '역은 사원증으로 열리지 않는 게이트입니다.' :
-            '두 역 사이에 사원증만으로 지나갈 수 없는 구간이 있습니다(타사 구간·환승게이트). 최단시간 경로를 확인하세요.') +
+      /* 이 경로를 고르면 사원증으로 그냥 통과할 수 없다 — 어느 환승에서 막히는지 적는다 */
+      warn = '<div class="noteCard warn"><b>' + (pn.title || (d.free ? '사원증보다 빠른 경로' : '사원증 무임 불가')) + '</b><p>' +
+        esc(pn.sub || '두 역 사이에 사원증만으로 지나갈 수 없는 구간이 있습니다.') +
+        (d.free && d.free.r.nodes.join('>') !== r.nodes.join('>')
+          ? ' 이 경로를 사원증으로 가려면 <b>' + fmt(Math.round((d.free.sch && d.free.sch.ok) ? Math.max(d.free.min, d.free.sch.total) : d.free.min)) + '</b>짜리 무태그 경로(위 비교의 ‘사원증’)로 돌아가야 합니다.'
+          : '') +
         '</p></div>';
     }
 
@@ -11152,6 +11223,12 @@ var LINES = {
     var fareLine = (d.mode === 'free' || of.fare === 0) ? '사원증 0원'
       : (d.mixedOpt ? '사원증 혼합 ' + won(of.fare) : '카드 ' + won(of.fare));
     if (d.mixedOpt && of.boundary) out.push('사원증 혼합 · ' + of.boundary + '에서 카드 태그아웃 → 사원증 재승차');
+    if (of.audit && of.audit.ok) {
+      out.push('사원증 무태그 통과 · ' + (of.audit.frees.length ? '무태그 환승: ' + of.audit.frees.join(' · ') : '환승 없음') +
+        ' (승차·하차에서만 태그)');
+    } else if (of.audit && !of.audit.ok) {
+      out.push('사원증 직통 불가 · ' + passNote(of.audit).sub);
+    }
     out.push(fareLine + ' · ' +
       (j.legs.length > 1 ? '환승 ' + (j.legs.length - 1) + '회' : '환승 없음') + ' · ' +
       (sch ? Math.max(min, sch.total) : min) + '분');
@@ -14191,6 +14268,7 @@ var LINES = {
       route: route, compute: compute, LISTINGS: LISTINGS, NOTICES: NOTICES, stationMap: stationMap,
       DONG_IDX: DONG_IDX, regionOf: regionOf, regionAreaSvg: regionAreaSvg,
       stationRows: stationRows, transferType: transferType, LINES: LINES, DEPOTS: DEPOTS,
+      auditRoute: auditRoute, passNote: passNote,
       feeFor: feeFor, fareOf: fareOf, fareParts: fareParts, routeOptions: routeOptions, quickExitBlock: quickExitBlock,
       mixedRoute: mixedRoute, boundaries: boundaries, hasPassLine: hasPassLine, fitRouteView: fitRouteView,
       buildJourney: buildJourney, state: state, PROJ: PROJ, ST: ST,
@@ -14802,7 +14880,7 @@ var LINES = {
     popup._mo = new MutationObserver(function () {
       if (pend) return;
       pend = true;
-      setTimeout(function () { pend = false; keepPopupInView(); }, 40);
+      setTimeout(function () { pend = false; capPopupHeight(); keepPopupInView(); }, 40);
     });
     popup._mo.observe(el, { childList: true, subtree: true, characterData: true });
   }
@@ -14813,11 +14891,12 @@ var LINES = {
     if (isNarrow()) { showStationSheet(name); return; }
     var narrow = window.innerWidth <= 768;
     var h = map.getSize().y;
+    var wideMax = Math.max(240, h - 84);      /* 지도 높이 안에 들어오게 — 넘치면 팝업 안에서 스크롤 */
     if (popup) { popup.remove(); popup = null; }
     popup = L.popup({
       className: 'mhPopup', maxWidth: narrow ? Math.min(320, window.innerWidth - 40) : 320,
       minWidth: narrow ? Math.min(250, window.innerWidth - 128) : 260,
-      maxHeight: narrow ? Math.max(200, h - 64) : 0,
+      maxHeight: narrow ? Math.max(200, h - 64) : wideMax,
       autoPanPadding: [16, 40], closeButton: false, offset: [0, -2]
     });
     popup.on('remove', function () { popup._open = false; stopLive(); });
@@ -14832,10 +14911,21 @@ var LINES = {
       }, 10);
     }
     popup._name = name;
-    setTimeout(function () { startLive(name); loadQuickExit(name); watchPopupSize(); keepPopupInView(); }, 30);
+    setTimeout(function () { startLive(name); loadQuickExit(name); watchPopupSize(); capPopupHeight(); keepPopupInView(); }, 30);
     /* 내용이 늦게 붙어 팝업이 위로 자라므로 몇 번 더 화면 안으로 밀어 넣는다 */
-    setTimeout(keepPopupInView, 400);
-    setTimeout(keepPopupInView, 1100);
+    setTimeout(function () { capPopupHeight(); keepPopupInView(); }, 400);
+    setTimeout(function () { capPopupHeight(); keepPopupInView(); }, 1100);
+  }
+  /* 팝업 내용 높이를 지도 높이에 맞춰 제한 — 넘치는 부분은 팝업 안에서 스크롤한다.
+     Leaflet의 maxHeight 옵션은 내용이 나중에 늘어나면 다시 계산되지 않아 직접 잡아 준다. */
+  function capPopupHeight() {
+    if (!popup || !popup._open || isNarrow() || !map) return;
+    var el = popup.getElement();
+    var c = el && el.querySelector('.leaflet-popup-content');
+    if (!c) return;
+    var max = Math.max(240, map.getSize().y - 96);
+    c.style.maxHeight = max + 'px';
+    c.style.overflowY = 'auto';
   }
   function closePopup() {
     stopLive();
@@ -15063,7 +15153,7 @@ var LINES = {
     return sch ? Math.max(Math.round(r.min), sch.total) : Math.round(r.min);
   }
 
-  var MODE_LABEL = { fast: '최단시간', xfer: '최소환승', cheap: '최소요금', free: '사원증 무임', gtx: 'GTX-A' };
+  var MODE_LABEL = { fast: '최단시간', xfer: '최소환승', cheap: '최소요금', free: '사원증 무태그', gtx: 'GTX-A' };
   function modeOpt(mode, d) {
     var o = d.options || {};
     return mode === 'fast' ? o.fast : mode === 'xfer' ? o.xfer : mode === 'cheap' ? o.cheap
@@ -15119,9 +15209,12 @@ var LINES = {
     if (!x) {
       return '<button class="cmp' + (on ? ' on' : '') + ' dead" data-act="mode" data-v="' + mode + '"' + (mode === 'free' ? ' aria-disabled="true"' : '') + '>' +
         '<span class="cmpT">' + label + '</span><span class="cmpN">불가</span>' +
-        '<span class="cmpM">' + (mode === 'free' ? '사원증만으로 갈 수 없음' : '경로 없음') + '</span></button>';
+        '<span class="cmpM">' + (mode === 'free' ? '무태그 통과 경로 없음' : '경로 없음') + '</span></button>';
     }
-    var fare = x.fare === 0 ? '0원' : won(x.fare);
+    var pad = x.audit || null;
+    var fare = (pad && pad.ok) ? '사원증 0원'
+      : (pad && !pad.ok && x.fare > 0) ? '카드 ' + won(x.fare)
+        : (x.fare === 0 ? '0원' : won(x.fare));
     return '<button class="cmp' + (on ? ' on' : '') + '" data-act="mode" data-v="' + mode + '">' +
       '<span class="cmpT">' + label + save + '</span>' +
       '<span class="cmpN">' + routeTotal(x.r) + '<i>분</i></span>' +
@@ -15333,24 +15426,28 @@ var LINES = {
           : esc(S.from) + '에서 교통카드로 타고 ' + esc(mb) + '까지 간 뒤, ' + esc(mb) + '에서 카드 태그아웃 → 사원증으로 다시 들어가 ' + esc(S.to) + '까지 이동합니다.') + '</p>' +
         '<p class="mixSub">사원증은 입구 태그 없이 출구 태그만으로도 나갈 수 있어요. ' +
         (d.options.mixedSave > 0 ? won(d.fast.fare) + ' → ' + won(mxo.fare) + ' (' + group(d.options.mixedSave) + '원 절약)' : '') + '</p></div>';
-    } else if (mode === 'free') {
-      var gf = gateNames(S.from), gt = gateNames(S.to);
-      html += '<div class="note ok"><b>사원증으로 끝까지</b><p>' +
-        (gf === gt ? esc(gf) + ' 개찰구를 사원증으로 통과합니다.' : '출발역·도착역 개찰구를 사원증으로 통과합니다.') + ' ' +
-        (r.transfers ? '환승 ' + r.transfers + '회' + (r.gates ? ' 중 환승게이트 ' + r.gates + '회(요금 차감 없음)' : '') + '.'
-          : '환승 없이 한 번에 갑니다.') +
-        (r.outside ? ' 개찰구 밖 환승 ' + r.outside + '회는 역 밖으로 나갔다 다시 들어와야 합니다.' : '') +
+    } else if (isFreeNow && opt.audit && opt.audit.ok) {
+      var pn = M.passNote(opt.audit);
+      html += '<div class="note ok"><b>' + pn.title + '</b><p>' +
+        (opt.audit.frees.length
+          ? '중간 환승 ' + opt.audit.frees.length + '곳 모두 개찰구 안 무태그 — ' + esc(opt.audit.frees.join(' · ')) + '. '
+          : '환승 없이 한 번에 갑니다. ') +
+        '승차할 때와 내릴 때만 사원증을 찍으면 카드 없이 지나갑니다.' +
         (stKind(S.from) === 'mixed' || stKind(S.to) === 'mixed'
           ? ' 같은 이름의 타사 게이트가 있는 역이니 사원증 게이트 표지를 확인하세요.' : '') +
         '</p></div>';
     } else {
+      var pn2 = M.passNote(opt.audit || r.audit || null);
       var fromPass = (M.stationMap.get(S.from) || []).some(function (x) { return isPass(x.op); });
       var toPass = (M.stationMap.get(S.to) || []).some(function (x) { return isPass(x.op); });
-      var why = d.free ? '사원증으로는 ' + fmt(d.free.min) + ' 걸립니다. 이 경로는 타사 구간·환승게이트를 지나 운임이 붙습니다.'
-        : (!fromPass || !toPass) ? esc(!fromPass ? S.from : S.to) + '역은 사원증으로 열리지 않는 게이트입니다.'
-          : '두 역 사이에 사원증만으로 지나갈 수 없는 구간이 있습니다.';
-      html += '<div class="note warn"><b>' + (d.free ? '사원증보다 빠른 경로' : '사원증 무임 불가') + '</b><p>' + why + '</p>' +
-        (d.free ? '' : '<p class="nSub">사원증 경로를 보려면 서울교통공사·인천 1·2호선 역을 출발·도착으로 골라 보세요.</p>') +
+      var why = pn2.sub
+        ? pn2.sub + '.'
+        : (d.free ? '사원증으로는 ' + fmt(d.free.min) + ' 걸립니다. 이 경로는 타사 구간·환승게이트를 지나 운임이 붙습니다.'
+          : (!fromPass || !toPass) ? esc(!fromPass ? S.from : S.to) + '역은 사원증으로 열리지 않는 게이트입니다.'
+            : '두 역 사이에 사원증만으로 지나갈 수 없는 구간이 있습니다.');
+      html += '<div class="note warn"><b>' + (pn2.ok ? '사원증으로 갈 수 있는 경로' : '사원증 직통 불가 — 교통카드 필요') + '</b><p>' + why + '</p>' +
+        (d.free && d.free.r.nodes.join('>') !== r.nodes.join('>')
+          ? '<p class="nSub">사원증으로 가려면 <b>' + fmt(routeTotal(d.free.r)) + '</b>짜리 무태그 경로(위 비교의 ‘사원증 무태그’)를 고르세요.</p>' : '') +
         (d.options && d.options.mixed && d.options.mixedSave > 0
           ? '<p class="nSub">사원증 혼합으로 ' + group(d.options.mixedSave) + '원 아낄 수 있어요 — ' + esc(d.options.mixed.boundary) +
             '에서 카드 태그아웃 후 사원증으로 갈아타면 ' + won(d.fast.fare) + ' → ' + won(d.options.mixed.fare) + '. <b class="mixGo" data-act="mixmode">혼합 경로 보기</b></p>' : '') + '</div>';
@@ -16781,6 +16878,8 @@ var LINES = {
     });
 
     setInterval(refreshClock, 20000);
+    /* 창 크기가 바뀌면 팝업 높이 제한도 다시 맞춘다 */
+    window.addEventListener('resize', function () { setTimeout(capPopupHeight, 60); });
   }
 
   function renderTopSug() {
