@@ -2487,7 +2487,8 @@ var LINES = {
       var r = summarize(nodes, total);
       var sch = null;
       try { sch = tripSchedule(buildJourney(nodes), state.time); } catch (e) { sch = null; }
-      var sMin = sch ? Math.max(r.min, sch.total) : r.min;
+      var reqMin0 = state.time ? (state.time.hh * 60 + state.time.mm) : 0;
+      var sMin = sch ? Math.max(r.min, sch.arrive - reqMin0) : r.min;
       var xfers = r.transfers;
       var cand = { fare: f.fare, detail: f, min: total, sMin: sMin, sch: sch, r: r, nodes: nodes,
                    boundary: B, paidMin: an.d, freeMin: fn.d, paidP: paidP, freeP: chain(F, fn.node) };
@@ -2524,8 +2525,10 @@ var LINES = {
       var f = fareOf(r.nodes, day);
       var sch = null;
       try { sch = tripSchedule(buildJourney(r.nodes), state.time); } catch (e) { sch = null; }
-      var sMin = sch ? Math.max(r.min, sch.total) : r.min;
-      return { mode: mode, r: r, fare: f.fare, detail: f, min: r.min, sMin: sMin, sch: sch,
+      var reqMin = state.time ? (state.time.hh * 60 + state.time.mm) : 0;
+      var wait0 = sch ? Math.max(0, sch.board0 - reqMin) : 0;
+      var sMin = sch ? Math.max(r.min, sch.arrive - reqMin) : r.min;
+      return { mode: mode, r: r, fare: f.fare, detail: f, min: r.min, sMin: sMin, wait0: wait0, sch: sch,
         transfers: r.transfers, day: day };
     }
     out.fast = pack('fast', route(from, to, 'fast'));
@@ -10915,8 +10918,9 @@ var LINES = {
       var fare = r.x.fare === 0 ? '0원' : won(r.x.fare);
       var save = ((r.k === 'mixed' || (r.k === 'cheap' && o.cheap === o.mixed)) && o.mixedSave > 0)
         ? '<i class="cmpSave">' + group(o.mixedSave) + '원 절약</i>' : '';
+      var waitTag = (r.x.wait0 && r.x.wait0 >= 10) ? '<i class="cmpWait">탑승 ' + Math.round(r.x.wait0) + '분 대기</i>' : '';
       out.push('<button class="cmpRow' + (on ? ' on' : '') + '" data-mode="' + (r.k === 'mixed' ? 'mixed' : r.k) + '">' +
-        '<span class="cmpT">' + r.t + save + '</span>' +
+        '<span class="cmpT">' + r.t + save + waitTag + '</span>' +
         '<span class="cmpN">' + Math.round(r.x.sMin || r.x.min) + '분</span>' +
         '<span class="cmpM">환승 ' + r.x.transfers + ' · ' + fare + '</span></button>');
     });
@@ -10976,6 +10980,10 @@ var LINES = {
     var arrTxt = sch ? hmOf(sch.arrive) : clock(min);
     var dayTxt = DAY_LABEL[tw.day] || '평일';
     var flagTxt = tw.flag === 'first' ? '첫차' : (tw.flag === 'last' ? '막차' : '');
+    var reqMin = tw.hh * 60 + tw.mm;
+    var wait0 = sch ? Math.max(0, sch.board0 - reqMin) : 0;
+    var waitWarn = (!tw.flag && tw.base !== 'arr' && wait0 >= 10)
+      ? '<p class="timeWarn">이 경로는 다음 열차가 ' + Math.round(wait0) + '분 뒤예요' + (o.sch && o.sch.legs[0].real ? ' (경의중앙 서울역행처럼 편수가 적은 구간)' : '') + '. 위 비교에서 다른 경로를 눌러 보세요.</p>' : '';
 
     var tl = [];
     j.legs.forEach(function (lg, i) {
@@ -11083,6 +11091,7 @@ var LINES = {
             '</div>' +
             '<p class="timeMeta">' + dayTxt + (flagTxt ? ' · ' + flagTxt + ' 기준' : '') +
               (sch ? ' · 첫차 ' + hmOf(sch.legs[0].first) + ' · 막차 ' + hmOf(sch.legs[0].last) : '') + '</p>' +
+            waitWarn +
             (sch && !sch.ok ? '<p class="timeWarn">첫차 전이거나 막차가 끊긴 시각이에요. 다른 시각을 골라보세요.</p>' : '') +
             (fareNote ? '<p class="fareNote">' + fareNote + '</p>' : '') +
             (o.detail ? '<p class="fareParts">' + fareParts(o.detail).join(' + ') + ' = ' + won(o.fare) + '</p>' : '') +
