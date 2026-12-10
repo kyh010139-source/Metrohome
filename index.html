@@ -81,10 +81,11 @@ b,strong{font-weight:800}
 #side{flex:0 0 432px;width:432px;display:flex;flex-direction:column;min-height:0;background:#fff;border-right:1px solid var(--hair);z-index:1100}
 #tabs{flex:0 0 auto;display:flex;padding:0 8px;border-bottom:1px solid var(--hair);background:#fff}
 #tabs .tab{flex:1;height:45px;font-size:12.8px;font-weight:800;color:var(--muted);border-bottom:2.5px solid transparent;letter-spacing:-.4px}
-#tabs .tab[data-tab="prop"]{flex:1.2;height:38px;margin:6px 3px 2px;border-radius:10px;border:1px solid #dfe9ff;
-  background:#eef4ff;color:#1246b8;font-size:13.2px;border-bottom:1px solid #dfe9ff}
-#tabs .tab[data-tab="prop"]:hover{background:#e5eeff}
-#tabs .tab[data-tab="prop"].on{background:#dce8ff;color:#0f3ea3;border-color:#c9d9f7}
+#tabs .tab[data-tab="prop"]{flex:1.2;height:38px;margin:6px 3px 2px;border-radius:10px;
+  border:1px solid #e6ecf5;background:#f5f7fb;color:#5b6b80;font-size:13.2px;border-bottom:1px solid #e6ecf5}
+#tabs .tab[data-tab="prop"]:hover{background:#eef3fb}
+#tabs .tab[data-tab="prop"].on{background:#dce8ff;color:#0f3ea3;border-color:#c9d9f7;border-bottom:1px solid #c9d9f7}
+#tabs .tab[data-tab="route"].on,#tabs .tab[data-tab="xfer"].on,#tabs .tab[data-tab="info"].on{background:#f2f6ff;border-radius:9px 9px 0 0}
 #tabs .tab:hover{color:var(--ink2)}
 #tabs .tab.on{color:var(--brand);border-bottom-color:var(--brand)}
 #pane{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:13px 14px 30px;background:#f7f9fd;scrollbar-width:thin;scrollbar-color:#cfd9e8 transparent}
@@ -306,6 +307,20 @@ b,strong{font-weight:800}
 .cmpN{font-size:19px;font-weight:900;letter-spacing:-.6px;line-height:1.15}
 .cmpN i{font-style:normal;font-size:11px;font-weight:800;margin-left:2px}
 .cmpM{font-size:10.5px;color:var(--muted);font-weight:700}
+.cmpSave{font-style:normal;font-size:9.5px;font-weight:900;color:#0f7a39;background:#e6f6ec;border-radius:5px;padding:2px 5px;margin-left:4px}
+.cmpT{display:flex;align-items:center;gap:3px}
+.mixNote{margin-top:10px;padding:11px 12px;border-radius:13px;background:#f0f9f4;border:1px solid #cfe9da;color:#1a6b41;font-size:11.5px;line-height:1.6}
+.mixNote b{display:block;font-size:12px;margin-bottom:3px}
+.mixNote p{margin:0}
+.mixNote .mixSub{margin-top:5px;color:#3d7a58;font-size:11px}
+.mixNote .mixGo{color:#0f6b3a;font-weight:900;text-decoration:underline;cursor:pointer}
+.mixBadge{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:1200;display:flex;align-items:center;gap:8px;
+  background:#0f8f4d;color:#fff;border-radius:999px;padding:8px 16px;box-shadow:0 10px 24px rgba(15,143,77,.32);font-size:12.5px}
+.mixBadge b{font-size:14.5px;font-weight:900;letter-spacing:-.3px}
+.mixBadge span{font-size:11px;font-weight:700;opacity:.95}
+.mixBadge[hidden]{display:none}
+.mixPin{background:#0f8f4d;color:#fff;border:2px solid #fff;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:900;
+  box-shadow:0 4px 12px rgba(15,143,77,.35);white-space:nowrap}
 
 .hero{margin-top:10px;padding:13px 14px;background:linear-gradient(160deg,#fff,#f7faff);border:1px solid #dde6f6;border-radius:15px;box-shadow:0 4px 14px rgba(18,70,184,.06)}
 .hEnds{font-size:12.5px;font-weight:800;color:var(--ink2)}
@@ -864,6 +879,7 @@ b,strong{font-weight:800}
 
     <main id="mapwrap">
       <div id="map" aria-label="수도권 전철 실지도"></div>
+      <button class="mixBadge" id="mixBadge" type="button" hidden></button>
 
       <button id="mapBigBtn" aria-label="지도 크게 보기" title="지도 크게 / 작게">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 15v5h-5M20 9V4h-5M4 15v5h5"/></svg>
@@ -1849,7 +1865,7 @@ var LINES = {
     { line: '6', from: '구산', to: '응암' }
   ];
   /* 역 배열 순서 때문에 생기는 가짜 구간 — 6호선 응암순환(응암→역촌→…→구산→응암) 다음에
-     본선(응암→새절→…)이 이어지므로, 배열상 이웃한 구산-새절은 실제 선로가 아니다.
+     본선(응암→새절→…)이 이어지므로 배열상 이웃한 구산-새절은 실제 선로가 아니다.
      대신 응암-새절을 실제 연결로 넣는다. */
   var SKIP_PAIRS = { '6': [['구산', '새절']] };
   var EXTRA_PAIRS = { '6': [['응암', '새절']] };
@@ -2023,6 +2039,24 @@ var LINES = {
   var adj = new Map();
 
   function key(name, line) { return name + '|' + line; }
+  /* GTX-A 역간 실제 소요시간(분) — 국토교통부·GTX-A 운임표의 구간 시간 */
+  var GTX_MIN = {
+    '운정중앙|킨텍스': 4.0, '킨텍스|대곡': 4.5, '대곡|연신내': 6.0, '연신내|서울역': 5.5,
+    '수서|성남': 6.0, '성남|구성': 7.0, '구성|동탄': 7.0
+  };
+  /* GTX-A 공식 영업거리(km) — 역 좌표 대신 국토교통부 구간 거리를 쓴다 */
+  var GTX_KM = {
+    '운정중앙|킨텍스': 6.1, '킨텍스|대곡': 6.9, '대곡|연신내': 9.9, '연신내|서울역': 9.4,
+    '수서|성남': 10.6, '성남|구성': 11.0, '구성|동탄': 11.1
+  };
+  function segMin(lk, a, b) {
+    if (isGtxLine(lk)) {
+      var v = GTX_MIN[a + '|' + b];
+      if (v == null) v = GTX_MIN[b + '|' + a];
+      if (v != null) return v;
+    }
+    return 2.0;
+  }
   function addNode(n) { if (!adj.has(n)) adj.set(n, []); }
   function addEdge(a, b, min, kind, free) {
     addNode(a); addNode(b);
@@ -2041,7 +2075,7 @@ var LINES = {
         if (i > 0 && !pairSkipped(lk, st[i - 1][0], s[0])) {
           var prev = st[i - 1];
           var free = isPass(prev[1]) && isPass(s[1]);
-          addEdge(key(prev[0], lk), key(s[0], lk), 2.0, 'ride', free);
+          addEdge(key(prev[0], lk), key(s[0], lk), segMin(lk, prev[0], s[0]), 'ride', free);
         }
       });
     });
@@ -2117,10 +2151,27 @@ var LINES = {
       .map(function (x) { return key(to, x.line); }));
     if (!startNodes.length || !goalNames.size) return null;
 
-    var dist = new Map(), prev = new Map(), visited = new Set();
+    /* 모드별 탐색 가중치 — 실제 소요시간(mins)은 따로 들고 다닌다 */
+    function weight(e) {
+      if (mode === 'xfer' && e.kind !== 'ride') return e.min + 60;   /* 환승 1회를 60분으로 눌러 최소환승 우선 */
+      if (mode === 'gtx' && e.kind === 'ride') {
+        var gl = e.to.split('|')[1];
+        if (isGtxLine(gl)) return e.min * 0.25;      /* GTX를 타는 경로를 찾기 위한 탐색용 가중치 */
+      }
+      if (mode === 'cheap' && e.kind === 'ride') {
+        var lk = e.to.split('|')[1];
+        if (isGtxLine(lk)) return e.min + 40;
+        if (isSbdLine(lk)) return e.min + 8;
+        if (isArexLine(lk)) return e.min + 8;
+        if (lk === '의정부') return e.min + 4;
+      }
+      return e.min;
+    }
+
+    var dist = new Map(), mins = new Map(), prev = new Map(), visited = new Set();
     var pq = [];
-    function push(node, d) { dist.set(node, d); pq.push([d, node]); }
-    startNodes.forEach(function (n) { push(n, 0); });
+    function push(node, d, m) { dist.set(node, d); mins.set(node, m); pq.push([d, node]); }
+    startNodes.forEach(function (n) { push(n, 0, 0); });
 
     while (pq.length) {
       pq.sort(function (x, y) { return x[0] - y[0]; });
@@ -2131,16 +2182,16 @@ var LINES = {
       if (goalNames.has(u)) {
         var nodes = [u], p = u;
         while (prev.has(p)) { p = prev.get(p); nodes.unshift(p); }
-        return summarize(nodes, d);
+        return summarize(nodes, mins.get(u));
       }
       var edges = adj.get(u) || [];
       for (var i = 0; i < edges.length; i++) {
         var e = edges[i];
         if (mode === 'free' && !e.free) continue;
         if (visited.has(e.to)) continue;
-        var nd = d + e.min;
+        var nd = d + weight(e), nm = (mins.get(u) || 0) + e.min;
         if (!dist.has(e.to) || nd < dist.get(e.to) - 0.001) {
-          dist.set(e.to, nd); prev.set(e.to, u); pq.push([nd, e.to]);
+          dist.set(e.to, nd); mins.set(e.to, nm); prev.set(e.to, u); pq.push([nd, e.to]);
         }
       }
     }
@@ -2170,10 +2221,289 @@ var LINES = {
     return null;
   }
 
-  function feeFor(r) {
-    var km = r.hops * 1.15;
-    var extra = Math.max(0, Math.ceil((km - 10) / 5));
-    return 1400 + extra * 100;
+  /* ---------- 운임 (2025-06-28 시행 · 성인 교통카드 기준) ----------
+     · 수도권 통합거리비례: 10km까지 1,550원, 10~50km 5km마다 100원, 50km 초과 8km마다 100원
+     · GTX-A: 평일 기본 3,200원(10km) · 토·공휴일 2,850원, 10km 초과 5km마다 250원
+       (GTX 기본운임에 수도권 기본운임 1,550원이 포함되어 있어, 나머지 구간은 거리 추가운임만 붙는다)
+     · 신분당선: 구간별 별도운임 700 / 1,000 / 1,500 / 1,700 / 2,200원
+     · 공항철도: 청라국제도시 이남(영종~인천공항2터미널) 독립운임 1,200~3,200원 추가
+     · 의정부경전철: 별도운임 200원 · 김포골드·우이신설·신림·에버라인: 추가 없음
+     역간 거리는 역 좌표 직선거리를 역마다 더해 실제 영업거리에 가깝게 잡는다(공식 영업거리와 수백 m 차이). */
+  var FARE = { base: 1550, gtxBase: 3200, gtxBaseHol: 2850, gtxStep: 250, kmFactor: 1.0 };
+
+  function havKm(a, b) {
+    if (!a || !b) return 0;
+    var R = 6371.0088, la1 = a[0] * Math.PI / 180, la2 = b[0] * Math.PI / 180;
+    var dlat = la2 - la1, dlon = (b[1] - a[1]) * Math.PI / 180;
+    var h = Math.sin(dlat / 2) * Math.sin(dlat / 2) +
+      Math.cos(la1) * Math.cos(la2) * Math.sin(dlon / 2) * Math.sin(dlon / 2);
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function rideKm(a, b) {
+    var p = a.split('|'), q = b.split('|');
+    if (p[0] === q[0]) return 0;
+    if (isGtxLine(p[1])) {
+      var g = GTX_KM[p[0] + '|' + q[0]];
+      if (g == null) g = GTX_KM[q[0] + '|' + p[0]];
+      if (g != null) return g;
+    }
+    var hp = COORD[p[0]], hq = COORD[q[0]];
+    if (!hp || !hq) return 0;
+    return havKm(hp, hq) * FARE.kmFactor;
+  }
+  function isGtxLine(lk) { return lk === 'GTX북' || lk === 'GTX남'; }
+  function isSbdLine(lk) { return lk === '신분당'; }
+  function isArexLine(lk) { return lk === '공항'; }
+
+  /* 수도권 통합 거리 추가운임 — freeKm(기본거리)까지는 0원 */
+  function distExtra(km, freeKm) {
+    freeKm = freeKm == null ? 10 : freeKm;
+    if (km <= freeKm) return 0;
+    if (km <= 50) return Math.ceil((km - freeKm) / 5) * 100;
+    var to50 = Math.ceil((50 - freeKm) / 5) * 100;
+    return to50 + Math.ceil((km - 50) / 8) * 100;
+  }
+
+  /* 신분당선 구간별 별도운임 — 지나는 구간(신사~강남 A, 강남~정자 B, 정자~광교 C) 조합 */
+  var SBD_ST = ['신사', '논현', '신논현', '강남', '양재', '양재시민의숲', '청계산입구', '판교', '정자',
+    '미금', '동천', '수지구청', '성복', '상현', '광교'];
+  function sbdExtra(nodes) {
+    var lo = 99, hi = -1;
+    nodes.forEach(function (n) {
+      var p = n.split('|');
+      if (p[1] !== '신분당') return;
+      var i = SBD_ST.indexOf(p[0]);
+      if (i < 0) return;
+      if (i < lo) lo = i;
+      if (i > hi) hi = i;
+    });
+    if (hi < 0) return 0;
+    var A = lo < 3, B = (lo < 8 && hi > 3), C = hi > 8;
+    if (A && B && C) return 2200;
+    if (A && B) return 1700;
+    if (B && C) return 1500;
+    if (A) return 700;
+    return 1000;
+  }
+
+  /* 공항철도 영종도 구간 독립운임 — 청라국제도시 기준 추가액(공식 역간 운임표 차액) */
+  var AREX_EXTRA = { '영종': 1200, '운서': 1700, '공항화물청사': 2300, '인천공항1터미널': 2600, '인천공항2터미널': 3200 };
+  var AREX_ST = ['서울역', '공덕', '홍대입구', '디지털미디어시티', '마곡나루', '김포공항', '계양', '검암',
+    '청라국제도시', '영종', '운서', '공항화물청사', '인천공항1터미널', '인천공항2터미널'];
+  function arexBeyond(name) { return AREX_ST.indexOf(name) > AREX_ST.indexOf('청라국제도시'); }
+  /* 수도권 외 구간 — 경부선 평택~신창, 경춘선 가평~춘천은 4km마다 100원 */
+  var OUT_ST = ['성환', '직산', '두정', '천안', '봉명', '쌍용', '아산', '배방', '온양온천', '신창',
+    '굴봉산', '백양리', '강촌', '김유정', '남춘천', '춘천'];
+  function arexExtra(nodes) {
+    var out = 0;
+    nodes.forEach(function (n) {
+      var p = n.split('|');
+      if (p[1] !== '공항') return;
+      var v = AREX_EXTRA[p[0]];
+      if (v && v > out) out = v;
+    });
+    return out;
+  }
+
+  function curDay() {
+    return (state && state.time && state.time.day) || dayKind(new Date());
+  }
+
+  /* 경로(노드 목록)의 실제 운임 — 거리·GTX 구간·별도운임을 모두 계산한다 */
+  function fareOf(nodes, day) {
+    day = day || curDay();
+    var km = 0, outKm = 0, gtxKm = 0, uij = false, i, e, lk, d2;
+    for (i = 1; i < nodes.length; i++) {
+      e = pairEdge(nodes[i - 1], nodes[i]);
+      if (!e || e.kind !== 'ride') continue;
+      lk = nodes[i].split('|')[1];
+      /* 영종도 구간(청라 이후)은 독립운임으로 따로 붙으므로 통합거리에서 뺀다 */
+      if (lk === '공항' && (arexBeyond(nodes[i - 1].split('|')[0]) || arexBeyond(nodes[i].split('|')[0]))) continue;
+      d2 = rideKm(nodes[i - 1], nodes[i]);
+      km += d2;
+      if (OUT_ST.indexOf(nodes[i - 1].split('|')[0]) > -1 && OUT_ST.indexOf(nodes[i].split('|')[0]) > -1) outKm += d2;
+      if (isGtxLine(lk)) gtxKm += d2;
+      if (lk === '의정부') uij = true;
+    }
+    var weekend = day === 'sat' || day === 'hol';
+    var suKm = km - outKm;                 /* 수도권 내 구간 */
+    var outFare = Math.ceil(outKm / 4) * 100;   /* 수도권 외 구간은 4km마다 100원 */
+    var fare;
+    if (gtxKm > 0) {
+      fare = (weekend ? FARE.gtxBaseHol : FARE.gtxBase) +
+        (gtxKm > 10 ? Math.ceil((gtxKm - 10) / 5) * FARE.gtxStep : 0);
+      /* GTX 기본운임에 통합 기본운임이 포함 — 나머지 구간은 10km 초과분만 */
+      fare += distExtra(suKm - gtxKm, 10) + outFare;
+    } else {
+      fare = FARE.base + distExtra(suKm, 10) + outFare;
+    }
+    var sbd = sbdExtra(nodes), arex = arexExtra(nodes), uijeongbu = uij ? 200 : 0;
+    fare += sbd + arex + uijeongbu;
+    return { fare: Math.round(fare), km: km, suKm: suKm, outKm: outKm, gtxKm: gtxKm,
+      sbd: sbd, arex: arex, uijeongbu: uijeongbu, outFare: outFare };
+  }
+  function feeFor(r) { return r && r.nodes ? fareOf(r.nodes, curDay()).fare : 0; }
+
+  /* 운임 구성 요약 — 기본 + 거리 + 별도운임 */
+  function fareParts(f) {
+    var out = [];
+    if (!f) return out;
+    if (f.gtxKm > 0) {
+      var gb = (curDay() === 'sat' || curDay() === 'hol') ? FARE.gtxBaseHol : FARE.gtxBase;
+      out.push('GTX 기본 ' + group(gb));
+      var gx = f.gtxKm > 10 ? Math.ceil((f.gtxKm - 10) / 5) * FARE.gtxStep : 0;
+      if (gx) out.push('GTX 거리 ' + group(gx));
+      var de = distExtra(f.suKm - f.gtxKm, 10);
+      if (de) out.push('거리 ' + group(de));
+    } else {
+      out.push('기본 ' + group(FARE.base));
+      var de2 = distExtra(f.suKm == null ? f.km : f.suKm, 10);
+      if (de2) out.push('거리 ' + group(de2));
+    }
+    if (f.outFare) out.push('수도권외 ' + group(f.outFare));
+    if (f.sbd) out.push('신분당 ' + group(f.sbd));
+    if (f.arex) out.push('공항철도 ' + group(f.arex));
+    if (f.uijeongbu) out.push('의정부 ' + group(f.uijeongbu));
+    return out;
+  }
+
+  /* ---------- 경로 옵션: 최단시간 · 최소환승 · 최소요금 · 사원증 무임 + 사원증 혼합 ---------- */
+  var BOUNDARY_LIST = null;
+  /* 사원증 게이트와 타사 게이트가 함께 있는 역 — 카드로 나와 사원증으로 다시 들어갈 수 있는 곳 */
+  function boundaries() {
+    if (BOUNDARY_LIST) return BOUNDARY_LIST;
+    var out = [];
+    stationMap.forEach(function (lines, name) {
+      var pass = false, paid = false;
+      lines.forEach(function (x) { if (isPass(x.op)) pass = true; else paid = true; });
+      if (pass && paid) out.push(name);
+    });
+    BOUNDARY_LIST = out;
+    return out;
+  }
+  function hasPassLine(name) {
+    return (stationMap.get(name) || []).some(function (x) { return isPass(x.op); });
+  }
+
+  /* 한쪽 출발점에서 전체 그래프(또는 무임 그래프)를 훑는 다익스트라 — 역마다 다시 돌리지 않는다 */
+  function walkFrom(name, freeOnly) {
+    var dist = {}, prev = {}, pq = [];
+    function push(n, d) { dist[n] = d; pq.push([d, n]); }
+    (stationMap.get(name) || []).forEach(function (x) {
+      if (freeOnly && !isPass(x.op)) return;
+      push(key(name, x.line), 0);
+    });
+    while (pq.length) {
+      pq.sort(function (a, b) { return a[0] - b[0]; });
+      var cur = pq.shift(), u = cur[1], d = cur[0];
+      if (d > (dist[u] == null ? Infinity : dist[u]) + 0.0001) continue;
+      var es = adj.get(u) || [];
+      for (var i = 0; i < es.length; i++) {
+        var e = es[i];
+        if (freeOnly && !e.free) continue;
+        var nd = d + e.min;
+        if (dist[e.to] == null || nd < dist[e.to] - 0.0001) {
+          dist[e.to] = nd; prev[e.to] = u; pq.push([nd, e.to]);
+        }
+      }
+    }
+    return { dist: dist, prev: prev };
+  }
+  function bestAt(res, name) {
+    var best = null;
+    (stationMap.get(name) || []).forEach(function (x) {
+      var k = key(name, x.line), d = res.dist[k];
+      if (d != null && (!best || d < best.d)) best = { node: k, d: d };
+    });
+    return best;
+  }
+  function chain(res, node) {
+    var out = [node], p = node;
+    while (res.prev[p] != null) { p = res.prev[p]; out.unshift(p); }
+    return out;
+  }
+
+  /* 사원증 혼합 — 유료 구간은 카드, 무임 구간은 사원증. 경계역에서 태그아웃 후 재승차. */
+  function mixedRoute(from, to) {
+    if (!from || !to || from === to) return null;
+    var fp = hasPassLine(from), tp = hasPassLine(to);
+    if (!fp && tp) return mixedOne(from, to, 'paidFirst');
+    if (fp && !tp) return mixedOne(to, from, 'paidLast');
+    return null;
+  }
+  function mixedOne(paidEnd, freeEnd, dir) {
+    var A = walkFrom(paidEnd, false);      /* 카드로 갈 수 있는 모든 곳 */
+    var F = walkFrom(freeEnd, true);       /* 사원증으로 갈 수 있는 곳 */
+    var day = curDay(), best = null;
+    boundaries().forEach(function (B) {
+      if (B === paidEnd) return;
+      var an = bestAt(A, B), fn = bestAt(F, B);
+      if (!an || !fn) return;
+      var paidP = chain(A, an.node);
+      var f = fareOf(paidP, day);
+      var total = an.d + 5 + fn.d;
+      if (!best || f.fare < best.fare || (f.fare === best.fare && total < best.min)) {
+        best = { fare: f.fare, detail: f, min: total, boundary: B, paidMin: an.d, freeMin: fn.d,
+                 paidP: paidP, freeP: chain(F, fn.node) };
+      }
+    });
+    if (!best) return null;
+    var nodes;
+    /* 경계역은 카드 노선(B|A)과 사원증 노선(B|B) 두 노드를 모두 남겨야 전환 간선이 생긴다 */
+    if (dir === 'paidFirst') nodes = best.paidP.concat(best.freeP.slice().reverse());
+    else nodes = best.freeP.concat(best.paidP.slice().reverse());
+    if (!nodes.length || nodes[0].split('|')[0] !== from_(dir, paidEnd, freeEnd)) return null;
+    var r = summarize(nodes, best.min);
+    r.mixed = true;
+    r.boundary = best.boundary;
+    return {
+      r: r, fare: best.fare, detail: best.detail, min: best.min, boundary: best.boundary,
+      paidMin: best.paidMin, freeMin: best.freeMin, dir: dir
+    };
+  }
+  /* 조합한 노드의 첫 역이 실제 출발역인지 확인 */
+  function from_(dir, paidEnd, freeEnd) { return dir === 'paidFirst' ? paidEnd : freeEnd; }
+
+  function computeOptions(from, to) {
+    var day = curDay(), out = {};
+    function pack(mode, r) {
+      if (!r || !r.nodes || !r.nodes.length) return null;
+      var f = fareOf(r.nodes, day);
+      return { mode: mode, r: r, fare: f.fare, detail: f, min: r.min, transfers: r.transfers, day: day };
+    }
+    out.fast = pack('fast', route(from, to, 'fast'));
+    out.xfer = pack('xfer', route(from, to, 'xfer'));
+    var gr = route(from, to, 'gtx');
+    if (gr && gr.nodes.some(function (n) { return isGtxLine(n.split('|')[1]); })) out.gtx = pack('gtx', gr);
+    out.free = pack('free', route(from, to, 'free'));
+    if (out.free) { out.free.fare = 0; out.free.detail = null; }
+    var cardCands = [out.fast, out.xfer, pack('cheap', route(from, to, 'cheap'))].filter(Boolean);
+    out.card = cardCands.slice().sort(function (a, b) { return a.fare - b.fare || a.min - b.min; })[0] || null;
+    var mx = mixedRoute(from, to);
+    /* 가성비 필터 — 200원도 못 아끼거나, 늘어나는 시간 대비 1분에 30원도 못 아끼면 후보에서 뺀다 */
+    if (mx && out.fast) {
+      var saveW = out.fast.fare - mx.fare, extraW = Math.max(0, mx.min - out.fast.min);
+      if (saveW < 200 || (extraW > 0 && saveW / extraW < 30)) mx = null;
+    }
+    if (mx) {
+      out.mixed = { mode: 'mixed', r: mx.r, fare: mx.fare, detail: mx.detail, min: mx.min,
+        transfers: mx.r.transfers, boundary: mx.boundary, paidMin: mx.paidMin, freeMin: mx.freeMin, day: day };
+    }
+    var cands = [out.card, out.mixed, out.free].filter(Boolean);
+    out.cheap = cands.slice().sort(function (a, b) { return a.fare - b.fare || a.min - b.min; })[0] || out.fast;
+    out.mixedSave = (out.mixed && out.fast) ? Math.max(0, out.fast.fare - out.mixed.fare) : 0;
+    out.cardSave = (out.card && out.fast) ? Math.max(0, out.fast.fare - out.card.fare) : 0;
+    out.save = (out.cheap && out.fast) ? Math.max(0, out.fast.fare - out.cheap.fare) : 0;
+    return out;
+  }
+
+  var optCache = new Map();
+  function routeOptions(from, to) {
+    var ck = from + '>' + to + '|' + curDay();
+    if (optCache.has(ck)) return optCache.get(ck);
+    var v = computeOptions(from, to);
+    optCache.set(ck, v);
+    return v;
   }
 
   function pathText(nodes) {
@@ -9140,14 +9470,14 @@ var LINES = {
     tab: 'map', screen: 'map',
     from: null, to: null, mode: 'free',
     depot: '지축', deal: '전체', scope: null, line: 'all',
-    q: '', expanded: null, panel: null, target: 'from',
+    q: '', expanded: null, panel: null, target: 'from', xflt: null,
     pick: null, propList: [], maptab: 'line',
     rf: { si: null, gu: null, dong: null },
     time: (function () {
       var d = new Date();
       return { base: 'dep', day: dayKind(d), hh: d.getHours(), mm: d.getMinutes(), flag: null };
     })(),
-    tDraft: null, favOnly: false
+    tDraft: null, favOnly: false, area: null
   };
 
   function $(s, root) { return (root || document).querySelector(s); }
@@ -9900,6 +10230,16 @@ var LINES = {
     v.ty = s.h / 2 - p.y * v.k;
     applyTransform(mid);
   }
+  /* 환승 구분기에서 역을 누르면 지도가 그 역으로 이동·줌인 */
+  function moveMapToStation(name) {
+    var s = ST[name];
+    if (!s || !s.p) return;
+    var mid = 'main';
+    var k = clamp(0.55, minK(mid), maxK(mid));
+    state.spot = name;                 /* 환승 구분기에서 고른 역 — 지도에 강조 링 */
+    animateView(mid, k, s.p.x, s.p.y, function () { refreshMarks(mid); });
+  }
+
   function resetView(mid) {
     centerOn('시청', MAP(mid).k0, mid);
   }
@@ -10026,6 +10366,15 @@ var LINES = {
     if (!g) return;
     var sc = MAP(mid).mkScale || (1 / (MAP(mid).k0 || LBL_K0));   /* 기준 배율에서의 화면 픽셀 크기 */
     var out = [];
+    /* 환승 구분기에서 고른 역 강조 링 (눈에 띄게) */
+    if (state.spot && ST[state.spot] && ST[state.spot].p && mid !== 'prop') {
+      var sp = ST[state.spot].p;
+      out.push('<g class="spotRing" transform="translate(' + r1(sp.x) + ' ' + r1(sp.y) + ') scale(' + (1 / (MAP(mid).view.k || 0.3)).toFixed(3) + ')" pointer-events="none">' +
+        '<circle cx="0" cy="0" r="15" fill="rgba(239,68,68,.12)" stroke="#ef4444" stroke-opacity=".55" stroke-width="2"/>' +
+        '<circle class="spotPulse" cx="0" cy="0" r="13" fill="none" stroke="#ef4444" stroke-width="3"/>' +
+        '<circle cx="0" cy="0" r="5.5" fill="#ef4444" stroke="#fff" stroke-width="2"/>' +
+        '<text x="0" y="-19" text-anchor="middle" font-size="9" font-weight="900" fill="#ef4444">선택</text></g>');
+    }
     var dep = depotPoint();
     if (dep) {
       out.push('<g transform="translate(' + r1(dep.x) + ' ' + r1(dep.y) + ') scale(' + sc.toFixed(3) + ')">' +
@@ -10049,6 +10398,21 @@ var LINES = {
     });
     g.innerHTML = out.join('');
     refreshRouteHL(mid);
+    updateMapSave();
+  }
+
+  /* 지도 위 절약 배지 — 사원증 혼합으로 아낄 수 있는 금액을 한눈에 */
+  function updateMapSave() {
+    var el = document.getElementById('mapSave');
+    if (!el) return;
+    if (!state.from || !state.to || state.from === state.to || state.tab !== 'map' || state.screen === 'route') {
+      el.hidden = true; return;
+    }
+    var o = routeOptions(state.from, state.to);
+    if (!o || !o.mixed || !(o.mixedSave > 0)) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = '<b>' + group(o.mixedSave) + '원 절약</b><span>사원증 혼합 ' + won(o.mixed.fare) +
+      ' · ' + esc(o.mixed.boundary) + ' 전환</span>';
   }
 
   /* 선택한 경로만 지도에 굵게 그리고, 나머지 노선·역·이름표는 흐리게 낮춘다.
@@ -10094,6 +10458,17 @@ var LINES = {
       var b = ST[state.to].p;
       dots.push('<circle cx="' + r1(b.x) + '" cy="' + r1(b.y) + '" r="' + (6.6 * px).toFixed(2) +
         '" fill="#c0392b" stroke="#fff" stroke-width="' + (2 * px).toFixed(2) + '"/>');
+    }
+    /* 사원증 혼합 — 카드로 나와 사원증으로 갈아타는 경계역 핀 */
+    if (d.mixedOpt && d.opt && d.opt.boundary && ST[d.opt.boundary] && ST[d.opt.boundary].p) {
+      var mp = ST[d.opt.boundary].p;
+      var lbl = '카드 → 사원증';
+      var lw = 13 + lbl.length * 7.4;
+      dots.push('<g class="mixG" transform="translate(' + r1(mp.x) + ' ' + r1(mp.y) + ') scale(' + px.toFixed(3) + ')" pointer-events="none">' +
+        '<circle r="9" fill="#0f8f4d" fill-opacity=".18" stroke="#0f8f4d" stroke-width="2.4"/>' +
+        '<circle r="4.6" fill="#0f8f4d" stroke="#fff" stroke-width="1.8"/>' +
+        '<g transform="translate(0 -16)"><rect x="' + (-lw / 2) + '" y="-13" width="' + lw + '" height="15" rx="7.5" fill="#0f8f4d"/>' +
+        '<text x="0" y="-2.6" text-anchor="middle" font-size="9.2" font-weight="900" fill="#fff">' + lbl + '</text></g></g>');
     }
     g.innerHTML = out.join('') + '<g class="hlDots">' + dots.join('') + '</g>';
   }
@@ -10172,6 +10547,7 @@ var LINES = {
                 '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>' +
               '</button>' +
             '</div>' +
+            '<button class="mapSave" id="mapSave" data-savemode="1" hidden></button>' +
             '<div class="depotChip" data-depotpick="1">' +
               '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>' +
               '<span>' + esc(depotObj().short || depotObj().name) + '</span>' +
@@ -10228,11 +10604,20 @@ var LINES = {
   }
 
   function routeData() {
-    if (!state.from || !state.to) return null;
-    var f = route(state.from, state.to, 'free');
-    var q = route(state.from, state.to, 'fast');
-    var mode = state.mode === 'fast' || !f ? 'fast' : 'free';
-    return { free: f, fast: q, mode: mode, r: mode === 'free' ? f : q };
+    if (!state.from || !state.to || state.from === state.to) return null;
+    var opts = routeOptions(state.from, state.to);
+    if (!opts || !opts.fast) return null;
+    var mode = state.mode;
+    if (mode === 'free' && !opts.free) mode = 'cheap';
+    if (mode === 'xfer' && !opts.xfer) mode = 'fast';
+    if (mode === 'mixed' && !opts.mixed) mode = 'cheap';
+    if (mode === 'gtx' && !opts.gtx) mode = 'fast';
+    if (mode !== 'fast' && mode !== 'xfer' && mode !== 'free' && mode !== 'cheap' && mode !== 'mixed' && mode !== 'gtx') mode = 'cheap';
+    var o = opts[mode] || opts.fast;
+    return {
+      mode: mode, r: o.r, opt: o, options: opts, free: opts.free, fast: opts.fast,
+      mixed: opts.mixed, mixedOpt: o.mode === 'mixed', saving: opts.save
+    };
   }
 
   function transferLabel(t) {
@@ -10248,8 +10633,58 @@ var LINES = {
     return 'xGate';
   }
 
+  function compareCard(d) {
+    var o = d.options || {};
+    var rows = [
+      { k: 'fast', t: '최단시간', x: o.fast },
+      { k: 'xfer', t: '최소환승', x: o.xfer },
+      { k: 'gtx', t: 'GTX-A', x: o.gtx },
+      { k: 'cheap', t: '최소요금', x: o.cheap },
+      { k: 'mixed', t: '사원증 혼합', x: (o.mixed && o.mixedSave > 0) ? o.mixed : null },
+      { k: 'free', t: '사원증 무임', x: o.free }
+    ].filter(function (r) {
+      if (!r.x) return false;
+      if (r.k === 'free' && o.cheap && o.cheap.fare === 0) return false;   /* 최소요금이 이미 무임 */
+      if (r.k === 'mixed' && o.cheap === o.mixed) return false;            /* 최소요금 줄에 이미 표시 */
+      if (r.k === 'xfer' && o.fast && r.x.r === o.fast.r) return false;
+      if (r.k === 'gtx' && o.fast && r.x.r === o.fast.r) return false;
+      if (r.k === 'gtx' && !(o.gtx && o.fast && o.gtx.fare > o.fast.fare)) return false;  /* 더 비쌀 때만 의미 */
+      return true;
+    });
+    if (rows.length < 2) return '';
+    var cur = (d.mode === 'mixed') ? 'mixed' : (d.mode === 'cheap' && d.opt && d.opt.mode === 'mixed') ? 'cheap' : d.mode;
+    var out = ['<div class="cmpCard"><div class="cmpHead">경로 비교<span>눌러서 바꾸기</span></div>'];
+    rows.forEach(function (r) {
+      var on = r.k === 'mixed' ? (d.mode === 'mixed' || cur === 'mixed') : (r.k === cur && !(r.k === 'cheap' && o.cheap === o.mixed));
+      if (r.k === 'cheap' && o.cheap === o.mixed) on = d.mode !== 'fast' && d.mode !== 'xfer' && d.mode !== 'free';
+      var fare = r.x.fare === 0 ? '0원' : won(r.x.fare);
+      var save = ((r.k === 'mixed' || (r.k === 'cheap' && o.cheap === o.mixed)) && o.mixedSave > 0)
+        ? '<i class="cmpSave">' + group(o.mixedSave) + '원 절약</i>' : '';
+      out.push('<button class="cmpRow' + (on ? ' on' : '') + '" data-mode="' + (r.k === 'mixed' ? 'mixed' : r.k) + '">' +
+        '<span class="cmpT">' + r.t + save + '</span>' +
+        '<span class="cmpN">' + Math.round(r.x.min) + '분</span>' +
+        '<span class="cmpM">환승 ' + r.x.transfers + ' · ' + fare + '</span></button>');
+    });
+    out.push('</div>');
+    return out.join('');
+  }
+
+  function mixedNote(from, to, o, opts) {
+    var b = o.boundary;
+    var paidTo = o.dir === 'paidLast' ? esc(b) + '까지 사원증, ' + esc(b) + '부터 카드' : '';
+    var body = o.dir === 'paidLast'
+      ? esc(from) + '에서 사원증으로 타고 ' + esc(b) + '까지 간 뒤, ' + esc(b) + '에서 사원증 태그아웃 → 교통카드로 다시 들어가 ' + esc(to) + '까지 이동합니다.'
+      : esc(from) + '에서 교통카드로 타고 ' + esc(b) + '까지 간 뒤, ' + esc(b) + '에서 카드 태그아웃 → 사원증으로 다시 들어가 ' + esc(to) + '까지 이동합니다.';
+    return '<div class="noteCard ok mix"><b>사원증 혼합 · ' + won(o.fare) + '</b><p>' + body + '</p>' +
+      '<p class="mixSub">사원증은 입구 태그 없이 출구 태그만으로도 나갈 수 있어요. ' +
+      (o.freeMin > 0 ? '무임 구간 약 ' + Math.round(o.freeMin) + '분 · ' : '') +
+      (opts && opts.mixedSave > 0 ? won(opts.fast.fare) + ' → ' + won(o.fare) + ' (' + group(opts.mixedSave) + '원 절약)' : '전 구간 카드 ' + won(opts ? opts.card.fare : o.fare)) +
+      '</p></div>';
+  }
+
   function renderRoute() {
     var d = routeData();
+    if (state.spot) state.spot = null;   /* 경로가 뜨면 환승 구분기 강조 링은 바로 지운다 */
     var host = $('#vMap');
     mapReady = false;
     if (!d || !d.r) {
@@ -10267,9 +10702,17 @@ var LINES = {
     var r = d.r, j = buildJourney(r.nodes);
     var min = Math.round(r.min);
     var xfers = Math.max(0, j.legs.length - 1);
-    var isFree = d.mode === 'free';
-    var fareTxt = isFree ? '사원증 0원' : '카드 ' + won(feeFor(r));
-    var fareNote = isFree ? '' : (d.free ? '무임 경로 ' + fmt(d.free.min) + '보다 ' + Math.max(1, Math.round(d.free.min - r.min)) + '분 빨라요' : '사원증으로는 갈 수 없는 구간');
+    var o = d.opt || {};
+    var isMixed = !!d.mixedOpt;
+    var opts = d.options || {};
+    var isFree = d.mode === 'free' || (o.fare === 0 && !isMixed);
+    var fareTxt = isFree ? '사원증 0원' : (isMixed ? '사원증 혼합 ' + won(o.fare) : '카드 ' + won(o.fare));
+    var fareNote = '';
+    if (!isFree) {
+      if (isMixed && opts.mixedSave > 0) fareNote = '사원증 혼합 시 ' + group(opts.mixedSave) + '원 절약 · ' + won(d.fast.fare) + ' → ' + won(o.fare);
+      else if (opts.mixed && opts.mixedSave > 0) fareNote = '사원증 혼합으로 ' + group(opts.mixedSave) + '원 아낄 수 있어요 · ' + won(d.fast.fare) + ' → ' + won(opts.mixed.fare);
+      else if (d.free) fareNote = '무임 경로 ' + fmt(d.free.min) + '보다 ' + Math.max(1, Math.round(d.free.min - r.min)) + '분 빨라요';
+    }
 
     var tw = state.time || { base: 'dep', day: 'wd', hh: 0, mm: 0, flag: null };
     var sch = tripSchedule(j, tw);
@@ -10300,11 +10743,19 @@ var LINES = {
       if (tr) {
         var next = j.legs[i + 1];
         var qi = stInfo(tr.station);
-        tl.push('<div class="tXfer ' + transferCls(tr.type) + '">' +
-          '<span class="xBadge">' + transferLabel(tr.type) + '</span>' +
-          '<span class="xText">' + esc(tr.station) + ' 환승' + (next ? ' · ' + lineLabel(next.line) : '') + '</span>' +
-          (qi && qi.q ? '<span class="xQuick">빠른 환승 ' + esc(qi.q) + '</span>' : '') +
-          '<span class="xMin">' + Math.round(tr.min) + '분</span></div>');
+        if (isMixed && o.boundary === tr.station) {
+          tl.push('<div class="tXfer xMix">' +
+            '<span class="xBadge">사원증</span>' +
+            '<span class="xText">' + esc(tr.station) + '에서 카드 태그아웃 → 사원증 재승차' +
+              (next ? ' · ' + lineLabel(next.line) : '') + '</span>' +
+            '<span class="xMin">' + Math.round(tr.min) + '분</span></div>');
+        } else {
+          tl.push('<div class="tXfer ' + transferCls(tr.type) + '">' +
+            '<span class="xBadge">' + transferLabel(tr.type) + '</span>' +
+            '<span class="xText">' + esc(tr.station) + ' 환승' + (next ? ' · ' + lineLabel(next.line) : '') + '</span>' +
+            (qi && qi.q ? '<span class="xQuick">빠른 환승 ' + esc(qi.q) + '</span>' : '') +
+            '<span class="xMin">' + Math.round(tr.min) + '분</span></div>');
+        }
       }
     });
     if (!j.legs.length) {
@@ -10324,17 +10775,24 @@ var LINES = {
       });
       return ops.join('·');
     }
-    if (d.mode === 'free') {
+    if (isFree) {
       var gf = gateName(state.from), gt = gateName(state.to);
       warn = '<div class="noteCard ok"><b>사원증으로 끝까지</b><p>' +
         esc(gf === gt ? gf : gf + '·' + gt) + ' 개찰구를 사원증으로 통과합니다. ' +
         (r.transfers ? '환승 ' + r.transfers + '회' + (r.gates ? ' 중 환승게이트 ' + r.gates + '회(요금 차감 없음)' : '') + '.' : '환승 없이 한 번에 갑니다.') +
         (r.outside ? ' 개찰구 밖 환승 ' + r.outside + '회는 역 밖으로 나갔다 다시 들어와야 합니다.' : '') + '</p></div>';
+    } else if (isMixed) {
+      warn = mixedNote(state.from, state.to, o, opts);
+    } else if (opts.mixed && opts.mixedSave > 0) {
+      warn = '<div class="noteCard tip"><b>사원증 혼합으로 ' + group(opts.mixedSave) + '원 절약</b><p>' +
+        esc(opts.mixed.boundary) + '에서 교통카드를 태그아웃하고 사원증으로 다시 들어가면 ' +
+        won(d.fast.fare) + ' → ' + won(opts.mixed.fare) + '입니다. ' +
+        '<b class="mixGo" data-mode="mixed">혼합 경로 보기</b></p></div>';
     } else {
       var fromPass = (stationMap.get(state.from) || []).some(function (x) { return isPass(x.op); });
       var toPass = (stationMap.get(state.to) || []).some(function (x) { return isPass(x.op); });
-      warn = '<div class="noteCard warn"><b>사원증 무임 불가</b><p>' +
-        (d.free ? '최단 경로가 무임 경로보다 빠르지만 타사 구간이나 환승게이트를 지나 운임이 붙습니다.' :
+      warn = '<div class="noteCard warn"><b>' + (d.free ? '사원증보다 빠른 경로' : '사원증 무임 불가') + '</b><p>' +
+        (d.free ? '사원증으로는 ' + fmt(d.free.min) + ' 걸립니다. 이 경로는 타사 구간이나 환승게이트를 지나 운임이 붙습니다.' :
           (!fromPass || !toPass) ? esc(!fromPass ? state.from : state.to) + '역은 사원증으로 열리지 않는 게이트입니다.' :
             '두 역 사이에 사원증만으로 지나갈 수 없는 구간이 있습니다(타사 구간·환승게이트). 최단시간 경로를 확인하세요.') +
         '</p></div>';
@@ -10346,9 +10804,12 @@ var LINES = {
           '<button class="iconBtn" data-back="1" aria-label="뒤로">' +
             '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></button>' +
           '<div class="modeTabs">' +
-            '<button class="mtab' + (d.mode === 'free' ? ' on' : '') + '" data-mode="free"' +
-              (d.free ? '' : ' aria-disabled="true"') + '>사원증 무임</button>' +
             '<button class="mtab' + (d.mode === 'fast' ? ' on' : '') + '" data-mode="fast">최단시간</button>' +
+            '<button class="mtab' + (d.mode === 'xfer' ? ' on' : '') + '" data-mode="xfer">최소환승</button>' +
+            (opts.gtx && (!opts.fast || opts.gtx.r !== opts.fast.r)
+              ? '<button class="mtab' + (d.mode === 'gtx' ? ' on' : '') + '" data-mode="gtx">GTX-A</button>' : '') +
+            '<button class="mtab' + (d.mode === 'cheap' || d.mode === 'mixed' ? ' on' : '') + '" data-mode="cheap">최소요금</button>' +
+            (d.free ? '<button class="mtab' + (d.mode === 'free' ? ' on' : '') + '" data-mode="free">사원증</button>' : '') +
           '</div>' +
           '<button class="iconBtn" data-swap="1" aria-label="출발·도착 바꾸기">' +
             '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v14"/><path d="m5 15 3 3 3-3"/><path d="M16 20V6"/><path d="m13 9 3-3 3 3"/></svg></button>' +
@@ -10369,11 +10830,13 @@ var LINES = {
               (sch ? ' · 첫차 ' + hmOf(sch.legs[0].first) + ' · 막차 ' + hmOf(sch.legs[0].last) : '') + '</p>' +
             (sch && !sch.ok ? '<p class="timeWarn">첫차 전이거나 막차가 끊긴 시각이에요. 다른 시각을 골라보세요.</p>' : '') +
             (fareNote ? '<p class="fareNote">' + fareNote + '</p>' : '') +
+            (o.detail ? '<p class="fareParts">' + fareParts(o.detail).join(' + ') + ' = ' + won(o.fare) + '</p>' : '') +
           '</div>' +
+          compareCard(d) +
           '<div class="timeline">' + tl.join('') +
             '<div class="tArrive"><span class="aName">' + esc(state.to) + '</span><span class="aTime">' + arrTxt + ' 도착</span></div>' +
           '</div>' +
-          quickExitBlock(state.to) +
+          quickExitBlock(state.to, j.legs.length ? terminusOf(j.legs[j.legs.length - 1]) : '') +
           warn +
           '<div class="routeActions">' +
             '<button class="ghostBtn" data-swap="1">출발·도착 바꾸기</button>' +
@@ -10398,7 +10861,11 @@ var LINES = {
     var sch = tripSchedule(j, tw);
     var out = [];
     out.push('메트로홈 · ' + state.from + ' → ' + state.to);
-    out.push((d.mode === 'free' ? '사원증 0원' : '카드 ' + won(feeFor(r))) + ' · ' +
+    var of = d.opt || {};
+    var fareLine = (d.mode === 'free' || of.fare === 0) ? '사원증 0원'
+      : (d.mixedOpt ? '사원증 혼합 ' + won(of.fare) : '카드 ' + won(of.fare));
+    if (d.mixedOpt && of.boundary) out.push('사원증 혼합 · ' + of.boundary + '에서 카드 태그아웃 → 사원증 재승차');
+    out.push(fareLine + ' · ' +
       (j.legs.length > 1 ? '환승 ' + (j.legs.length - 1) + '회' : '환승 없음') + ' · ' +
       (sch ? Math.max(min, sch.total) : min) + '분');
     if (sch) {
@@ -10504,20 +10971,35 @@ var LINES = {
         ' · ' + hmOf(sch.board0) + ' 출발 → ' + hmOf(sch.arrive) + ' 도착' +
         (sch.ok ? '' : ' · 운행 시간 밖');
     }
+    var ampm = t.hh < 12 ? 'am' : 'pm';
+    var h12 = t.hh % 12; if (h12 === 0) h12 = 12;
+    function pad2n(n) { return (n < 10 ? '0' : '') + n; }
+    var hourBtns = '';
+    for (var h = 1; h <= 12; h++) hourBtns += '<button class="tmPick' + (h === h12 ? ' on' : '') + '" data-tmh="' + h + '">' + h + '</button>';
+    var minBtns = '';
+    for (var m = 0; m < 60; m++) minBtns += '<button class="tmPick' + (m === t.mm ? ' on' : '') + '" data-tmm="' + m + '">' + pad2n(m) + '</button>';
     host.innerHTML =
       '<div class="tmScrim" data-tmcancel="1"></div>' +
       '<div class="tmCard" role="dialog" aria-modal="true" aria-label="출발·도착 시각 선택">' +
         '<div class="tmSeg">' +
-          '<button data-tmbase="dep"' + (t.base === 'dep' ? ' class="on"' : '') + '>출발</button>' +
-          '<button data-tmbase="arr"' + (t.base === 'arr' ? ' class="on"' : '') + '>도착</button>' +
+          '<button data-tmbase="dep"' + (t.base === 'dep' ? ' class="on"' : '') + '>출발 시각</button>' +
+          '<button data-tmbase="arr"' + (t.base === 'arr' ? ' class="on"' : '') + '>도착 시각</button>' +
         '</div>' +
         '<div class="tmDays">' + DAY_KEYS.map(function (k) {
           return '<button data-tmday="' + k + '"' + (t.day === k ? ' class="on"' : '') + '>' + DAY_LABEL[k] + '</button>';
         }).join('') + '</div>' +
-        '<div class="tmWheels">' +
-          '<div class="tmWheel"><div class="tmCol" data-tmcol="hh">' + wheelHTML('hh', t.hh, 24) + '</div><div class="tmBand"></div></div>' +
-          '<span class="tmColon">:</span>' +
-          '<div class="tmWheel"><div class="tmCol" data-tmcol="mm">' + wheelHTML('mm', t.mm, 60) + '</div><div class="tmBand"></div></div>' +
+        '<div class="tmClock">' +
+          '<div class="tmAmpm">' +
+            '<button data-tmampm="am"' + (ampm === 'am' ? ' class="on"' : '') + '>오전</button>' +
+            '<button data-tmampm="pm"' + (ampm === 'pm' ? ' class="on"' : '') + '>오후</button>' +
+          '</div>' +
+          '<div class="tmClockSum">' + (ampm === 'am' ? '오전' : '오후') + ' ' + h12 + ':' + pad2n(t.mm) +
+            '<em>24시간 ' + pad2n(t.hh) + ':' + pad2n(t.mm) + '</em></div>' +
+          '<p class="tmLbl">시</p>' +
+          '<div class="tmGrid">' + hourBtns + '</div>' +
+          '<p class="tmLbl">분</p>' +
+          '<div class="tmGrid tmMinGrid">' + minBtns + '</div>' +
+          '<div class="tmNow"><button data-tmnow="1">지금 시각으로</button></div>' +
         '</div>' +
         '<div class="tmFlags">' +
           '<button data-tmflag="first"' + (t.flag === 'first' ? ' class="on"' : '') + '><i></i>첫차타기</button>' +
@@ -10529,10 +11011,6 @@ var LINES = {
       '</div>';
     host.classList.add('on');
     if (host.setAttribute) host.setAttribute('aria-hidden', 'false');
-    ['hh', 'mm'].forEach(function (k) {
-      var col = $('[data-tmcol="' + k + '"]');
-      if (col && typeof col.scrollTop === 'number') col.scrollTop = Math.max(0, (k === 'hh' ? t.hh : t.mm) * 36);
-    });
   }
 
   function openTimeModal(base) {
@@ -10583,6 +11061,16 @@ var LINES = {
     return s && s.lines.length ? s.lines[0].line : '';
   }
 
+  /* 오늘(한국시간) — 서류 접수 마감이 지난 공고는 목록에서 뺀다 */
+  function todayKst() {
+    var n = new Date();
+    return new Date(n.getTime() + (n.getTimezoneOffset() + 540) * 60000).toISOString().slice(0, 10);
+  }
+  function noticeExpired(n) {
+    if (!n || !n.deadline) return false;
+    return String(n.deadline) < todayKst();
+  }
+
   function allItems() {
     var out = [];
     LISTINGS.forEach(function (l) {
@@ -10599,6 +11087,7 @@ var LINES = {
       });
     });
     NOTICES.forEach(function (n) {
+      if (noticeExpired(n)) return;            /* 마감 지난 공고는 즉시 제외 */
       out.push({
         id: n.id, kind: 'notice', station: n.station, line: n.line, deal: '청년주택',
         name: n.title, price: n.rent != null ? n.rent : null, deposit: n.deposit != null ? n.deposit : null,
@@ -10809,7 +11298,9 @@ var LINES = {
       if (p.rent != null) return '월 ' + group(p.rent);
       return '가격 미상';
     }
-    return it.price ? String(it.price) + '만' : '가격 미상';
+    if (!it.price) return '가격 미상';
+    var sp0 = String(it.price);
+    return sp0 + (sp0.indexOf('억') > -1 ? '' : '만');
   }
   function mapPriceFull(it) {
     if (it.kind === 'group') return it.count + '건 · ' + (it.items.length ? mapPriceShort(it.items[0]) + '부터' : '');
@@ -10823,7 +11314,9 @@ var LINES = {
       if (p.deposit != null && p.rent != null) return wonLabel(p.deposit) + ' / 월 ' + group(p.rent) + '만';
       return '가격 미상';
     }
-    return it.price ? String(it.price) + '만원' : '가격 미상';
+    if (!it.price) return '가격 미상';
+    var sp1 = String(it.price);
+    return sp1 + (sp1.indexOf('억') > -1 ? '' : '만원');
   }
 
   /* ---------- 필터 칩 ---------- */
@@ -11088,16 +11581,14 @@ var LINES = {
     return sx > -pad && sx < s.w + pad && sy > -pad && sy < s.h + pad;
   }
   function regionKeyOf(it, lvl) {
-    var rg = regionOf(it);
-    if (lvl === 'si') return rg.si || '수도권';
-    if (lvl === 'gu') return (rg.si || '') + '|' + (rg.gu || '');
-    return (rg.si || '') + '|' + (rg.gu || '') + '|' + (rg.dong || '');
+    if (lvl === 'si') return it.si || '수도권';
+    if (lvl === 'gu') return (it.si || '') + '|' + (it.gu || '');
+    return (it.si || '') + '|' + (it.gu || '') + '|' + (it.dong || '');
   }
   function regionNameOf(it, lvl) {
-    var rg2 = regionOf(it);
-    if (lvl === 'si') return rg2.si || '수도권';
-    if (lvl === 'gu') return rg2.gu || (rg2.si || '수도권');
-    return rg2.dong || rg2.gu || rg2.si || '수도권';
+    if (lvl === 'si') return it.si || '수도권';
+    if (lvl === 'gu') return it.gu || (it.si || '수도권');
+    return it.dong || it.gu || it.si || '수도권';
   }
 
   /* 같은 단지·건물은 핀 하나로 묶는다 (아파트·오피스텔=단지명, 빌라·원룸=주소) */
@@ -11117,6 +11608,8 @@ var LINES = {
         var pt = (it.lat && it.lng) ? PROJ.ll(it.lat, it.lng) : null;
         m[k] = { id: 'C' + out.length, kind: 'group', key: k, station: it.station, line: it.line,
                  name: it.name, addr: it.addr, deal: it.deal, type: it.type, ptype: itemPtype(it),
+                 si: it.si || '', gu: it.gu || '', dong: it.dong || '',
+                 lat: it.lat || null, lng: it.lng || null,
                  count: 0, items: [], walk: it.walk, p: pt };
         out.push(m[k]);
       }
@@ -11209,30 +11702,32 @@ var LINES = {
     lower.pop(); upper.pop();
     return lower.concat(upper);
   }
-  function regionHullSvg(level) {
+  /* 선택한 동·구의 실제 행정동 경계만 파란색으로 채운다 (선택 없으면 아무것도 안 그림) */
+  function regionAreaSvg() {
+    var rf = state.rf || {};
+    if (state.tab !== 'property') return '';
+    if (!rf.dong && !rf.gu) return '';
     var vk = (MAP('prop').view && MAP('prop').view.k) || 0.03;
-    var groups = {};
-    (state.propList || []).forEach(function (it) {
-      var p = pointOf(it);
-      if (!p) return;
-      var key = level === 'si' ? (it.si || '') : (it.si || '') + '|' + (it.gu || '');
-      if (!key) return;
-      (groups[key] = groups[key] || []).push(p);
-    });
-    var out = [];
-    Object.keys(groups).forEach(function (k) {
-      var pts = groups[k];
-      if (pts.length < 3) return;
-      var h = convexHull(pts);
-      if (!h || h.length < 3) return;
-      var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-      h.forEach(function (p) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); });
-      if ((maxX - minX) * vk < 18 && (maxY - minY) * vk < 18) return;   /* 너무 작으면 생략 */
-      var col = k.indexOf('서울') === 0 ? '#1552c8' : k.indexOf('경기') === 0 ? '#0f8f4d'
-        : k.indexOf('인천') === 0 ? '#e08b00' : '#6b7c93';
-      out.push('<path class="rgnHull" d="M' + h.map(function (p) { return r1(p.x) + ' ' + r1(p.y); }).join('L') + 'Z" ' +
-        'fill="' + col + '" fill-opacity=".05" stroke="' + col + '" stroke-opacity=".35" stroke-width="' +
-        (1.1 / vk).toFixed(2) + '" stroke-dasharray="' + (5 / vk).toFixed(1) + ' ' + (4 / vk).toFixed(1) + '" stroke-linejoin="round"/>');
+    var polys = [];
+    if (rf.dong) {
+      var one = DONG_IDX.byDong(rf.si, rf.gu, rf.dong);
+      if (one) polys.push(one);
+      else DONG_IDX.list.forEach(function (d) {
+        if (d.dong === rf.dong && (!rf.gu || d.gu === rf.gu)) polys.push(d);
+      });
+    } else {
+      polys = DONG_IDX.byGu(rf.si, rf.gu);
+    }
+    if (!polys.length) return '';
+    var col = '#1552c8', out = [];
+    polys.forEach(function (d) {
+      d.rings.forEach(function (ring) {
+        if (ring.length < 4) return;
+        var pts = ring.map(function (pp) { var q = PROJ.ll(pp[0], pp[1]); return r1(q.x) + ' ' + r1(q.y); });
+        out.push('<path class="rgnArea" d="M' + pts.join('L') + 'Z" fill="' + col + '" fill-opacity="' +
+          (rf.dong ? '.14' : '.11') + '" stroke="' + col + '" stroke-opacity="' + (rf.dong ? '.6' : '.3') +
+          '" stroke-width="' + ((rf.dong ? 1.7 : 0.7) / vk).toFixed(2) + '" stroke-linejoin="round" pointer-events="none"/>');
+      });
     });
     return out.join('');
   }
@@ -11346,20 +11841,23 @@ var LINES = {
     var fitK = m.fitK || k0;
     var sc = propPinScale() * clamp(relK, 0.52, 1);   /* 멀리 보면 핀을 조금 줄여 겹침을 덜는다 */
     var upx = 1 / vk;                        /* 화면 1px 에 해당하는 지도 좌표 */
-    /* 가격표·단지 배지는 전체 보기보다 1.6배 이상 확대했을 때만 — 멀리 보면 핀만 남겨 겹침을 없앤다 */
-    var showPrice = vk >= fitK * 1.6;
     var pinTopPx = 12 * sc * vk;             /* 역 점에서 핀 꼭대기까지 화면 px */
     var tagBoxes = [];                       /* 먼저 놓인 가격표 자리 — 겹치는 가격표는 숨긴다 */
     var tagBudget = 24;                      /* 한 화면에 붙는 가격표 최대 개수 */
     var list = propMarkList();
     state.propMarkList = list;
+    /* 이름·가격표는 화면에 보이는 핀이 적을 때만 — 멀리 보면 핀만 남겨 겹침을 없앤다 */
+    var visPins = list.filter(function (it) {
+      var pp = it.p || (ST[it.station] && ST[it.station].p);
+      return pp && onScreen(pp, 30);
+    }).length;
+    var showPrice = visPins <= 45;
+
     var pos = pinPositions(list);
     var out = [];
     var dep = depotPoint();
-    /* 시·구·동 묶음일 때: 행정구역 경계(근사)를 먼저 깔아 지역이 눈에 띄게 */
-    var lvlNow = (list.length && list[0].kind === 'region') ? list[0].level : null;
-    if (lvlNow === 'dong') out.push(regionHullSvg('gu'));
-    else if (lvlNow === 'gu') out.push(regionHullSvg('si'));
+    /* 선택한 동/구만 실제 행정동 경계로 파란 구역 표시 (기본은 숨김) */
+    out.push(regionAreaSvg());
     /* 근무지 — 매물 핀보다 뒤·우로 살짝 올려 겹치지 않게 */
     if (dep) {
       out.push('<g class="depotPin" transform="translate(' + r1(dep.x) + ' ' + r1(dep.y) + ') scale(' + sc.toFixed(3) + ')">' +
@@ -11438,10 +11936,29 @@ var LINES = {
           '<ellipse cx="' + o.dx + '" cy="' + (o.dy + 2) + '" rx="7" ry="2.4" fill="rgba(13,26,43,.18)"/>' +
           '<path d="M' + o.dx + ' ' + (o.dy + 9.5) + 'l-8.5-9.6v-4.4a8.5 8.5 0 0 1 17 0v4.4z" fill="' + col + '" stroke="#fff" stroke-width="2"/>' +
           '<circle cx="' + o.dx + '" cy="' + (o.dy - 4.4) + '" r="2.7" fill="#fff"/></g>');
-        if (showPrice) {
-          out.push('<g class="pinTag grp" transform="translate(' + r1(bp.x + o.dx * sc) + ' ' + r1(bp.y) + ') scale(' + upx.toFixed(4) + ')">' +
-            '<rect x="' + (-gw / 2).toFixed(1) + '" y="' + (-(pinTopPx + 17)).toFixed(1) + '" width="' + gw.toFixed(1) + '" height="14" rx="7" fill="#0d1a2b"/>' +
-            '<text x="0" y="' + (-(pinTopPx + 6.6)).toFixed(1) + '" text-anchor="middle" font-size="8.4" font-weight="800" fill="#fff">' + it.count + '건</text></g>');
+        if (showPrice && tagBudget > 0) {
+          /* 단지·건물 묶음도 ‘이름 + 가격’ — 거래유형은 카드에서만 */
+          var gnm = String(it.name || '').replace(/\s+/g, ' ').trim();
+          if (gnm.length > 12) gnm = gnm.slice(0, 12) + '…';
+          var gpr = mapPriceShort((it.items && it.items[0]) || it);
+          if (it.count > 1) gpr += ' · ' + it.count + '건';
+          var gw2 = Math.max(40, Math.min(150, Math.max(gnm.length * 6.0, gpr.length * 5.6) + 16));
+          var gcx = (bp.x + o.dx * sc) * vk + v.tx;
+          var gBottom = bp.y * vk + v.ty - (pinTopPx + 19);
+          var gtb = { x1: gcx - gw2 / 2 - 2, x2: gcx + gw2 / 2 + 2, y1: gBottom - 27 - 2, y2: gBottom + 2 };
+          var gHit = false;
+          for (var gi = 0; gi < tagBoxes.length; gi++) {
+            var go = tagBoxes[gi];
+            if (Math.min(gtb.x2, go.x2) > Math.max(gtb.x1, go.x1) && Math.min(gtb.y2, go.y2) > Math.max(gtb.y1, go.y1)) { gHit = true; break; }
+          }
+          if (!gHit && gcx > -60 && gcx < mapSize('prop').w + 60 && gBottom > -20 && gBottom < mapSize('prop').h + 40) {
+            tagBoxes.push(gtb);
+            tagBudget--;
+            out.push('<g class="pinTag grp" transform="translate(' + r1(bp.x + o.dx * sc) + ' ' + r1(bp.y) + ') scale(' + upx.toFixed(4) + ')">' +
+              '<rect x="' + (-gw2 / 2).toFixed(1) + '" y="' + (-(pinTopPx + 14 + 27)).toFixed(1) + '" width="' + gw2.toFixed(1) + '" height="27" rx="13.5" fill="#fff" stroke="' + col + '" stroke-width="1.3"/>' +
+              (gnm ? '<text x="0" y="' + (-(pinTopPx + 6 + 27 - 3)).toFixed(1) + '" text-anchor="middle" font-size="8.6" font-weight="800" fill="#243b57">' + esc(gnm) + '</text>' : '') +
+              '<text x="0" y="' + (-(pinTopPx + 3)).toFixed(1) + '" text-anchor="middle" font-size="8.6" font-weight="700" fill="#5a6c85">' + esc(gpr) + '</text></g>');
+          }
         }
         return;
       }
@@ -11450,14 +11967,19 @@ var LINES = {
         '<path d="M' + o.dx + ' ' + (o.dy + 9.5) + 'l-8-9.6v-4.4a8 8 0 0 1 16 0v4.4z" fill="' + col + '" stroke="#fff" stroke-width="2"/>' +
         '<circle cx="' + o.dx + '" cy="' + (o.dy - 4.4) + '" r="2.7" fill="#fff"/></g>');
       if (showPrice && tagBudget > 0) {
+        /* 핀 라벨은 ‘단지·건물명 + 가격’ — 거래유형(매매/전세/월세)은 핀에서 빼고 카드에서만 */
         var price1 = mapPriceShort(it);
         if (!price1) return;
-        var w1 = Math.max(33, String(price1).length * 6.1 + 13);
-        /* 화면 좌표로 겹침을 확인 — 이미 놓인 가격표와 겹치면 이 가격표는 생략 */
+        var nm1 = it.kind === 'group' ? it.name : it.name;
+        nm1 = String(nm1 || '').replace(/\s+/g, ' ').trim();
+        if (nm1.length > 12) nm1 = nm1.slice(0, 12) + '…';
+        var w1 = Math.max(40, Math.min(150, Math.max(nm1.length * 6.0, String(price1).length * 5.6) + 16));
+        var h1 = nm1 ? 27 : 16;
+        /* 화면 좌표로 겹침을 확인 — 이미 놓은 라벨과 겹치면 이 라벨은 생략 */
         var tagCx = (bp.x + o.dx * sc) * vk + v.tx;
-        var tagCy = bp.y * vk + v.ty - (pinTopPx + 10);
-        if (tagCx < -60 || tagCx > (mapSize('prop').w + 60) || tagCy < -20 || tagCy > (mapSize('prop').h + 20)) return;
-        var tb = { x1: tagCx - w1 / 2 - 2, x2: tagCx + w1 / 2 + 2, y1: tagCy - 8, y2: tagCy + 8 };
+        var tagBottom = bp.y * vk + v.ty - (pinTopPx + 19);
+        if (tagCx < -60 || tagCx > (mapSize('prop').w + 60) || tagBottom < -20 || tagBottom > (mapSize('prop').h + 40)) return;
+        var tb = { x1: tagCx - w1 / 2 - 2, x2: tagCx + w1 / 2 + 2, y1: tagBottom - h1 - 2, y2: tagBottom + 2 };
         var hit = false;
         for (var ti = 0; ti < tagBoxes.length; ti++) {
           var o2 = tagBoxes[ti];
@@ -11467,8 +11989,9 @@ var LINES = {
           tagBoxes.push(tb);
           tagBudget--;
           out.push('<g class="pinTag" transform="translate(' + r1(bp.x + o.dx * sc) + ' ' + r1(bp.y) + ') scale(' + upx.toFixed(4) + ')">' +
-            '<rect x="' + (-w1 / 2).toFixed(1) + '" y="' + (-(pinTopPx + 18)).toFixed(1) + '" width="' + w1.toFixed(1) + '" height="15.5" rx="7.7" fill="#fff" stroke="' + col + '" stroke-width="1.3"/>' +
-            '<text x="0" y="' + (-(pinTopPx + 6.6)).toFixed(1) + '" text-anchor="middle" font-size="9.2" font-weight="800" fill="#243b57">' + esc(price1) + '</text></g>');
+            '<rect x="' + (-w1 / 2).toFixed(1) + '" y="' + (-(pinTopPx + 14 + h1)).toFixed(1) + '" width="' + w1.toFixed(1) + '" height="' + h1 + '" rx="' + (h1 / 2) + '" fill="#fff" stroke="' + col + '" stroke-width="1.3"/>' +
+            (nm1 ? '<text x="0" y="' + (-(pinTopPx + 6 + h1 - 3)).toFixed(1) + '" text-anchor="middle" font-size="8.6" font-weight="800" fill="#243b57">' + esc(nm1) + '</text>' : '') +
+            '<text x="0" y="' + (nm1 ? (-(pinTopPx + 3)).toFixed(1) : (-(pinTopPx + 4.6)).toFixed(1)) + '" text-anchor="middle" font-size="8.6" font-weight="700" fill="#5a6c85">' + esc(price1) + '</text></g>');
         }
       }
     });
@@ -11874,6 +12397,18 @@ var LINES = {
       var pv = MAP('prop').view;
       pv.k = fit.k; pv.tx = fit.tx; pv.ty = fit.ty;
       MAP('prop').tier = null;
+      /* 근무지를 바꾼 직후에는 사업소를 실제 보이는 영역(아래 탭바 위) 정중앙에 둔다 */
+      if (state.centerDepot) {
+        var dp = depotPoint();
+        if (dp) {
+          var s3 = mapSize('prop');
+          var kk0 = clamp(Math.max(pv.k, 0.85), minK('prop'), maxK('prop'));
+          pv.k = kk0;
+          pv.tx = s3.w / 2 - dp.x * kk0;
+          pv.ty = (s3.h - 56) / 2 - 18 - dp.y * kk0;
+        }
+        state.centerDepot = false;
+      }
       applyTransform('prop');
     }
     refreshPropMarks();
@@ -11890,6 +12425,11 @@ var LINES = {
           '<p>서울교통공사 사원증으로 무임 출퇴근할 수 있는 역세권과 청년·공공주택을 한 화면에서 보고, 갈아탈 때 개찰구를 다시 찍어야 하는 역을 구분하는 앱의 동작하는 시제품입니다.</p></div>' +
         '<div class="infoCard"><h3>노선도</h3><p>노선도는 역 좌표를 실제 위·경도 비율로 그린 개략도로, <b>수도권 전철 645개 역</b>이 모두 선로로 이어져 있고 이름표도 모두 붙어 있습니다. 1호선 연천~신창·광명·서동탄, 경의중앙선 임진강~지평, 경춘선 청량리~춘천, 공항철도, 신분당선 광교, 서해선 일산~원시, 김포골드라인, 신림선, 우이신설선, 의정부경전철, 용인에버라인, GTX-A(운정중앙~서울역 / 수서~동탄), 경강선 여주까지 전 구간입니다. <b>굵은 노선색 실선</b>은 사원증으로 타고 내릴 수 있는 구간(서울교통공사 + 인천 1·2호선 + 7호선 온수~석남)이고, <b>가늘고 연한 같은 색 점선</b>은 타사(유료) 구간입니다. 배경의 물줄기는 한강입니다. 끌어서 이동하고 두 손가락으로 확대·축소할 수 있습니다.</p></div>' +
         '<div class="infoCard"><h3>시각·요일 계산</h3><p>경로 화면의 <b>출발 / 도착</b> 시각을 누르면 카카오지하철처럼 <b>출발·도착 기준</b>과 <b>평일·토요일·공휴일</b>, <b>시·분</b>, <b>첫차타기·막차타기</b>를 고를 수 있습니다. 노선별 배차 간격(출근·퇴근·낮·심야)과 역별 첫차·막차 시각을 적용해 기다리는 시간까지 넣어 출발·도착 시각을 계산합니다.</p><p><b>첫차·막차는 실제 시각표</b>를 넣었습니다. 1~9호선 458개 역은 서울교통공사 <b>역별 열차운행시각표</b>(2025-09-30)의 역·방향·요일별 실제 첫차·막차이고, 경의중앙·경춘·수인분당·경강선은 국가철도공단 <b>코레일 열차요일별시각</b>의 열차 출발·종착 시각을 역 순서로 보간해 넣었습니다. 나머지 노선(인천 1·2, 공항철도, 신분당, 서해, 김포골드, 신림, 우이신설, 의정부경전철, 에버라인, GTX-A)은 <b>추정치</b>입니다. 역 상세 시트의 각 노선 옆 <b>실데이터 / 추정</b> 표시가 그 구분입니다.</p></div>' +
+        '<div class="infoCard"><h3>운임 계산 (2025-06-28 시행)</h3>' +
+          '<p>성인 교통카드 기준 <b>수도권 통합거리비례</b>로 계산합니다 — 10km까지 <b>1,550원</b>, 10~50km는 5km마다 100원, 50km 초과는 8km마다 100원. 역 좌표의 역간 거리를 더해 실제 영업거리에 가깝게 잡습니다.</p>' +
+          '<p><b>GTX-A</b>는 별도 운임입니다 — 평일 기본 3,200원(10km)·토·공휴일 2,850원, 10km 초과 5km마다 250원(운정중앙~서울역 4,450원, 대곡~서울역 3,700원, 연신내~서울역 3,200원). GTX 기본운임에 통합 기본운임이 포함되어 나머지 구간은 거리 추가운임만 붙습니다.</p>' +
+          '<p><b>신분당선</b>은 지나는 구간에 따라 700 / 1,000 / 1,500 / 1,700 / 2,200원을 더하고, <b>공항철도</b>는 청라국제도시 이남(영종~인천공항2터미널)에 독립운임 1,200~3,200원을 더합니다. <b>의정부경전철</b>은 별도운임 200원, 김포골드·우이신설·신림·에버라인은 추가 없음입니다.</p>' +
+          '<p>경로는 <b>최단시간 / 최소환승 / 최소요금 / 사원증 무임</b> 네 가지로 계산해 나란히 비교합니다. 타사 역에서 출발해 무임 구간으로 갈 때는 <b>사원증 혼합</b>(카드로 경계역까지 → 태그아웃 → 사원증 재승차) 경로를 만들어 <b>얼마 아끼는지</b>를 지도 배지와 경계역 핀으로 보여 줍니다.</p></div>' +
         '<div class="infoCard"><h3>실시간 도착</h3><p>역 상세 시트에서 <b>실시간 도착</b>을 보여 줍니다. 지금 그 역에 들어오는 열차를 방향·행선지·남은 시간으로 표시하고 30초마다 새로 고칩니다. 서울 열린데이터광장의 실시간 도착정보를 쓰므로 인터넷이 필요하고, 잠시 응답이 없으면 시각표 기준 첫차·막차 안내만 보입니다.</p></div>' +
         '<div class="infoCard"><h3>역 안내</h3><p>역을 누르면 <b>첫차·막차(방향별)</b>, <b>빠른 환승 칸</b>(예: 2-4 = 내리는 칸-타는 칸), <b>내리는 문 쪽</b>, <b>화장실이 개찰구 안인지 밖인지</b>를 보여 줍니다. 즐겨찾기는 역 상세의 ☆나 지도 위 ☆ 버튼으로 담고, 검색창에서 바로 꺼내 쓸 수 있습니다. 칸·문·화장실 안내는 대표 역 기준 참고값이니 현장 표지를 우선하세요.</p></div>' +
         '<div class="infoCard"><h3>부동산 지도</h3><p>부동산 탭 위쪽에 <b>네이버 부동산식 필터</b>를 붙였습니다. 거래유형·매물유형(아파트·오피스텔·빌라·원룸)·가격(매매가·보증금·월세)·면적(㎡↔평)·역세권 도보·층·사용승인일을 실제 값으로 거르고, 지도 왼쪽 위 <b>매물·단지·실거래가</b>로 보기 방식을 바꿀 수 있습니다. 지도 오른쪽 자 버튼은 <b>거리재기</b>로, 두 지점을 탭하면 직선거리와 도보 예상 시간이 나옵니다. 노선도는 <b>은은한 배경</b>(가는 선·연한 색)으로 깔고, <b>근무지 핀</b>과 <b>매물·공고 핀</b>(전세·매매·월세·청년주택 색 구분)을 그려 위치와 분포가 한눈에 보이게 했습니다. 지도는 <b>전체 보기보다 더 멀리, 골목 단위(약 13배)까지</b> 자유롭게 확대·축소되고, 멈추면 그 배율에 맞춰 다시 그려 글자·선 굵기가 커지지 않습니다. 확대하면 핀 옆에 가격표가 붙고(겹치는 가격표는 자동으로 숨김) 주변 역 이름까지 나옵니다. 매물 카드를 누르면 위 지도가 <b>그 매물 역의 실제 주변 지도(건물·골목)</b>로 바로 바뀌고, <b>노선도</b> 버튼으로 되돌릴 수 있습니다.</p></div>' +
@@ -11905,7 +12445,8 @@ var LINES = {
           '<li>첫차·막차: 서울교통공사 <b>서울 도시철도 열차운행시각표</b>(2025-09-30, data.seoul.go.kr OA-22522)의 역별·방향별·요일별 첫차·막차. 1~9호선 458개 역을 그대로 넣었습니다.</li>' +
           '<li>경의중앙·경춘·수인분당·경강선: 국가철도공단 <b>코레일 열차요일별시각</b>(KRIC)의 열차별 출발·종착 시각을 노선 순서의 역간 평균 소요시간으로 보간 — 역별 시각 자체는 보간값입니다.</li>' +
           '<li>그 밖의 노선은 노선 대표값에 역 수를 곱해 만든 <b>추정치</b>입니다.</li>' +
-          '<li>역 간 소요시간: 역간 2분·환승 3~8분 가정으로 계산한 추정치입니다(첫차·막차 시각은 실제 시각표 기준).</li>' +
+          '<li>역 간 소요시간: 역간 2분·환승 3~8분 가정으로 계산한 추정치입니다(첫차·막차 시각은 실제 시각표 기준). GTX-A는 국토교토부·GTX-A 구간 소요시간(운정중앙~킨텍스 4분, 킨텍스~대곡 4.5분, 대곡~연신내 6분, 연신내~서울역 5.5분 등)을 넣었습니다.</li>' +
+          '<li>운임: 서울시 물가정보·코레일·신분당선·공항철도·의정부경전철 공식 운임표(2025-06-28 시행)와 국토교통부 GTX-A 자료를 기준으로 했습니다. 역 좌표로 계산한 거리라 실제 운임과 100~200원 차이가 날 수 있습니다.</li>' +
           '<li>토요일과 공휴일: 서울교통공사 시각표가 두 요일을 같은 시간표로 제공하는 경우가 많아 화면에서도 같게 나옵니다.</li></ul></div>' +
 '<div class="infoCard"><h3>v1.6 — 행정동 경계·핀 이름·공고 링크 (2026-12-10)</h3><ul>' +
           '<li><b>행정동 경계</b>: 행정안전부 주민등록 행정동 경계(2024-01-01, vuski/admdongkor ver20240101)를 약 16m 정밀도로 단순화해 넣었습니다. 서울·인천·경기 <b>1,211개 행정동</b> 폴리곤으로 매물 좌표를 실제 행정동에 배정하므로 <b>`기타` 동이 나오지 않습니다.</li>' +
@@ -11918,7 +12459,7 @@ var LINES = {
           '<li>업무 외 사용 범위와 사내 사원증 관리 규정</li>' +
           '<li>부동산 매물을 직접 중개하지 않는 정보 제공 범위(공인중개사법)</li></ul></div>' +
       '</div>' +
-      '<p class="infoFoot">메트로홈 v1.6 · 2026-12-10 · 서울교통공사 사원증 프로토타입</p>';
+      '<p class="infoFoot">메트로홈 v1.7 · 2026-12-10 · 서울교통공사 사원증 프로토타입</p>';
   }
 
   /* ================= 검색 · 환승 패널 ================= */
@@ -12121,7 +12662,7 @@ var LINES = {
 
   var XFER_REASON_LABEL = { mixed: '무임↔타사', tag: '환승게이트', outside: '개찰구 밖' };
 
-  function stationRows() {
+  function stationRows(all) {
     var q = state.q || '';
     var rows = [];
     stationMap.forEach(function (lines, name) {
@@ -12129,6 +12670,7 @@ var LINES = {
       info.reason = xferReason(info);
       if (!q && !info.reason) return;                 // 기본 목록 = 주의 환승역만
       if (q && name.indexOf(q) === -1) return;        // 검색하면 단일 노선·주의 없는 역도 볼 수 있다
+      if (!all && state.xflt && info.reason !== state.xflt) return;   // 유형별 필터 (요약 숫자는 전체 기준)
       if (state.line && state.line !== 'all') {
         if (!lines.some(function (x) {
           return x.line === state.line ||
@@ -12161,19 +12703,19 @@ var LINES = {
 
   function xferBody() {
     var q = state.q || '';
-    var list = stationRows();
+    var list = stationRows(false);
     var cnt = { mixed: 0, tag: 0, outside: 0 };
-    list.forEach(function (s) { if (s.reason) cnt[s.reason]++; });
+    stationRows(true).forEach(function (s) { if (s.reason) cnt[s.reason]++; });
     var html;
     if (q) {
       var keep = cnt.mixed + cnt.tag + cnt.outside;
       html = '<div class="xSearchSum">‘<b>' + esc(q) + '</b>’ 검색 결과 <b>' + list.length + '</b>곳' +
         (keep ? ' · 주의 환승역 <b>' + keep + '</b>곳' : '') + '</div>';
     } else {
-      html = '<div class="passSummary">' +
-        '<div class="ps ps-mix"><b>' + cnt.mixed + '</b><span>무임↔타사</span></div>' +
-        '<div class="ps ps-tag"><b>' + cnt.tag + '</b><span>환승게이트</span></div>' +
-        '<div class="ps ps-out"><b>' + cnt.outside + '</b><span>개찰구 밖</span></div>' +
+      html = '<div class="passSummary xFl">' +
+        '<button class="ps ps-mix' + (state.xflt === 'mixed' ? ' on' : '') + '" data-xflt="mixed"><b>' + cnt.mixed + '</b><span>무임↔타사</span></button>' +
+        '<button class="ps ps-tag' + (state.xflt === 'tag' ? ' on' : '') + '" data-xflt="tag"><b>' + cnt.tag + '</b><span>환승게이트</span></button>' +
+        '<button class="ps ps-out' + (state.xflt === 'outside' ? ' on' : '') + '" data-xflt="outside"><b>' + cnt.outside + '</b><span>개찰구 밖</span></button>' +
         '</div>' +
         '<p class="xferLead">사원증 <b>무임</b>과 <b>타사</b>가 섞여 <b>가능·불가능·가능</b>으로 지나가며 게이트를 봐야 하는 환승역만 모았어요. 노선 하나뿐인 역(강동·가좌·개화 등)과 전부 무임·전부 타사 역은 뺐습니다. 그런 역은 아래 검색창에 이름을 넣으면 볼 수 있어요.</p>';
     }
@@ -12366,7 +12908,7 @@ var LINES = {
         else if (t === 'gate' && tType !== 'outside') tType = 'gate';
       }
     }
-    var isFav = M.favorites().indexOf(name) > -1;
+    var isFav = favorites().indexOf(name) > -1;
     openSheet(
       '<div class="shHead">' +
         '<div class="shLines">' + s.lines.filter(function (x, i) {
@@ -12394,7 +12936,7 @@ var LINES = {
       '</div>' +
       '<div class="shActs sub">' +
         '<button class="miniBtn" data-property="' + esc(name) + '">주변 부동산 보기</button>' +
-        '<button class="miniBtn" data-fav="' + esc(name) + '">' + (isFav ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기') + '</button>' +
+        '<button class="miniBtn" data-fav="' + esc(name) + '">' + (isFav ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기 추가') + '</button>' +
         '<button class="miniBtn" data-xferinfo="' + esc(name) + '">환승 정보</button>' +
       '</div>' +
       '<div class="shActs sub">' +
@@ -12406,10 +12948,19 @@ var LINES = {
   }
 
   /* 같은 단지·건물의 전세·월세·매매를 한 시트에서 */
+  /* 카드 안 거래유형 순서는 항상 매매 → 전세 → 월세 */
+  var DEAL_RANK = { '매매': 0, '전세': 1, '월세': 2, '청년주택': 3 };
+  function dealRank(d) { return DEAL_RANK[d] != null ? DEAL_RANK[d] : 9; }
+  function byDealThenWalk(a, b) {
+    var r = dealRank(a.deal) - dealRank(b.deal);
+    if (r) return r;
+    return (a.walk || 99) - (b.walk || 99);
+  }
+
   function openComplex(g) {
     if (!g || !g.items || !g.items.length) return;
     if (g.items.length === 1) { openItem(g.items[0].id); return; }
-    var items = g.items.slice().sort(function (a, b) { return (a.walk || 99) - (b.walk || 99); });
+    var items = g.items.slice().sort(byDealThenWalk);
     var it0 = items[0];
     var c = compute(it0);
     var rows = items.map(function (it) {
@@ -12498,8 +13049,8 @@ var LINES = {
       (NOTES[it.station] ? '<div class="shNote">' + esc(NOTES[it.station]) + '</div>' : '') +
       '<div class="shActs sub">' +
         (it.href ? '<a class="miniBtn" href="' + it.href + '" target="_blank" rel="noopener">' +
-          (it.kind === 'notice' ? '공고 열기 ↗' : (it.src === '매물' ? '매물 보기 ↗' : '실거래가 원장 ↗')) + '</a>' : '') +
-        (it.kind === 'notice' && it.org ? '<a class="miniBtn" href="' + siteByOrg(it.org).url + '" target="_blank" rel="noopener">' + siteByOrg(it.org).name + ' ↗</a>' : '') +
+          (it.kind === 'notice' ? '공고문 원문 열기 ↗' : (it.src === '매물' ? '매물 보기 ↗' : '실거래가 원장 ↗')) + '</a>' : '') +
+        (it.kind === 'notice' ? '<a class="miniBtn" href="' + esc(it.home || siteByOrg(it.org).url) + '" target="_blank" rel="noopener">' + siteByOrg(it.org).name + ' 홈페이지 ↗</a>' : '') +
         (it.station ? '<button class="miniBtn" data-property="' + esc(it.station) + '">' + esc(it.station) + ' 주변 매물</button>' : '') +
         (it.station ? '<button class="miniBtn" data-stationopen="' + esc(it.station) + '">' + esc(it.station) + '역 정보</button>' : '') +
       '</div>',
@@ -12527,6 +13078,7 @@ var LINES = {
   /* ================= 흐름 ================= */
   function showTab(tab) {
     state.tab = tab;
+    if (tab !== 'map') state.spot = null;
     $all('.tabbtn').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
     $all('.view').forEach(function (v) {
       v.classList.toggle('show', v.id === ({ map: 'vMap', property: 'vProp', info: 'vInfo' })[tab]);
@@ -12540,6 +13092,7 @@ var LINES = {
   function goHome() {
     closeSheet(); closePanel();
     state.from = null; state.to = null; state.mode = 'free'; state.expanded = null;
+    state.spot = null;                  /* 메트로홈(처음 화면)을 누르면 강조 링도 지운다 */
     state.pick = null; state.scope = null; state.deal = '전체';
     state.filters = defaultFilters();
     state.rf = { si: null, gu: null, dong: null };
@@ -12561,6 +13114,38 @@ var LINES = {
   function toMap() {
     state.screen = 'map';
     if (state.tab !== 'map') showTab('map'); else renderMap();
+    if (state.from && state.to) fitRouteView();
+  }
+
+  /* 선택한 경로 전체가 지도에 들어오도록 배율·중심을 맞춘다 */
+  function fitRouteView() {
+    var d = routeData();
+    if (!d || !d.r) return false;
+    var xs = [], ys = [];
+    d.r.nodes.forEach(function (n) {
+      var p = ST[n.split('|')[0]] && ST[n.split('|')[0]].p;
+      if (p) { xs.push(p.x); ys.push(p.y); }
+    });
+    if (!xs.length) return false;
+    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    var s = mapSize('main'), pad = 30;
+    var k = Math.min((s.w - pad * 2) / Math.max(1, maxX - minX), (s.h - 150) / Math.max(1, maxY - minY));
+    k = clamp(k, minK('main'), maxK('main'));
+    var v = MAP('main').view;
+    v.k = k;
+    v.tx = s.w / 2 - ((minX + maxX) / 2) * k;
+    v.ty = (s.h - 56) / 2 - ((minY + maxY) / 2) * k;
+    applyTransform('main');
+    refreshMarks('main');
+    return true;
+  }
+
+  /* 지금 시각(Asia/Seoul)·요일로 시간 조건을 맞춘다 — 역을 고르면 바로 현재 시각 기준 */
+  function useNowTime() {
+    var d = new Date();
+    state.time = { base: 'dep', day: dayKind(d), hh: d.getHours(), mm: d.getMinutes(), flag: null };
+    state.tDraft = null;
   }
 
   function setEndpoint(which, name) {
@@ -12571,6 +13156,8 @@ var LINES = {
       return;
     }
     state[which] = name;
+    state.spot = null;                  /* 새로 고른 역으로 경로가 뜨면 이전 강조 링은 지운다 */
+    useNowTime();
     closeSheet();
     if (state.from && state.to) { toRoute(); }
     else { toMap(); refreshMarks(); toast((which === 'from' ? '출발역' : '도착역') + ' ' + name + ' 선택됨 · ' + (which === 'from' ? '도착역' : '출발역') + '을 골라주세요'); }
@@ -12698,6 +13285,12 @@ var LINES = {
       var tabBtn = t.closest('.tabbtn');
       if (tabBtn) { showTab(tabBtn.dataset.tab); return; }
 
+      if (t.closest('[data-savemode]')) {
+        var so = routeOptions(state.from, state.to);
+        state.mode = (so && so.cheap && so.cheap.mode === 'mixed') ? 'cheap' : 'mixed';
+        toRoute();
+        return;
+      }
       if (t.closest('[data-menu]')) { openMenu(); return; }
       if (t.closest('[data-favpanel]')) { closeSheet(); openFavPanel(); return; }
       if (t.closest('[data-timeopen]')) { openTimeModal(t.closest('[data-timeopen]').dataset.timeopen); return; }
@@ -12709,6 +13302,39 @@ var LINES = {
       if (tmDay) { timeDraft().day = tmDay.dataset.tmday; renderTimeModal(); return; }
       var tmFlag = t.closest('[data-tmflag]');
       if (tmFlag) { toggleTimeFlag(tmFlag.dataset.tmflag); return; }
+      var ampmBtn = t.closest('[data-tmampm]');
+      if (ampmBtn) {
+        var td = timeDraft(), wantPm = ampmBtn.dataset.tmampm === 'pm';
+        if (wantPm && td.hh < 12) td.hh += 12;
+        if (!wantPm && td.hh >= 12) td.hh -= 12;
+        td.flag = null;
+        renderTimeModal();
+        return;
+      }
+      var hBtn = t.closest('[data-tmh]');
+      if (hBtn) {
+        var td2 = timeDraft(), hv = parseInt(hBtn.dataset.tmh, 10);
+        if (isFinite(hv)) {
+          var pm = td2.hh >= 12;
+          td2.hh = (hv % 12) + (pm ? 12 : 0);
+          td2.flag = null;
+        }
+        renderTimeModal();
+        return;
+      }
+      var mBtn = t.closest('[data-tmm]');
+      if (mBtn) {
+        var td3 = timeDraft(), mv = parseInt(mBtn.dataset.tmm, 10);
+        if (isFinite(mv)) { td3.mm = mv; td3.flag = null; }
+        renderTimeModal();
+        return;
+      }
+      if (t.closest('[data-tmnow]')) {
+        var tw = timeDraft(), dn = new Date();
+        tw.hh = dn.getHours(); tw.mm = dn.getMinutes(); tw.day = dayKind(dn); tw.flag = null;
+        renderTimeModal();
+        return;
+      }
       var wheel = t.closest('[data-wheel]');
       if (wheel) {
         var td = timeDraft(), wv = parseInt(wheel.dataset.w, 10);
@@ -12782,8 +13408,13 @@ var LINES = {
           var fr = route(state.from, state.to, 'free');
           if (!fr) { toast('사원증으로 갈 수 없는 구간이에요'); return; }
         }
+        if (md === 'mixed') {
+          var mo = routeOptions(state.from, state.to);
+          if (!mo || !mo.mixed) { toast('이 구간은 사원증 혼합 경로가 없어요'); return; }
+        }
         state.mode = md;
         renderRoute();
+        if (state.tab === 'map' && window.__METRO__) refreshMarks('main');
         return;
       }
 
@@ -12851,7 +13482,24 @@ var LINES = {
         resetComputeCache();
         closePanel();
         refreshMarks();
-        if (state.tab === 'property') renderProperty(); else if (state.screen === 'route') { state.mode = 'free'; renderRoute(); } else renderMap();
+        state.centerDepot = true;
+        if (state.tab === 'property') renderProperty();
+        else if (state.screen === 'route') { state.mode = 'free'; renderRoute(); }
+        else {
+          renderMap();
+          /* 노선도에서는 사업소가 화면 정중앙(아래 탭바 제외)에 오도록 */
+          var dpp = depotPoint();
+          if (dpp) {
+            var ms0 = mapSize('main'), mm0 = MAP('main');
+            var kk2 = clamp(Math.max(mm0.view.k, 0.75), minK('main'), maxK('main'));
+            mm0.view.k = kk2;
+            mm0.view.tx = ms0.w / 2 - dpp.x * kk2;
+            mm0.view.ty = (ms0.h - 56) / 2 - 18 - dpp.y * kk2;
+            applyTransform('main');
+            refreshMarks('main');
+          }
+        }
+        state.centerDepot = false;
         toast('근무지를 ' + depotObj().name + '(으)로 바꿨어요');
         return;
       }
@@ -12865,6 +13513,18 @@ var LINES = {
         state.expanded = state.expanded === nm2 ? null : nm2;
         var b2 = $('#panelBody');
         if (b2) b2.innerHTML = xferBody();
+        moveMapToStation(nm2);
+        /* 고른 역이 지도에서 바로 보이도록 목록을 닫고 내려간다 */
+        closePanel();
+        toast(nm2 + '역 위치를 지도에 표시했어요');
+        return;
+      }
+      var xf = t.closest('[data-xflt]');
+      if (xf) {
+        state.xflt = state.xflt === xf.dataset.xflt ? null : xf.dataset.xflt;
+        state.expanded = null;
+        var b3 = $('#panelBody');
+        if (b3) b3.innerHTML = xferBody();
         return;
       }
       if (t.closest('[data-stationopen]')) { closeSheet(); openStation(t.dataset.stationopen); return; }
@@ -12890,11 +13550,14 @@ var LINES = {
         state.depot = e.target.value;
         state.pick = null;
         resetComputeCache();
+        state.centerDepot = true;      /* 고른 사업소를 지도 가시 영역 정중앙에 */
         renderProperty();
+        state.centerDepot = false;
         return;
       }
       if (e.target.id === 'rgSi') {
         state.rf = { si: e.target.value || null, gu: null, dong: null };
+        state.area = null;
         state.pick = null; state.propLimit = 200;
         renderProperty();
         return;
@@ -12902,12 +13565,14 @@ var LINES = {
       if (e.target.id === 'rgGu') {
         state.rf.gu = e.target.value || null;
         state.rf.dong = null;
+        state.area = null;
         state.pick = null; state.propLimit = 200;
         renderProperty();
         return;
       }
       if (e.target.id === 'rgDong') {
         state.rf.dong = e.target.value || null;
+        state.area = null;
         state.pick = null; state.propLimit = 200;
         renderProperty();
         return;
@@ -12953,6 +13618,8 @@ var LINES = {
       var pin = nearestPin(sx, sy, 26);
       if (pin) {
         if (pin.kind === 'region') {
+          state.area = pin.level === 'dong' ? { si: pin.si, gu: pin.gu, dong: pin.dong }
+            : pin.level === 'gu' ? { si: pin.si, gu: pin.gu, dong: null } : null;
           var sub = (pin.items || []).filter(function (x) { return pointOf(x); });
           var f2 = fitPins(sub, 'prop');
           if (f2) {
@@ -12975,6 +13642,10 @@ var LINES = {
     } else {
       var hit = nearestStation(sx, sy, 26, mid);
       if (hit) openStation(hit);
+      else if (state.spot) {              /* 지도 빈 공간을 누르면 강조 링을 즉시 지운다 */
+        state.spot = null;
+        refreshMarks(mid);
+      }
     }
   }
 
@@ -13113,9 +13784,11 @@ var LINES = {
   if (typeof window !== 'undefined') {
     window.__METRO__ = {
       route: route, compute: compute, LISTINGS: LISTINGS, NOTICES: NOTICES, stationMap: stationMap,
-      DONG_IDX: DONG_IDX, regionOf: regionOf,
+      DONG_IDX: DONG_IDX, regionOf: regionOf, regionAreaSvg: regionAreaSvg,
       stationRows: stationRows, transferType: transferType, LINES: LINES, DEPOTS: DEPOTS,
-      feeFor: feeFor, buildJourney: buildJourney, state: state, PROJ: PROJ, ST: ST,
+      feeFor: feeFor, fareOf: fareOf, fareParts: fareParts, routeOptions: routeOptions, quickExitBlock: quickExitBlock,
+      mixedRoute: mixedRoute, boundaries: boundaries, hasPassLine: hasPassLine, fitRouteView: fitRouteView,
+      buildJourney: buildJourney, state: state, PROJ: PROJ, ST: ST,
       buildMapSvg: buildMapSvg, allItems: allItems, propertyList: propertyList,
       searchNames: searchNames, terminusOf: terminusOf, renderMap: renderMap, renderRoute: renderRoute,
       renderProperty: renderProperty, renderInfo: renderInfo, openStation: openStation,
@@ -13136,7 +13809,7 @@ var LINES = {
       toggleStationRealMap: toggleStationRealMap, setPropRealMap: setPropRealMap,
       realMapStation: realMapStation, applyMapMetrics: applyMapMetrics, updateLabelTier: updateLabelTier,
       buildLabels: buildLabels, HAN: HAN, fitPins: fitPins, openSheet: openSheet, mapSegments: mapSegments,
-      SCHED: SCHED, STINFO: STINFO, stInfo: stInfo, QEX: QEX, quickExitBlock: quickExitBlock, tripSchedule: tripSchedule, headwayAt: headwayAt,
+      SCHED: SCHED, STINFO: STINFO, stInfo: stInfo, tripSchedule: tripSchedule, headwayAt: headwayAt,
       waitFor: waitFor, phaseOf: phaseOf,
       legPlan: legPlan, firstLastAt: firstLastAt, hmOf: hmOf, toMin: toMin, dayKind: dayKind,
       lineTagSvg: lineTagSvg, contrastOn: contrastOn, renderTimeModal: renderTimeModal,
@@ -13154,6 +13827,7 @@ var LINES = {
     };
   }
 })();
+
 
 /* ===== PC 화면 ===== */
 /* 메트로홈 PC — 실제 지도(Leaflet + OSM/CARTO 타일) 위에
@@ -13341,6 +14015,7 @@ var LINES = {
     map.on('click', function (ev) {
       if (S.meas && S.meas.on && S.tab === 'prop') { addMeasPoint(ev.latlng); return; }
       hideMapCard();
+      if (S.tab !== 'xfer') clearSpot();
     });
     scheduleChrome();
   }
@@ -13925,6 +14600,13 @@ var LINES = {
       if (!ll) return;
       L.circleMarker(ll, { pane: 'routePane', radius: 6.8, color: '#1246b8', weight: 2.6, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(layers.route);
     });
+    /* 사원증 혼합 — 카드로 나와 사원증으로 갈아타는 경계역 */
+    var mo = routeInfo();
+    if (mo && mo.d && mo.d.mixedOpt && mo.d.opt && mo.d.opt.boundary && COORD[mo.d.opt.boundary]) {
+      var mll = COORD[mo.d.opt.boundary];
+      L.circleMarker(mll, { pane: 'routePane', radius: 9, color: '#0f8f4d', weight: 2.6, fillColor: 'rgba(15,143,77,.18)', fillOpacity: 1, interactive: false }).addTo(layers.route);
+      addDiv(layers.route, mll, '<span class="mixPin">카드 → 사원증</span>', 'mixPinHolder');
+    }
     if (!allPts.length) { drawEndMarks(); return; }
     setRouteDim(true);
     drawEndMarks();
@@ -13967,20 +14649,30 @@ var LINES = {
     return sch ? Math.max(Math.round(r.min), sch.total) : Math.round(r.min);
   }
 
+  var MODE_LABEL = { fast: '최단시간', xfer: '최소환승', cheap: '최소요금', free: '사원증 무임', gtx: 'GTX-A' };
+  function modeOpt(mode, d) {
+    var o = d.options || {};
+    return mode === 'fast' ? o.fast : mode === 'xfer' ? o.xfer : mode === 'cheap' ? o.cheap
+      : mode === 'gtx' ? o.gtx : o.free;
+  }
   function routeCard(mode, d) {
-    var r = mode === 'free' ? d.free : d.fast;
-    var on = d.mode === mode;
-    var label = mode === 'free' ? '사원증 무임' : '최단시간';
-    if (!r) {
+    var x = modeOpt(mode, d);
+    var o = d.options || {};
+    var on = d.mode === mode || (mode === 'cheap' && d.mode === 'mixed');
+    if (mode === 'cheap' && d.mode === 'cheap' && o.cheap && o.cheap.mode === 'mixed') on = true;
+    var label = MODE_LABEL[mode] || mode;
+    var save = (mode === 'cheap' && o.cheap === o.mixed && o.mixedSave > 0)
+      ? '<i class="cmpSave">' + group(o.mixedSave) + '원 절약</i>' : '';
+    if (!x) {
       return '<button class="cmp' + (on ? ' on' : '') + ' dead" data-act="mode" data-v="' + mode + '"' + (mode === 'free' ? ' aria-disabled="true"' : '') + '>' +
         '<span class="cmpT">' + label + '</span><span class="cmpN">불가</span>' +
         '<span class="cmpM">' + (mode === 'free' ? '사원증만으로 갈 수 없음' : '경로 없음') + '</span></button>';
     }
-    var fare = mode === 'free' ? '0원' : won(M.feeFor(r));
-    return '<button class="cmp' + (on ? ' on' : '') + (mode === 'free' && !d.free ? ' dead' : '') + '" data-act="mode" data-v="' + mode + '">' +
-      '<span class="cmpT">' + label + '</span>' +
-      '<span class="cmpN">' + routeTotal(r) + '<i>분</i></span>' +
-      '<span class="cmpM">환승 ' + (r.transfers || 0) + ' · ' + fare + '</span></button>';
+    var fare = x.fare === 0 ? '0원' : won(x.fare);
+    return '<button class="cmp' + (on ? ' on' : '') + '" data-act="mode" data-v="' + mode + '">' +
+      '<span class="cmpT">' + label + save + '</span>' +
+      '<span class="cmpN">' + routeTotal(x.r) + '<i>분</i></span>' +
+      '<span class="cmpM">환승 ' + (x.transfers || 0) + ' · ' + fare + '</span></button>';
   }
 
   function legsHTML(info) {
@@ -14150,11 +14842,18 @@ var LINES = {
       return html;
     }
 
-    /* 무임 / 최단 비교 */
-    html += '<div class="cmpRow">' + routeCard('free', d) + routeCard('fast', d) + '</div>';
+    /* 최단시간 · 최소환승 · (GTX-A) · 최소요금 · 사원증 무임 */
+    var gtxRow = (d.options && d.options.gtx && d.options.gtx.r !== (d.options.fast && d.options.fast.r)
+      && d.options.gtx.fare > (d.options.fast ? d.options.fast.fare : 0)) ? routeCard('gtx', d) : '';
+    html += '<div class="cmpRow">' + routeCard('fast', d) + routeCard('xfer', d) + gtxRow +
+      routeCard('cheap', d) + routeCard('free', d) + '</div>';
 
     /* 히어로 */
-    var fareTxt = mode === 'free' ? '사원증 0원' : '카드 ' + won(M.feeFor(r));
+    var opt = d.opt || {};
+    var isMixed = !!d.mixedOpt;
+    var isFreeNow = mode === 'free' || (opt.fare === 0 && !isMixed);
+    var fareTxt = isFreeNow ? '사원증 0원' : (isMixed ? '사원증 혼합 ' + won(opt.fare) : '카드 ' + won(opt.fare));
+    var farParts = opt.detail ? M.fareParts(opt.detail).join(' + ') + ' = ' + won(opt.fare) : '';
     html += '<div class="hero">' +
       '<div class="hEnds">' + esc(S.from) + '<i>→</i>' + esc(S.to) + '</div>' +
       '<div class="hNum"><b>' + total + '</b><i>분</i>' +
@@ -14164,15 +14863,26 @@ var LINES = {
         '<div><span>출발</span><b>' + (sch ? M.hmOf(sch.board0) : '--:--') + '</b></div>' +
         '<em>→</em>' +
         '<div><span>도착</span><b>' + (sch ? M.hmOf(sch.arrive) : '--:--') + '</b></div>' +
-        '<div class="hFare ' + (mode === 'free' ? 'free' : 'paid') + '">' + fareTxt + '</div>' +
+        '<div class="hFare ' + (isFreeNow ? 'free' : 'paid') + '">' + fareTxt + '</div>' +
       '</div>' +
       '<p class="hSub">' + dayTxt + (flagTxt ? ' · ' + flagTxt : '') +
         (sch ? ' · 첫차 ' + M.hmOf(sch.legs[0].first) + ' · 막차 ' + M.hmOf(sch.legs[0].last) : '') + '</p>' +
       (sch && !sch.ok ? '<p class="hWarn">첫차 전이거나 막차가 끊긴 시각이에요. 다른 시각으로 다시 계산해 보세요.</p>' : '') +
+      (farParts ? '<p class="hFareParts" style="margin:6px 0 0;font-size:10.5px;color:#93a3b8;font-weight:700">' + farParts + '</p>' : '') +
+      (!isFreeNow && opt.mixed && d.options.mixedSave > 0
+        ? '<p class="hWarn" style="color:#0f6b3a">사원증 혼합 시 ' + group(d.options.mixedSave) + '원 절약 · ' + won(d.fast.fare) + ' → ' + won(d.options.mixed.fare) + '</p>' : '') +
       '</div>';
 
     /* 안내 카드 */
-    if (mode === 'free') {
+    if (isMixed) {
+      var mxo = opt, mb = mxo.boundary;
+      html += '<div class="mixNote"><b>사원증 혼합 · ' + won(mxo.fare) + '</b>' +
+        '<p>' + (mxo.dir === 'paidLast'
+          ? esc(S.from) + '에서 사원증으로 타고 ' + esc(mb) + '까지 간 뒤, ' + esc(mb) + '에서 사원증 태그아웃 → 교통카드로 다시 들어가 ' + esc(S.to) + '까지 이동합니다.'
+          : esc(S.from) + '에서 교통카드로 타고 ' + esc(mb) + '까지 간 뒤, ' + esc(mb) + '에서 카드 태그아웃 → 사원증으로 다시 들어가 ' + esc(S.to) + '까지 이동합니다.') + '</p>' +
+        '<p class="mixSub">사원증은 입구 태그 없이 출구 태그만으로도 나갈 수 있어요. ' +
+        (d.options.mixedSave > 0 ? won(d.fast.fare) + ' → ' + won(mxo.fare) + ' (' + group(d.options.mixedSave) + '원 절약)' : '') + '</p></div>';
+    } else if (mode === 'free') {
       var gf = gateNames(S.from), gt = gateNames(S.to);
       html += '<div class="note ok"><b>사원증으로 끝까지</b><p>' +
         (gf === gt ? esc(gf) + ' 개찰구를 사원증으로 통과합니다.' : '출발역·도착역 개찰구를 사원증으로 통과합니다.') + ' ' +
@@ -14185,11 +14895,14 @@ var LINES = {
     } else {
       var fromPass = (M.stationMap.get(S.from) || []).some(function (x) { return isPass(x.op); });
       var toPass = (M.stationMap.get(S.to) || []).some(function (x) { return isPass(x.op); });
-      var why = d.free ? '최단 경로가 더 빠르지만 타사 구간·환승게이트를 지나 운임이 붙습니다.'
+      var why = d.free ? '사원증으로는 ' + fmt(d.free.min) + ' 걸립니다. 이 경로는 타사 구간·환승게이트를 지나 운임이 붙습니다.'
         : (!fromPass || !toPass) ? esc(!fromPass ? S.from : S.to) + '역은 사원증으로 열리지 않는 게이트입니다.'
           : '두 역 사이에 사원증만으로 지나갈 수 없는 구간이 있습니다.';
-      html += '<div class="note warn"><b>사원증 무임 불가</b><p>' + why + '</p>' +
-        (d.free ? '' : '<p class="nSub">사원증 경로를 보려면 서울교통공사·인천 1·2호선 역을 출발·도착으로 골라 보세요.</p>') + '</div>';
+      html += '<div class="note warn"><b>' + (d.free ? '사원증보다 빠른 경로' : '사원증 무임 불가') + '</b><p>' + why + '</p>' +
+        (d.free ? '' : '<p class="nSub">사원증 경로를 보려면 서울교통공사·인천 1·2호선 역을 출발·도착으로 골라 보세요.</p>') +
+        (d.options && d.options.mixed && d.options.mixedSave > 0
+          ? '<p class="nSub">사원증 혼합으로 ' + group(d.options.mixedSave) + '원 아낄 수 있어요 — ' + esc(d.options.mixed.boundary) +
+            '에서 카드 태그아웃 후 사원증으로 갈아타면 ' + won(d.fast.fare) + ' → ' + won(d.options.mixed.fare) + '. <b class="mixGo" data-act="mixmode">혼합 경로 보기</b></p>' : '') + '</div>';
     }
 
     /* 타임라인 */
@@ -14646,6 +15359,7 @@ var LINES = {
   function refreshMap() {
     if (!map) return;
     drawEndMarks();
+    updateMixBadge();
     document.getElementById('map').classList.toggle('tab-prop', S.tab === 'prop');
     if (S.tab === 'prop') {
       drawRegionArea();
@@ -14664,6 +15378,19 @@ var LINES = {
       if (layers.area) layers.area.clearLayers();
       routeState.line = null;
     }
+  }
+
+  /* 지도 위 절약 배지 — 사원증 혼합으로 아낄 수 있는 금액 */
+  function updateMixBadge() {
+    var el = document.getElementById('mixBadge');
+    if (!el) return;
+    if (!S.from || !S.to || S.from === S.to || S.tab !== 'route') { el.hidden = true; return; }
+    syncState();
+    var o = M.routeOptions(S.from, S.to);
+    if (!o || !o.mixed || !(o.mixedSave > 0)) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = '<b>' + group(o.mixedSave) + '원 절약</b><span>사원증 혼합 ' + won(o.mixed.fare) + ' · ' + esc(o.mixed.boundary) + ' 전환</span>';
+    el.onclick = function () { handleAction('mixmode', null, el); };
   }
 
   function scanPins() {
@@ -15179,6 +15906,12 @@ var LINES = {
         syncState();
         if (v === 'free' && !M.routeData().free) { toast('이 구간은 사원증만으로 갈 수 없어요'); break; }
         S.mode = v; renderPane(); refreshMap(); break;
+      case 'mixmode': {
+        syncState();
+        var mo = M.routeOptions(S.from, S.to);
+        if (!mo || !mo.mixed) { toast('이 구간은 사원증 혼합 경로가 없어요'); break; }
+        S.mode = 'cheap'; renderPane(); refreshMap(); break;
+      }
       case 'copy': copyRoute(); break;
       case 'draw': drawRouteTo('force'); toast('지도에 경로를 표시했어요'); break;
       case 'fit': fitNetwork(); break;
@@ -15342,6 +16075,7 @@ var LINES = {
     renderPane();
     if (map && S.tab === 'route') drawRouteTo();
     drawEndMarks();
+    updateMixBadge();
   }
 
   function resetRegion() {
@@ -15458,6 +16192,7 @@ var LINES = {
   /* 상단 메트로홈 로고 — 처음 화면(노선·경로 탭, 출발·도착 비움, 기본 지도 뷰)으로 */
   function goHome() {
     closePopup(); closePicker(); hideMapCard();
+    clearSpot();
     S.tab = 'route';
     S.from = null; S.to = null; S.mode = 'free';
     S.q = ''; S.pick = null; S.pf = false; S.scope = null;
