@@ -341,6 +341,12 @@ b,strong{font-weight:800}
 .hFare.paid{background:#fdeceb;color:#b23a2c}
 .hSub{margin:7px 0 0;font-size:10.8px;color:var(--muted)}
 .hWarn{margin:6px 0 0;font-size:11px;color:var(--fee);font-weight:700}
+/* ◀ 이전 열차 / 다음 열차 ▶ — 시각을 직접 고치지 않고 앞·뒤 열차로 옮긴다 */
+.hStep{display:flex;gap:7px;margin-top:8px}
+.tsBtn{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;background:#fff;border:1px solid #dbe4f0;border-radius:10px;padding:7px 6px;font-size:11.5px;font-weight:800;color:#33465e;cursor:pointer}
+.tsBtn b{font-size:12.5px;font-weight:900;letter-spacing:-.3px;color:var(--ink)}
+.tsBtn:hover{background:#eef3fa}
+.tsBtn[disabled]{opacity:.42;cursor:default}
 
 .note{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:11.8px;line-height:1.5}
 .note b{display:block;font-size:12.3px;margin-bottom:2px}
@@ -2471,8 +2477,9 @@ var LINES = {
     return (stationMap.get(name) || []).some(function (x) { return isPass(x.op); });
   }
 
-  /* 한쪽 출발점에서 전체 그래프(또는 무임 그래프)를 훑는 다익스트라 — 역마다 다시 돌리지 않는다 */
-  function walkFrom(name, freeOnly) {
+  /* 한쪽 출발점에서 전체 그래프(또는 무임·유료 그래프)를 훑는 다익스트라 — 역마다 다시 돌리지 않는다.
+     freeOnly: 무임 간선만(사원증으로 지나갈 수 있는 구간), paidOnly: 유료 간선만(카드로만 지나가는 구간). */
+  function walkFrom(name, freeOnly, paidOnly) {
     var dist = {}, prev = {}, pq = [];
     function push(n, d) { dist[n] = d; pq.push([d, n]); }
     (stationMap.get(name) || []).forEach(function (x) {
@@ -2487,6 +2494,7 @@ var LINES = {
       for (var i = 0; i < es.length; i++) {
         var e = es[i];
         if (freeOnly && !e.free) continue;
+        if (paidOnly && e.free) continue;
         var nd = d + e.min;
         if (dist[e.to] == null || nd < dist[e.to] - 0.0001) {
           dist[e.to] = nd; prev[e.to] = u; pq.push([nd, e.to]);
@@ -2518,42 +2526,69 @@ var LINES = {
     return null;
   }
   function mixedOne(paidEnd, freeEnd, dir, base) {
-    var A = walkFrom(paidEnd, false);      /* 카드로 갈 수 있는 모든 곳 */
-    var F = walkFrom(freeEnd, true);       /* 사원증으로 갈 수 있는 곳 */
-    var day = curDay(), best = null;
+    /* 카드 구간은 ‘사원증 구간이 끝나는 역’에서 시작한다. 카드 쪽은 유료 간선만 밟고 훑으므로
+       (A) 경계역 B에서 카드를 찍고 들어가면 그 다음 간선이 곧 유료 구간이다. 이렇게 하지 않으면
+       구파발→사평에서 3호선 **옥수**처럼 사원증으로도 그냥 지나갈 수 있는 역에서 갈아타라고
+       안내하는 오류가 난다(옥수~고속터미널도 3호선 무임 구간이라 카드를 찍을 이유가 없다). */
+    var A = walkFrom(paidEnd, false, true); /* 카드로만 나아갈 수 있는 곳 — 첫 간선이 유료 */
+    var F = walkFrom(freeEnd, true);        /* 사원증으로 지나갈 수 있는 곳 */
+    var day = curDay(), best = null, pool = [];
     /* 후보를 고르는 기준 — ‘무조건 싼 것’이 아니라 시간을 돈으로 환산한 가치.
-       추가 1분에 20원, 환승 1회 추가에 100원(태그아웃·재승차 포함)을 패널티로 본다.
-       그래서 100원 아끼자고 15분 돌아가는 경로가 선택되지 않는다. */
+       1분에 40원, 환승 1회 추가에 120원(태그아웃·재승차 포함)을 패널티로 본다. */
     var VAL_MIN = 40, VAL_XFER = 120;
-    boundaries().forEach(function (B) {
-      if (B === paidEnd) return;
-      var an = bestAt(A, B), fn = bestAt(F, B);
-      if (!an || !fn) return;
-      var paidP = chain(A, an.node);
-      var f = fareOf(paidP, day);
-      var total = an.d + 5 + fn.d;
-      /* 경계역은 카드 노선(B|A)과 사원증 노선(B|B) 두 노드를 모두 남겨야 전환 간선이 생긴다 */
+    var baseFare = base ? (base.cardFare != null ? base.cardFare : base.fare) : 0;
+    var baseMin = base ? (base.sMin || base.min || 0) : 0;
+    function joinAt(head, tailRev) {
+      var out = head.slice();
+      if (tailRev.length && out.length && tailRev[0] === out[out.length - 1]) tailRev = tailRev.slice(1);
+      return out.concat(tailRev);
+    }
+    stationMap.forEach(function (lines, B) {
+      if (B === paidEnd || B === freeEnd) return;
+      var fn = bestAt(F, B);                       /* 사원증으로 B에 닿는 노드 */
+      if (!fn) return;
+      var an = null;                               /* 카드로 B에서 출발(도착)하는 유료 노드 */
+      lines.forEach(function (x) {
+        var k = key(B, x.line), d = A.dist[k];
+        if (d != null && (!an || d < an.d)) an = { node: k, d: d };
+      });
+      if (!an) return;
+      var paidP = chain(A, an.node);               /* paidEnd → … → B (첫 간선이 유료) */
+      var freeP = chain(F, fn.node);               /* freeEnd → … → B (전부 무임) */
       var nodes = dir === 'paidFirst'
-        ? paidP.concat(chain(F, fn.node).slice().reverse())
-        : chain(F, fn.node).concat(paidP.slice().reverse());
-      if (!nodes.length || nodes[0].split('|')[0] !== from_(dir, paidEnd, freeEnd)) return;
+        ? joinAt(paidP, freeP.slice().reverse())   /* 카드 구간 먼저, B에서 사원증으로 */
+        : joinAt(freeP, paidP.slice().reverse());  /* 사원증 구간 먼저, B에서 카드로 */
+      if (!nodes.length) return;
+      if (nodes[0].split('|')[0] !== from_(dir, paidEnd, freeEnd)) return;
+      if (nodes[nodes.length - 1].split('|')[0] !== (dir === 'paidFirst' ? freeEnd : paidEnd)) return;
+      var f = fareOf(paidP, day);
+      var total = an.d + 5 + fn.d;                 /* +5분 = 태그아웃 + 재승차 */
       var r = summarize(nodes, total);
-      var sch = null;
-      try { sch = tripSchedule(buildJourney(nodes), state.time); } catch (e) { sch = null; }
-      var reqMin0 = state.time ? (state.time.hh * 60 + state.time.mm) : 0;
-      var sMin = sch ? Math.max(r.min, sch.arrive - reqMin0) : r.min;
-      var xfers = r.transfers;
-      var cand = { fare: f.fare, detail: f, min: total, sMin: sMin, sch: sch, r: r, nodes: nodes,
-                   boundary: B, paidMin: an.d, freeMin: fn.d, paidP: paidP, freeP: chain(F, fn.node) };
+      var cand = { fare: f.fare, detail: f, min: total, sMin: total, sch: null, r: r, nodes: nodes,
+                   boundary: B, paidMin: an.d, freeMin: fn.d, paidP: paidP, freeP: freeP };
       if (base) {
-        var save = base.fare - cand.fare;
-        var extra = Math.max(0, cand.sMin - (base.sMin || base.min));
-        var xf = Math.max(0, xfers - (base.transfers || 0));
-        cand.score = save - VAL_MIN * extra - VAL_XFER * xf;
-        cand.save = save;
-        if (save < 100) return;                    /* 100원도 못 아끼면 볼 필요 없다 */
+        cand.save = baseFare - cand.fare;
+        if (cand.save < 100) return;               /* 100원도 못 아끼면 볼 필요 없다 */
+        cand.score = cand.save - VAL_MIN * Math.max(0, total - baseMin) -
+          VAL_XFER * Math.max(0, r.transfers - (base.transfers || 0));
       } else {
-        cand.score = -cand.fare * 100 - cand.sMin; /* 기준이 없으면 싼 것 우선 */
+        cand.score = -cand.fare * 100 - total;     /* 기준이 없으면 싼 것 우선 */
+      }
+      pool.push(cand);
+    });
+    /* 시각표(대기 포함)까지 반영한 최종 채점은 상위 후보만 한다 — 역이 수백 개라 전부 돌리면 느리다 */
+    pool.sort(function (a, b) { return b.score - a.score || a.fare - b.fare; });
+    pool.slice(0, 8).forEach(function (cand) {
+      var sch = null;
+      try { sch = tripSchedule(buildJourney(cand.nodes), state.time); } catch (e) { sch = null; }
+      var reqMin0 = state.time ? (state.time.hh * 60 + state.time.mm) : 0;
+      var sMin = sch ? Math.max(cand.min, sch.arrive - reqMin0) : cand.min;
+      cand.sch = sch; cand.sMin = sMin;
+      if (base) {
+        cand.score = cand.save - VAL_MIN * Math.max(0, sMin - baseMin) -
+          VAL_XFER * Math.max(0, cand.r.transfers - (base.transfers || 0));
+      } else {
+        cand.score = -cand.fare * 100 - sMin;
       }
       if (!best || cand.score > best.score || (cand.score === best.score && cand.fare < best.fare)) best = cand;
     });
@@ -2619,10 +2654,19 @@ var LINES = {
       return (a.cardFare != null ? a.cardFare : a.fare) - (b.cardFare != null ? b.cardFare : b.fare) ||
         a.sMin - b.sMin;
     })[0] || null;
-    var mx = mixedRoute(from, to, out.fast || out.card);
+    /* 절약액의 기준은 ‘실제로 카드로 갈 때 고를 경로’다 — 대기까지 넣어 가장 빨리 닿는 카드 경로.
+       GTX-A처럼 순수 운행시간만 짧고 대기가 긴 경로(구파발→사평 3,300원)를 기준으로 삼으면
+       절약액이 1,750원처럼 부풀려진다. */
+    var cardBase = cardCands.slice().sort(function (a, b) {
+      return (a.sMin || a.min) - (b.sMin || b.min) ||
+        (a.cardFare != null ? a.cardFare : a.fare) - (b.cardFare != null ? b.cardFare : b.fare);
+    })[0] || out.card;
+    out.base = cardBase;
+    out.baseFare = cardBase ? (cardBase.cardFare != null ? cardBase.cardFare : cardBase.fare) : 0;
+    var mx = mixedRoute(from, to, cardBase || out.fast);
     /* 가성비 필터 — 200원도 못 아끼거나, 늘어나는 시간 대비 1분에 30원도 못 아끼면 후보에서 뺀다 (대기 포함 기준) */
-    if (mx && out.fast) {
-      var saveW = out.fast.fare - mx.fare, extraW = Math.max(0, mx.sMin - out.fast.sMin);
+    if (mx && cardBase) {
+      var saveW = out.baseFare - mx.fare, extraW = Math.max(0, mx.sMin - cardBase.sMin);
       if (saveW < 200 || (extraW > 0 && saveW / extraW < 30)) mx = null;
     }
     if (mx) {
@@ -2632,7 +2676,7 @@ var LINES = {
     }
     var cands = [out.card, out.mixed, out.free].filter(Boolean);
     out.cheap = cands.slice().sort(function (a, b) { return a.fare - b.fare || a.sMin - b.sMin; })[0] || out.fast;
-    out.mixedSave = (out.mixed && out.fast) ? Math.max(0, out.fast.fare - out.mixed.fare) : 0;
+    out.mixedSave = (out.mixed && cardBase) ? Math.max(0, out.baseFare - out.mixed.fare) : 0;
     out.cardSave = (out.card && out.fast) ? Math.max(0, out.fast.fare - out.card.fare) : 0;
     out.save = (out.cheap && out.fast) ? Math.max(0, out.fast.fare - out.cheap.fare) : 0;
     return out;
@@ -11000,36 +11044,39 @@ var LINES = {
     ].filter(function (r) {
       if (!r.x) return false;
       if (r.k === 'free' && o.cheap && o.cheap.fare === 0) return false;   /* 최소요금이 이미 무임 */
-      if (r.k === 'mixed' && o.cheap === o.mixed) return false;            /* 최소요금 줄에 이미 표시 */
+      if (r.k === 'cheap' && o.cheap === o.mixed) return false;            /* 최소요금이 곧 사원증 혼합이면 혼합 줄에서 한 번만 */
       if (r.k === 'xfer' && o.fast && r.x.r === o.fast.r) return false;
       if (r.k === 'gtx' && !gtxWorth(o)) return false;                          /* 이득 없으면 GTX 카드 숨김 */
       if (r.k === 'gtx' && o.fast && r.x.r === o.fast.r) return false;
       return true;
     });
-    /* 같은 역 순서를 세 번(최단시간·최소환승·최소요금) 띄우지 않는다 */
+    /* 같은 역 순서를 세 번(최단시간·최소환승·최소요금) 띄우지 않는다.
+       단 사원증 혼합은 같은 길이라도 결제가 달라(카드 1,850원 ↔ 혼합 1,550원) 따로 보여 준다. */
     var seenPath = {};
     rows = rows.filter(function (r) {
-      var pth = r.x.r.nodes.join('>');
+      var pth = r.x.r.nodes.join('>') + (r.k === 'mixed' ? '|mix' : '');
       if (seenPath[pth]) return false;
       seenPath[pth] = 1;
       return true;
     });
     /* 다른 후보보다 느리면서 비싼 것도 아닌, 즉 ‘지배당하는’ 카드는 숨긴다.
-       (시간·요금 둘 다 나쁜 카드가 굳이 뜨던 문제) */
+       (시간·요금 둘 다 나쁜 카드가 굳이 뜨던 문제) — 사원증 혼합은 결제 방식 안내라
+       비교에서 다른 카드를 밀어내지 않는다. */
     rows = rows.filter(function (r) {
+      if (r.k === 'mixed') return true;
       var rs = r.x.sMin || r.x.min, rf = r.x.fare;
       return !rows.some(function (q) {
-        if (q === r) return false;
+        if (q === r || q.k === 'mixed') return false;
         var qs = q.x.sMin || q.x.min, qf = q.x.fare;
         return qf <= rf && qs <= rs + 0.5 && (qf < rf || qs < rs - 0.5);
       });
     });
     if (rows.length < 2) return '';
-    var cur = (d.mode === 'mixed') ? 'mixed' : (d.mode === 'cheap' && d.opt && d.opt.mode === 'mixed') ? 'cheap' : d.mode;
     var out = ['<div class="cmpCard"><div class="cmpHead">경로 비교<span>눌러서 바꾸기</span></div>'];
     rows.forEach(function (r) {
-      var on = r.k === 'mixed' ? (d.mode === 'mixed' || cur === 'mixed') : (r.k === cur && !(r.k === 'cheap' && o.cheap === o.mixed));
-      if (r.k === 'cheap' && o.cheap === o.mixed) on = d.mode !== 'fast' && d.mode !== 'xfer' && d.mode !== 'free';
+      var on = r.k === 'mixed'
+        ? (d.mode === 'mixed' || (d.mode === 'cheap' && o.cheap === o.mixed))
+        : (r.k === d.mode && !(r.k === 'cheap' && o.cheap === o.mixed));
       var fare = r.x.fare === 0 ? '0원' : won(r.x.fare);
       var pad = r.x.audit;
       var freeTag = (pad && pad.ok) ? '사원증 0원'
@@ -11047,6 +11094,13 @@ var LINES = {
     return out.join('');
   }
 
+  /* 카드 기준 요금 — 절약액을 견줄 때 쓰는 값(대기 포함 가장 빠른 카드 경로). 없으면 최단시간 요금. */
+  function baseFareOf(opts) {
+    if (!opts) return 0;
+    if (opts.baseFare != null) return opts.baseFare;
+    return opts.fast ? opts.fast.fare : 0;
+  }
+
   function mixedNote(from, to, o, opts) {
     var b = o.boundary;
     var msw = mixSwitch(o.dir);
@@ -11059,8 +11113,55 @@ var LINES = {
     return '<div class="noteCard ok mix"><b>' + msw.label + ' · 사원증 혼합 ' + won(o.fare) + '</b><p>' + body + '</p>' +
       '<p class="mixSub">' + split + '. 사원증은 입구 태그 없이 출구 태그만으로도 나갈 수 있어요. ' +
       (o.freeMin > 0 ? '무임 구간 약 ' + Math.round(o.freeMin) + '분 · ' : '') +
-      (opts && opts.mixedSave > 0 ? won(opts.fast.fare) + ' → ' + won(o.fare) + ' (' + group(opts.mixedSave) + '원 절약)' : '전 구간 카드 ' + won(opts ? opts.card.fare : o.fare)) +
+      (opts && opts.mixedSave > 0 ? won(baseFareOf(opts)) + ' → ' + won(o.fare) + ' (' + group(opts.mixedSave) + '원 절약)' : '전 구간 카드 ' + won(opts ? opts.card.fare : o.fare)) +
       '</p></div>';
+  }
+
+  /* 현재 경로·시각에서 ‘바로 앞/뒤 열차’의 승차 시각 — 이전/다음 열차 버튼이 쓴다.
+     실제 열차 목록이 있는 노선은 그 목록에서, 나머지는 배차 간격으로 구한다. */
+  function adjacentTrains(j, sch, tw) {
+    if (!j || !j.legs || !j.legs.length || !sch || !sch.legs || !sch.legs.length) return null;
+    var L = sch.legs[0];
+    var day = (tw && tw.day) || 'wd';
+    var cur = L.board;
+    var tt = trainLegs(L.line, day, L.from, L.to);
+    var prev = null, next = null, i;
+    if (tt && tt.length) {
+      for (i = 0; i < tt.length; i++) {
+        if (tt[i].dep < cur - 0.4) prev = tt[i].dep;
+        else if (next == null && tt[i].dep > cur + 0.4) { next = tt[i].dep; break; }
+      }
+    } else {
+      var hv = L.hv || headwayAt(L.line, day, cur) || 5;
+      prev = cur - hv;
+      next = cur + hv;
+    }
+    return { prev: prev, next: next, board: cur };
+  }
+
+  /* ◀ 이전 열차 / 다음 열차 ▶ — 바로 앞·뒤 열차의 승차 시각으로 옮기고 경로를 다시 계산한다 */
+  function stepTrain(dir) {
+    var d = routeData();
+    if (!d || !d.r) return;
+    var tw = state.time || { base: 'dep', day: 'wd', hh: 0, mm: 0, flag: null };
+    var j = buildJourney(d.r.nodes);
+    var sch = tripSchedule(j, tw);
+    var adj = adjacentTrains(j, sch, tw);
+    if (!adj) return;
+    var target = dir > 0 ? adj.next : adj.prev;
+    if (target == null) {
+      toast(dir > 0 ? '이 경로의 다음 열차가 없어요 (막차)' : '이전 열차가 없어요 (첫차)');
+      return;
+    }
+    var ref = (tw.base === 'arr') ? sch.arrive : sch.board0;
+    /* 요청 시각을 같은 폭만큼 옮긴다 — 화면의 출발·도착 시각은 요청 시각에서 계산되므로
+       ‘지금 보이는 출발 시각 + 간격’을 그대로 더하면 정확히 앞·뒤 열차에 앉는다. */
+    var reqNow = (tw.hh || 0) * 60 + (tw.mm || 0);
+    var nm = Math.round(reqNow + (target - adj.board));
+    if (nm < 0 || nm > 1439) { toast('그 시각에는 이 경로의 열차가 없어요'); return; }
+    state.time = { base: tw.base || 'dep', day: tw.day || 'wd', hh: Math.floor(nm / 60), mm: nm % 60, flag: null };
+    renderRoute();
+    toast(hmOf(target) + ' 열차 기준으로 다시 계산했어요');
   }
 
   function renderRoute() {
@@ -11090,13 +11191,14 @@ var LINES = {
     var fareTxt = isFree ? '사원증 0원' : (isMixed ? '사원증 혼합 ' + won(o.fare) : '카드 ' + won(o.fare));
     var fareNote = '';
     if (!isFree) {
-      if (isMixed && opts.mixedSave > 0) fareNote = '사원증 혼합 시 ' + group(opts.mixedSave) + '원 절약 · ' + won(d.fast.fare) + ' → ' + won(o.fare);
-      else if (opts.mixed && opts.mixedSave > 0) fareNote = '사원증 혼합으로 ' + group(opts.mixedSave) + '원 아낄 수 있어요 · ' + won(d.fast.fare) + ' → ' + won(opts.mixed.fare);
+      if (isMixed && opts.mixedSave > 0) fareNote = '사원증 혼합 시 ' + group(opts.mixedSave) + '원 절약 · ' + won(baseFareOf(opts)) + ' → ' + won(o.fare);
+      else if (opts.mixed && opts.mixedSave > 0) fareNote = '사원증 혼합으로 ' + group(opts.mixedSave) + '원 아낄 수 있어요 · ' + won(baseFareOf(opts)) + ' → ' + won(opts.mixed.fare);
       else if (d.free) fareNote = '무임 경로 ' + fmt(d.free.min) + '보다 ' + Math.max(1, Math.round(d.free.min - r.min)) + '분 빨라요';
     }
 
     var tw = state.time || { base: 'dep', day: 'wd', hh: 0, mm: 0, flag: null };
     var sch = tripSchedule(j, tw);
+    var adj = sch ? adjacentTrains(j, sch, tw) : null;
     var totalMin = sch ? Math.max(min, sch.total) : min;
     var depTxt = sch ? hmOf(sch.board0) : clock(0);
     var arrTxt = sch ? hmOf(sch.arrive) : clock(min);
@@ -11167,7 +11269,7 @@ var LINES = {
     } else if (opts.mixed && opts.mixedSave > 0) {
       warn = '<div class="noteCard tip"><b>사원증 혼합으로 ' + group(opts.mixedSave) + '원 절약</b><p>' +
         esc(opts.mixed.boundary) + '에서 ' + mixSwitch(opts.mixed.dir).tipTurn + ' ' +
-        won(d.fast.fare) + ' → ' + won(opts.mixed.fare) + '입니다. ' +
+        won(baseFareOf(opts)) + ' → ' + won(opts.mixed.fare) + '입니다. ' +
         '<b class="mixGo" data-mode="mixed">혼합 경로 보기</b></p></div>';
     } else {
       /* 이 경로를 고르면 사원증으로 그냥 통과할 수 없다 — 어느 환승에서 막히는지 적는다 */
@@ -11207,6 +11309,12 @@ var LINES = {
               '<button class="clockBtn" data-timeopen="dep"><span>출발</span><b>' + depTxt + '</b><i>▾</i></button>' +
               '<button class="clockBtn" data-timeopen="arr"><span>도착</span><b>' + arrTxt + '</b><i>▾</i></button>' +
             '</div>' +
+            (adj ? '<div class="trainStep">' +
+              '<button class="tsBtn" data-trainstep="-1"' + (adj.prev != null ? '' : ' disabled') + '>' +
+                '<i>◀</i> 이전 열차' + (adj.prev != null ? ' <b>' + hmOf(adj.prev) + '</b>' : '') + '</button>' +
+              '<button class="tsBtn" data-trainstep="1"' + (adj.next != null ? '' : ' disabled') + '>' +
+                '다음 열차 ' + (adj.next != null ? '<b>' + hmOf(adj.next) + '</b> ' : '') + '<i>▶</i></button>' +
+            '</div>' : '') +
             '<p class="timeMeta">' + dayTxt + (flagTxt ? ' · ' + flagTxt + ' 기준' : '') +
               (sch ? ' · 첫차 ' + hmOf(sch.legs[0].first) + ' · 막차 ' + hmOf(sch.legs[0].last) : '') + '</p>' +
             waitWarn +
@@ -13848,6 +13956,11 @@ var LINES = {
       if (t.closest('[data-menu]')) { openMenu(); return; }
       if (t.closest('[data-favpanel]')) { closeSheet(); openFavPanel(); return; }
       if (t.closest('[data-timeopen]')) { openTimeModal(t.closest('[data-timeopen]').dataset.timeopen); return; }
+      var tsBtn = t.closest('[data-trainstep]');
+      if (tsBtn) {
+        if (!tsBtn.disabled && !/\bdisabled\b/.test(tsBtn.className || '')) stepTrain(parseInt(tsBtn.dataset.trainstep, 10));
+        return;
+      }
       if (t.closest('[data-tmcancel]')) { closeTimeModal(); return; }
       if (t.closest('[data-tmok]')) { commitTime(); return; }
       var tmBase = t.closest('[data-tmbase]');
@@ -14303,10 +14416,21 @@ var LINES = {
       document.addEventListener('mouseup', up);
     });
 
+    var wheelAcc = 0, wheelAt = 0;    /* 마우스 휠 한 칸 = 한 단계 (누적량·마지막 확대 시각) */
     wrap.addEventListener('wheel', function (e) {
       e.preventDefault();
       var p = local(e);
-      zoomBy(e.deltaY < 0 ? 1.16 : 1 / 1.16, p.x, p.y, mid);
+      /* 마우스 휠은 한 칸에 정확히 한 단계만 — 한 번 굴렀는데 두 단계씩 확대되던 문제.
+         장치마다 한 칸의 deltaY가 달라서(100·120px, 3줄 등) 누적값이 100을 넘으면 한 단계만 움직이고,
+         한 번의 휠에 딸려 오는 중복 이벤트(60ms 안)는 버린다. 트랙패드 핀치(ctrl+휠)는 부드럽게. */
+      if (e.ctrlKey) { zoomBy(e.deltaY < 0 ? 1.04 : 1 / 1.04, p.x, p.y, mid); return; }
+      var dy = e.deltaY * (e.deltaMode === 1 ? 100 : e.deltaMode === 2 ? 800 : 1);
+      wheelAcc += dy;
+      var now = Date.now();
+      if (now - wheelAt < 60) { wheelAcc = 0; return; }
+      if (Math.abs(wheelAcc) < 100) return;
+      zoomBy(wheelAcc < 0 ? 1.16 : 1 / 1.16, p.x, p.y, mid);
+      wheelAcc = 0; wheelAt = now;
     }, { passive: false });
   }
 
@@ -14341,6 +14465,7 @@ var LINES = {
       DONG_IDX: DONG_IDX, regionOf: regionOf, regionAreaSvg: regionAreaSvg,
       stationRows: stationRows, transferType: transferType, LINES: LINES, DEPOTS: DEPOTS,
       auditRoute: auditRoute, passNote: passNote,
+      schedulePropRebuild: schedulePropRebuild, stepTrain: stepTrain, adjacentTrains: adjacentTrains,
       feeFor: feeFor, fareOf: fareOf, fareParts: fareParts, routeOptions: routeOptions, quickExitBlock: quickExitBlock,
       mixedRoute: mixedRoute, boundaries: boundaries, hasPassLine: hasPassLine, fitRouteView: fitRouteView,
       mixSwitch: mixSwitch,
@@ -14527,7 +14652,11 @@ var LINES = {
     if (!HAS_L) { noMap(); return; }
     map = L.map('map', {
       zoomControl: true, minZoom: 6, maxZoom: 19,
-      zoomAnimation: true, attributionControl: true
+      zoomAnimation: true, attributionControl: true,
+      /* 마우스 휠 한 번 = 한 단계. 기본값(wheelPxPerZoomLevel 60 · debounce 40ms)에서는
+         한 칸(100~120px)이 두 단계로 올림돼 두 번씩 확대·축소되던 문제를 막는다. */
+      scrollWheelZoom: true, wheelPxPerZoomLevel: 150, wheelDebounceTime: 140,
+      zoomSnap: 1, zoomDelta: 1
     }).setView([37.5663, 126.9780], 11);
 
     L.control.scale({ imperial: false, position: 'bottomright', maxWidth: 140 }).addTo(map);
@@ -15227,11 +15356,11 @@ var LINES = {
     return sch ? Math.max(Math.round(r.min), sch.total) : Math.round(r.min);
   }
 
-  var MODE_LABEL = { fast: '최단시간', xfer: '최소환승', cheap: '최소요금', free: '사원증 무태그', gtx: 'GTX-A' };
+  var MODE_LABEL = { fast: '최단시간', xfer: '최소환승', cheap: '최소요금', free: '사원증 무태그', gtx: 'GTX-A', mixed: '사원증 혼합' };
   function modeOpt(mode, d) {
     var o = d.options || {};
     return mode === 'fast' ? o.fast : mode === 'xfer' ? o.xfer : mode === 'cheap' ? o.cheap
-      : mode === 'gtx' ? o.gtx : o.free;
+      : mode === 'gtx' ? o.gtx : mode === 'mixed' ? o.mixed : o.free;
   }
   /* 카드 목록 — 중복 경로 제거 + 열등한(더 느리고 더 비싼) 카드 제거 */
   function cmpCards(d) {
@@ -15248,6 +15377,7 @@ var LINES = {
       if (!x) return;
       list.push({ m: pr[0], x: x, t: schedMin(x.r), f: x.fare });
     });
+    if (o.mixed && o.mixedSave > 0) list.push({ m: 'mixed', x: o.mixed, t: schedMin(o.mixed.r), f: o.mixed.fare });
     var g = o.gtx;
     if (g) {
       var ft = o.fast ? schedMin(o.fast.r) : 1e9, ff = o.fast ? o.fast.fare : 1e9;
@@ -15258,14 +15388,15 @@ var LINES = {
     }
     var seen = {};
     list = list.filter(function (c) {
-      var k = c.x.r.nodes.join('>');
+      var k = c.x.r.nodes.join('>') + (c.m === 'mixed' ? '|mix' : '');   /* 같은 길이라도 혼합은 결제가 달라 따로 */
       if (seen[k]) return false;
       seen[k] = 1;
       return true;
     });
     list = list.filter(function (c) {
+      if (c.m === 'mixed') return true;                                 /* 결제 안내 — 다른 카드를 밀어내지 않는다 */
       return !list.some(function (q) {
-        return q !== c && q.f <= c.f && q.t <= c.t + 0.5 && (q.f < c.f || q.t < c.t - 0.5);
+        return q !== c && q.m !== 'mixed' && q.f <= c.f && q.t <= c.t + 0.5 && (q.f < c.f || q.t < c.t - 0.5);
       });
     });
     if (!list.length) return '';
@@ -15278,7 +15409,7 @@ var LINES = {
     var on = d.mode === mode || (mode === 'cheap' && d.mode === 'mixed');
     if (mode === 'cheap' && d.mode === 'cheap' && o.cheap && o.cheap.mode === 'mixed') on = true;
     var label = MODE_LABEL[mode] || mode;
-    var save = (mode === 'cheap' && o.cheap === o.mixed && o.mixedSave > 0)
+    var save = ((mode === 'cheap' && o.cheap === o.mixed) || mode === 'mixed') && o.mixedSave > 0
       ? '<i class="cmpSave">' + group(o.mixedSave) + '원 절약</i>' : '';
     if (!x) {
       return '<button class="cmp' + (on ? ' on' : '') + ' dead" data-act="mode" data-v="' + mode + '"' + (mode === 'free' ? ' aria-disabled="true"' : '') + '>' +
@@ -15472,6 +15603,8 @@ var LINES = {
     var isFreeNow = mode === 'free' || (opt.fare === 0 && !isMixed);
     var fareTxt = isFreeNow ? '사원증 0원' : (isMixed ? '사원증 혼합 ' + won(opt.fare) : '카드 ' + won(opt.fare));
     var farParts = opt.detail ? M.fareParts(opt.detail).join(' + ') + ' = ' + won(opt.fare) : '';
+    /* ◀ 이전 열차 / 다음 열차 ▶ — 지금 보이는 열차의 바로 앞·뒤 열차로 옮긴다 */
+    var adj = sch ? M.adjacentTrains(info.j, sch, M.state.time) : null;
     html += '<div class="hero">' +
       '<div class="hEnds">' + esc(S.from) + '<i>→</i>' + esc(S.to) + '</div>' +
       '<div class="hNum"><b>' + total + '</b><i>분</i>' +
@@ -15483,12 +15616,18 @@ var LINES = {
         '<div><span>도착</span><b>' + (sch ? M.hmOf(sch.arrive) : '--:--') + '</b></div>' +
         '<div class="hFare ' + (isFreeNow ? 'free' : 'paid') + '">' + fareTxt + '</div>' +
       '</div>' +
+      (adj ? '<div class="hStep">' +
+        '<button class="tsBtn" data-act="trainstep" data-v="-1"' + (adj.prev != null ? '' : ' disabled') + '>◀ 이전 열차' +
+          (adj.prev != null ? ' <b>' + M.hmOf(adj.prev) + '</b>' : '') + '</button>' +
+        '<button class="tsBtn" data-act="trainstep" data-v="1"' + (adj.next != null ? '' : ' disabled') + '>다음 열차' +
+          (adj.next != null ? ' <b>' + M.hmOf(adj.next) + '</b>' : '') + ' ▶</button>' +
+      '</div>' : '') +
       '<p class="hSub">' + dayTxt + (flagTxt ? ' · ' + flagTxt : '') +
         (sch ? ' · 첫차 ' + M.hmOf(sch.legs[0].first) + ' · 막차 ' + M.hmOf(sch.legs[0].last) : '') + '</p>' +
       (sch && !sch.ok ? '<p class="hWarn">첫차 전이거나 막차가 끊긴 시각이에요. 다른 시각으로 다시 계산해 보세요.</p>' : '') +
       (farParts ? '<p class="hFareParts" style="margin:6px 0 0;font-size:10.5px;color:#93a3b8;font-weight:700">' + farParts + '</p>' : '') +
-      (!isFreeNow && opt.mixed && d.options.mixedSave > 0
-        ? '<p class="hWarn" style="color:#0f6b3a">사원증 혼합 시 ' + group(d.options.mixedSave) + '원 절약 · ' + won(d.fast.fare) + ' → ' + won(d.options.mixed.fare) + '</p>' : '') +
+      (!isFreeNow && d.options.mixed && d.options.mixedSave > 0
+        ? '<p class="hWarn" style="color:#0f6b3a">사원증 혼합 시 ' + group(d.options.mixedSave) + '원 절약 · ' + won(d.options.baseFare) + ' → ' + won(d.options.mixed.fare) + '</p>' : '') +
       '</div>';
 
     /* 안내 카드 */
@@ -15500,7 +15639,7 @@ var LINES = {
           ? esc(S.from) + '에서 사원증으로 타고 ' + esc(mb) + '까지 간 뒤, ' + esc(mb) + '에서 사원증 태그아웃 → 교통카드로 다시 들어가 ' + esc(S.to) + '까지 이동합니다.'
           : esc(S.from) + '에서 교통카드로 타고 ' + esc(mb) + '까지 간 뒤, ' + esc(mb) + '에서 카드 태그아웃 → 사원증으로 다시 들어가 ' + esc(S.to) + '까지 이동합니다.') + '</p>' +
         '<p class="mixSub">사원증 구간 0원 + ' + esc(paidA) + '~' + esc(paidB) + ' 카드 요금 ' + won(mxo.fare) + '. 사원증은 입구 태그 없이 출구 태그만으로도 나갈 수 있어요. ' +
-        (d.options.mixedSave > 0 ? won(d.fast.fare) + ' → ' + won(mxo.fare) + ' (' + group(d.options.mixedSave) + '원 절약)' : '') + '</p></div>';
+        (d.options.mixedSave > 0 ? won(d.options.baseFare) + ' → ' + won(mxo.fare) + ' (' + group(d.options.mixedSave) + '원 절약)' : '') + '</p></div>';
     } else if (isFreeNow && opt.audit && opt.audit.ok) {
       var pn = M.passNote(opt.audit);
       html += '<div class="note ok"><b>' + pn.title + '</b><p>' +
@@ -15525,7 +15664,7 @@ var LINES = {
           ? '<p class="nSub">사원증으로 가려면 <b>' + fmt(routeTotal(d.free.r)) + '</b>짜리 무태그 경로(위 비교의 ‘사원증 무태그’)를 고르세요.</p>' : '') +
         (d.options && d.options.mixed && d.options.mixedSave > 0
           ? '<p class="nSub">사원증 혼합으로 ' + group(d.options.mixedSave) + '원 아낄 수 있어요 — ' + esc(d.options.mixed.boundary) +
-            '에서 ' + M.mixSwitch(d.options.mixed.dir).tipTurn + ' ' + won(d.fast.fare) + ' → ' + won(d.options.mixed.fare) + '. <b class="mixGo" data-act="mixmode">혼합 경로 보기</b></p>' : '') + '</div>';
+            '에서 ' + M.mixSwitch(d.options.mixed.dir).tipTurn + ' ' + won(d.options.baseFare) + ' → ' + won(d.options.mixed.fare) + '. <b class="mixGo" data-act="mixmode">혼합 경로 보기</b></p>' : '') + '</div>';
     }
 
     /* 타임라인 */
@@ -16535,6 +16674,22 @@ var LINES = {
       case 'day': S.day = v; renderPane(); break;
       case 'base': S.base = v; S.flag = null; renderPane(); break;
       case 'flag': S.flag = (S.flag === v) ? null : v; renderPane(); break;
+      case 'trainstep': {
+        /* 바로 앞·뒤 열차로 이동 — 화면의 출발·도착 시각을 같은 폭만큼 옮긴다 */
+        var tinfo = routeInfo();
+        if (!tinfo || !tinfo.sch) break;
+        var adj = M.adjacentTrains(tinfo.j, tinfo.sch, M.state.time);
+        if (!adj) break;
+        var dir = Number(v) > 0 ? 1 : -1;
+        var target = dir > 0 ? adj.next : adj.prev;
+        if (target == null) { toast(dir > 0 ? '이 경로의 다음 열차가 없어요 (막차)' : '이전 열차가 없어요 (첫차)'); break; }
+        var nm = Math.round((S.hh * 60 + S.mm) + (target - adj.board));
+        if (nm < 0 || nm > 1439) { toast('그 시각에는 이 경로의 열차가 없어요'); break; }
+        S.hh = Math.floor(nm / 60); S.mm = nm % 60; S.flag = null;
+        renderPane();
+        toast(M.hmOf(target) + ' 열차 기준으로 다시 계산했어요');
+        break;
+      }
       case 'mode':
         syncState();
         if (v === 'free' && !M.routeData().free) { toast('이 구간은 사원증만으로 갈 수 없어요'); break; }
