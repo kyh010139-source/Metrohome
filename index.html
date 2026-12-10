@@ -10920,7 +10920,6 @@ var LINES = {
     /* 다른 후보보다 느리면서 비싼 것도 아닌, 즉 ‘지배당하는’ 카드는 숨긴다.
        (시간·요금 둘 다 나쁜 카드가 굳이 뜨던 문제) */
     rows = rows.filter(function (r) {
-      if (r.k === 'fast') return true;      /* 최단시간은 기준줄로 남긴다 */
       var rs = r.x.sMin || r.x.min, rf = r.x.fare;
       return !rows.some(function (q) {
         if (q === r) return false;
