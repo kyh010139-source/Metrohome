@@ -2479,33 +2479,37 @@ var LINES = {
       var paidP = chain(A, an.node);
       var f = fareOf(paidP, day);
       var total = an.d + 5 + fn.d;
-      var cand = { fare: f.fare, detail: f, min: total, boundary: B, paidMin: an.d, freeMin: fn.d,
-                   paidP: paidP, freeP: chain(F, fn.node) };
-      var xfers = 1;
+      /* 경계역은 카드 노선(B|A)과 사원증 노선(B|B) 두 노드를 모두 남겨야 전환 간선이 생긴다 */
+      var nodes = dir === 'paidFirst'
+        ? paidP.concat(chain(F, fn.node).slice().reverse())
+        : chain(F, fn.node).concat(paidP.slice().reverse());
+      if (!nodes.length || nodes[0].split('|')[0] !== from_(dir, paidEnd, freeEnd)) return;
+      var r = summarize(nodes, total);
+      var sch = null;
+      try { sch = tripSchedule(buildJourney(nodes), state.time); } catch (e) { sch = null; }
+      var sMin = sch ? Math.max(r.min, sch.total) : r.min;
+      var xfers = r.transfers;
+      var cand = { fare: f.fare, detail: f, min: total, sMin: sMin, sch: sch, r: r, nodes: nodes,
+                   boundary: B, paidMin: an.d, freeMin: fn.d, paidP: paidP, freeP: chain(F, fn.node) };
       if (base) {
         var save = base.fare - cand.fare;
-        var extra = Math.max(0, cand.min - base.min);
+        var extra = Math.max(0, cand.sMin - (base.sMin || base.min));
         var xf = Math.max(0, xfers - (base.transfers || 0));
         cand.score = save - VAL_MIN * extra - VAL_XFER * xf;
         cand.save = save;
         if (save < 100) return;                    /* 100원도 못 아끼면 볼 필요 없다 */
       } else {
-        cand.score = -cand.fare * 100 - cand.min;  /* 기준이 없으면 싼 것 우선 */
+        cand.score = -cand.fare * 100 - cand.sMin; /* 기준이 없으면 싼 것 우선 */
       }
       if (!best || cand.score > best.score || (cand.score === best.score && cand.fare < best.fare)) best = cand;
     });
     if (!best) return null;
-    var nodes;
-    /* 경계역은 카드 노선(B|A)과 사원증 노선(B|B) 두 노드를 모두 남겨야 전환 간선이 생긴다 */
-    if (dir === 'paidFirst') nodes = best.paidP.concat(best.freeP.slice().reverse());
-    else nodes = best.freeP.concat(best.paidP.slice().reverse());
-    if (!nodes.length || nodes[0].split('|')[0] !== from_(dir, paidEnd, freeEnd)) return null;
-    var r = summarize(nodes, best.min);
-    r.mixed = true;
-    r.boundary = best.boundary;
+    var r2 = best.r;
+    r2.mixed = true;
+    r2.boundary = best.boundary;
     return {
-      r: r, fare: best.fare, detail: best.detail, min: best.min, boundary: best.boundary,
-      paidMin: best.paidMin, freeMin: best.freeMin, dir: dir
+      r: r2, fare: best.fare, detail: best.detail, min: best.min, sMin: best.sMin, sch: best.sch,
+      boundary: best.boundary, paidMin: best.paidMin, freeMin: best.freeMin, dir: dir
     };
   }
   /* 조합한 노드의 첫 역이 실제 출발역인지 확인 */
@@ -2513,10 +2517,16 @@ var LINES = {
 
   function computeOptions(from, to) {
     var day = curDay(), out = {};
+    /* 비교·정렬은 ‘대기 포함 실제 소요시간(sMin)’으로 한다 — 배차가 드문 경로가
+       순수 운행시간만 짧다고 앞서지 않게 하기 위해서다. */
     function pack(mode, r) {
       if (!r || !r.nodes || !r.nodes.length) return null;
       var f = fareOf(r.nodes, day);
-      return { mode: mode, r: r, fare: f.fare, detail: f, min: r.min, transfers: r.transfers, day: day };
+      var sch = null;
+      try { sch = tripSchedule(buildJourney(r.nodes), state.time); } catch (e) { sch = null; }
+      var sMin = sch ? Math.max(r.min, sch.total) : r.min;
+      return { mode: mode, r: r, fare: f.fare, detail: f, min: r.min, sMin: sMin, sch: sch,
+        transfers: r.transfers, day: day };
     }
     out.fast = pack('fast', route(from, to, 'fast'));
     out.xfer = pack('xfer', route(from, to, 'xfer'));
@@ -2525,19 +2535,19 @@ var LINES = {
     out.free = pack('free', route(from, to, 'free'));
     if (out.free) { out.free.fare = 0; out.free.detail = null; }
     var cardCands = [out.fast, out.xfer, pack('cheap', route(from, to, 'cheap'))].filter(Boolean);
-    out.card = cardCands.slice().sort(function (a, b) { return a.fare - b.fare || a.min - b.min; })[0] || null;
+    out.card = cardCands.slice().sort(function (a, b) { return a.fare - b.fare || a.sMin - b.sMin; })[0] || null;
     var mx = mixedRoute(from, to, out.fast || out.card);
-    /* 가성비 필터 — 200원도 못 아끼거나, 늘어나는 시간 대비 1분에 30원도 못 아끼면 후보에서 뺀다 */
+    /* 가성비 필터 — 200원도 못 아끼거나, 늘어나는 시간 대비 1분에 30원도 못 아끼면 후보에서 뺀다 (대기 포함 기준) */
     if (mx && out.fast) {
-      var saveW = out.fast.fare - mx.fare, extraW = Math.max(0, mx.min - out.fast.min);
+      var saveW = out.fast.fare - mx.fare, extraW = Math.max(0, mx.sMin - out.fast.sMin);
       if (saveW < 200 || (extraW > 0 && saveW / extraW < 30)) mx = null;
     }
     if (mx) {
-      out.mixed = { mode: 'mixed', r: mx.r, fare: mx.fare, detail: mx.detail, min: mx.min,
+      out.mixed = { mode: 'mixed', r: mx.r, fare: mx.fare, detail: mx.detail, min: mx.min, sMin: mx.sMin, sch: mx.sch,
         transfers: mx.r.transfers, boundary: mx.boundary, paidMin: mx.paidMin, freeMin: mx.freeMin, day: day };
     }
     var cands = [out.card, out.mixed, out.free].filter(Boolean);
-    out.cheap = cands.slice().sort(function (a, b) { return a.fare - b.fare || a.min - b.min; })[0] || out.fast;
+    out.cheap = cands.slice().sort(function (a, b) { return a.fare - b.fare || a.sMin - b.sMin; })[0] || out.fast;
     out.mixedSave = (out.mixed && out.fast) ? Math.max(0, out.fast.fare - out.mixed.fare) : 0;
     out.cardSave = (out.card && out.fast) ? Math.max(0, out.fast.fare - out.card.fare) : 0;
     out.save = (out.cheap && out.fast) ? Math.max(0, out.fast.fare - out.cheap.fare) : 0;
@@ -2546,7 +2556,8 @@ var LINES = {
 
   var optCache = new Map();
   function routeOptions(from, to) {
-    var ck = from + '>' + to + '|' + curDay();
+    var _t = state.time || {};
+    var ck = from + '>' + to + '|' + curDay() + '|' + (_t.hh || 0) + ':' + (_t.mm || 0) + ':' + (_t.base || 'dep') + ':' + (_t.flag || '');
     if (optCache.has(ck)) return optCache.get(ck);
     var v = computeOptions(from, to);
     optCache.set(ck, v);
@@ -10906,7 +10917,7 @@ var LINES = {
         ? '<i class="cmpSave">' + group(o.mixedSave) + '원 절약</i>' : '';
       out.push('<button class="cmpRow' + (on ? ' on' : '') + '" data-mode="' + (r.k === 'mixed' ? 'mixed' : r.k) + '">' +
         '<span class="cmpT">' + r.t + save + '</span>' +
-        '<span class="cmpN">' + Math.round(r.x.min) + '분</span>' +
+        '<span class="cmpN">' + Math.round(r.x.sMin || r.x.min) + '분</span>' +
         '<span class="cmpM">환승 ' + r.x.transfers + ' · ' + fare + '</span></button>');
     });
     out.push('</div>');
