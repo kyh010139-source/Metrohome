@@ -13168,17 +13168,23 @@ var LINES = {
     }
     return { min: null, txt: msg, at: null };
   }
-  function livePick(data, term) {
+  /* 방면 판별 — 실시간 자료의 '행선지 - 다음역'에서 우리가 탈 방향을 찾는다.
+     다음역이 같은 그룹이 가장 확실한 신호고, 없으면 종착지 이름으로 본다. */
+  function livePick(data, term, nextStop) {
     if (!data || !data.groups) return null;
-    var best = null;
+    var byNext = null, byDest = null, first = null;
     data.groups.forEach(function (g) {
       if (!g.arrivals || !g.arrivals.length) return;
-      var to = (g.destination_and_next_stop || '').split('-')[0] || '';
-      var hit = term && to && to.replace(/행|\s/g, '').indexOf(String(term).replace(/\s/g, '')) > -1;
-      if (hit && !best) best = { g: g, hit: true };
-      else if (!best) best = { g: g, hit: false };
+      var parts = (g.destination_and_next_stop || '').split('-');
+      var dest = (parts[0] || '').replace(/행|\s/g, '');
+      var nxt = (parts[1] || '').replace(/방면|\s/g, '');
+      var hitN = nextStop && nxt && nxt.indexOf(String(nextStop).replace(/\s/g, '')) > -1;
+      var hitD = term && dest && dest.indexOf(String(term).replace(/\s/g, '')) > -1;
+      if (hitN && !byNext) byNext = { g: g, hit: true };
+      else if (hitD && !byDest) byDest = { g: g, hit: true };
+      if (!first) first = { g: g, hit: false };
     });
-    return best;
+    return byNext || byDest || first;
   }
   function renderRouteLive(j, sch) {
     var host = $('#routeLive');
@@ -13229,13 +13235,14 @@ var LINES = {
     probes.forEach(function (p) {
       var leg = j.legs[p.leg];
       var term = terminusOf(leg) || '';
+      var nextStop = (leg.stations && leg.stations[1]) || '';
       var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
       var tid = ctl ? setTimeout(function () { ctl.abort(); }, 8000) : null;
       fetch('api/arrivals?station=' + encodeURIComponent(p.name), ctl ? { signal: ctl.signal } : undefined)
         .then(function (r) { return r.json(); })
         .then(function (d) {
           if (tid) clearTimeout(tid);
-          var picked = (d && d.ok !== false) ? livePick(d, term) : null;
+          var picked = (d && d.ok !== false) ? livePick(d, term, nextStop) : null;
           var slot = { name: p.name, leg: p.leg, ok: !!picked, board: sch ? sch.legs[p.leg].board : null };
           if (picked) {
             slot.dir = (picked.g.destination_and_next_stop || '').replace(/\s*-\s*/, ' · ');
@@ -15725,7 +15732,7 @@ var LINES = {
       '<div class="card"><h3>데이터 근거</h3><ul>' +
         '<li>역 좌표 <b>645곳</b>: KoreaMetroData(2019)·nemorize 공개 좌표(CC0)·위키백과·OpenStreetMap 대조</li>' +
         '<li>첫차·막차 <b>실제 시각표</b>: 서울교통공사 서울 도시철도 열차운행시각표(2025-09-30) — 1~9호선 458개 역. 경의중앙·경춘·수인분당·경강은 코레일 열차요일별시각을 역 순서로 보간</li>' +
-        '<li>실시간 도착: 서울 열린데이터광장 OA-12764 (인증키 필요)</li>' +
+        '<li>실시간 도착: 서울 열린데이터광장 OA-12764 · 중계 서버(worker.js)를 붙이면 키 없이 모든 방문자가 보고, 중계가 없으면 안내 탭에 넣은 인증키로 시도합니다</li>' +
         '<li>운영구간: 서울교통공사·코레일·인천교통공사·서울시메트로9호선 공개 안내 (2026-12 기준)</li>' +
         '<li>배경 지도: OpenStreetMap (저작자 표시는 지도 오른쪽 아래)</li>' +
         '<li>매물: 국토교통부 <b>실거래 신고분</b>(호갱노노 확인) 1,431건·572개 단지 — 서울 25개 자치구 + 경기·인천 역세권, 2026-12-09 조회. 공고 카드는 LH·청년안심주택·SH</li>' +
