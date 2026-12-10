@@ -15072,15 +15072,22 @@ var LINES = {
   /* 카드 목록 — 중복 경로 제거 + 열등한(더 느리고 더 비싼) 카드 제거 */
   function cmpCards(d) {
     var o = d.options || {}, list = [];
+    var reqMin = M.state.time ? (M.state.time.hh * 60 + M.state.time.mm) : 0;
+    function schedMin(r) {
+      try {
+        var sch = M.tripSchedule(M.buildJourney(r.nodes), M.state.time);
+        return sch ? Math.max(r.min, sch.arrive - reqMin) : r.min;
+      } catch (e) { return r.min; }
+    }
     [['fast', o.fast], ['xfer', o.xfer], ['cheap', o.cheap], ['free', o.free]].forEach(function (pr) {
       var x = pr[1];
       if (!x) return;
-      list.push({ m: pr[0], x: x, t: routeTotal(x.r), f: x.fare });
+      list.push({ m: pr[0], x: x, t: schedMin(x.r), f: x.fare });
     });
     var g = o.gtx;
     if (g) {
-      var ft = o.fast ? routeTotal(o.fast.r) : 1e9, ff = o.fast ? o.fast.fare : 1e9;
-      var gt = routeTotal(g.r), gf = g.fare;
+      var ft = o.fast ? schedMin(o.fast.r) : 1e9, ff = o.fast ? o.fast.fare : 1e9;
+      var gt = schedMin(g.r), gf = g.fare;
       if (g.r !== (o.fast && o.fast.r) && (gt <= ft - 3 || gf <= ff - 200)) {
         list.push({ m: 'gtx', x: g, t: gt, f: gf });
       }
