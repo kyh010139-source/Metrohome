@@ -14902,7 +14902,7 @@ var LINES = {
   /* 실시간 도착을 받아 오는 문 — ①중계(Worker) ②HTTPS 지원 서울 API ③시각표 추정 순.
      중계 주소는 아래 RELAY 상수나 localStorage('mh.relay')로 바꿀 수 있습니다.
      중계를 쓰면 방문자마다 키를 넣을 필요가 없고(키는 중계의 비밀값), 하루 한도도 캐시로 나눠 씁니다. */
-  var RELAY = '';
+  var RELAY = 'https://metrohome-live.kyh010139.workers.dev';
   function relayBase() {
     try { var v = (localStorage.getItem('mh.relay') || '').trim(); if (v) return v.replace(/\/+$/, ''); } catch (e) {}
     return RELAY;
