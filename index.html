@@ -11090,7 +11090,7 @@ var LINES = {
           '<div class="modeTabs">' +
             '<button class="mtab' + (d.mode === 'fast' ? ' on' : '') + '" data-mode="fast">최단시간</button>' +
             '<button class="mtab' + (d.mode === 'xfer' ? ' on' : '') + '" data-mode="xfer">최소환승</button>' +
-            (opts.gtx && (!opts.fast || opts.gtx.r !== opts.fast.r)
+            (opts.gtx && (!opts.fast || opts.gtx.r !== opts.fast.r) && gtxWorth(opts)
               ? '<button class="mtab' + (d.mode === 'gtx' ? ' on' : '') + '" data-mode="gtx">GTX-A</button>' : '') +
             '<button class="mtab' + (d.mode === 'cheap' || d.mode === 'mixed' ? ' on' : '') + '" data-mode="cheap">최소요금</button>' +
             (d.free ? '<button class="mtab' + (d.mode === 'free' ? ' on' : '') + '" data-mode="free">사원증</button>' : '') +
