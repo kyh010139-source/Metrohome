@@ -402,6 +402,19 @@ b,strong{font-weight:800}
   background-image:linear-gradient(45deg,transparent 50%,#7b8ca3 50%),linear-gradient(135deg,#7b8ca3 50%,transparent 50%);
   background-position:calc(100% - 10px) 13px,calc(100% - 6px) 13px;background-size:4px 4px,4px 4px;background-repeat:no-repeat;padding-right:18px}
 .dpHint{margin:6px 2px 0;font-size:10.5px;color:var(--faint);line-height:1.45}
+.depotIntro{margin:0 0 4px;font-size:11.5px;color:var(--faint);line-height:1.55}
+.depotGroup{display:flex;align-items:baseline;gap:6px;margin:14px 2px 7px;font-size:11.5px;font-weight:900;color:var(--ink2)}
+.depotGroup:first-of-type{margin-top:8px}
+.depotGroup i{font-style:normal;font-weight:800;color:var(--brand)}
+.depotGroup span{font-size:10px;font-weight:700;color:var(--faint)}
+.depotList{display:flex;flex-direction:column;gap:6px}
+.depotItem{display:flex;flex-direction:column;gap:2px;align-items:flex-start;border:1px solid var(--hair);background:#fff;border-radius:12px;padding:10px 12px;text-align:left}
+.depotItem:hover{border-color:#c6d5f0;background:#f8fbff}
+.depotItem.on{border-color:#1246b8;background:#eef4ff;box-shadow:inset 0 0 0 1px #1246b8}
+.depotItem b{font-size:13px;font-weight:900;color:var(--ink)}
+.depotItem span{font-size:10.5px;color:var(--faint);font-weight:700}
+.depotItem em{font-style:normal;font-size:10.5px;color:var(--muted)}
+.depotItem u{text-decoration:none;font-size:10.5px;color:var(--brand);line-height:1.45;margin-top:2px}
 .chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
 .chips.scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
 .chips.wrap{flex-wrap:wrap}
@@ -2027,46 +2040,130 @@ var LINES = {
   /* 사원증으로 그냥 타고 내릴 수 있는 운영기관인가 */
   function isPass(op) { return op === M || op === P; }
 
-  /* 서울교통공사 차량사업소 — 실제 주소·좌표와 '걸어서 가장 가까운 역'을 대조한 값.
-     station 은 사원증으로 드나드는(환승 없이 닿는) 역, lat/lng 는 사업소 본체 좌표. */
+  /* 서울교통공사 근무지 — 실제 주소·좌표와 '걸어서 가장 가까운 역'을 대조한 값.
+     kind 'car' 는 차량사업소(차량기지), 'crew' 는 승무사업소(기관사·승무원 사무소).
+     station 은 사원증으로 드나드는(환승 없이 닿는) 역, lat/lng 는 사업소 본체 좌표.
+     승무사업소 15곳 주소는 서울교통공사 승무분야 납품장소 공고의 사업소 주소를 썼다. */
+  var DEPOT_KINDS = [
+    { kind: 'car', label: '차량사업소', hint: '차량을 관리하는 기지' },
+    { kind: 'crew', label: '승무사업소', hint: '기관사·승무원이 출퇴근하는 사무소' }
+  ];
   var DEPOTS = [
-    { id: '군자', name: '군자차량사업소(1·2호선)', short: '군자', station: '용답', line: '2',
+    { kind: 'car', id: '군자', name: '군자차량사업소(1·2호선)', short: '군자', station: '용답', line: '2',
       lat: 37.555204, lng: 127.054685, addr: '서울 성동구 천호대로78길 58',
       note: '부지 안에 2호선 성수지선 용답역이 있습니다. 1호선 차량은 신답·동묘앞 연결선으로 드나듭니다.' },
-    { id: '신정', name: '신정차량사업소(2호선)', short: '신정', station: '양천구청', line: '2',
+    { kind: 'car', id: '신정', name: '신정차량사업소(2호선)', short: '신정', station: '양천구청', line: '2',
       lat: 37.511792, lng: 126.865920, addr: '서울 양천구 목동로3길 41',
       note: '2호선 신정지선 양천구청역 바로 옆입니다(도보 3분). 5호선 신정역과는 다른 곳입니다.' },
-    { id: '지축', name: '지축차량사업소(3호선)', short: '지축', station: '지축', line: '3',
+    { kind: 'car', id: '지축', name: '지축차량사업소(3호선)', short: '지축', station: '지축', line: '3',
       lat: 37.649864, lng: 126.910673, addr: '경기 고양시 덕양구 삼송로 300',
       note: '3호선 지축역 옆입니다.' },
-    { id: '수서', name: '수서차량사업소(3호선)', short: '수서', station: '수서', line: '3',
+    { kind: 'car', id: '수서', name: '수서차량사업소(3호선)', short: '수서', station: '수서', line: '3',
       lat: 37.481499, lng: 127.109412, addr: '서울 강남구 밤고개로5길 46-13',
       note: '3호선 수서역 연결선. 가락시장역 방향 입고선도 있습니다.' },
-    { id: '진접', name: '진접차량사업소(4호선)', short: '진접', station: '진접', line: '4',
+    { kind: 'car', id: '진접', name: '진접차량사업소(4호선)', short: '진접', station: '진접', line: '4',
       lat: 37.717230, lng: 127.224446, addr: '경기 남양주시 진접읍 금곡리 25',
       note: '2026년 8월 창동차량사업소 기능을 넘겨받았습니다(창동기지는 폐쇄). 4호선 진접역이 가장 가깝습니다.' },
-    { id: '고덕', name: '고덕차량사업소(5호선)', short: '고덕', station: '상일동', line: '5',
+    { kind: 'car', id: '고덕', name: '고덕차량사업소(5호선)', short: '고덕', station: '상일동', line: '5',
       lat: 37.566385, lng: 127.168685, addr: '서울 강동구 아리수로87길 32',
       note: '5호선 상일동역에서 하남 방향으로 더 간 곳. 도보로는 상일동역(1.5km)·강일역(1.7km) 순입니다.' },
-    { id: '방화', name: '방화차량사업소(5호선)', short: '방화', station: '방화', line: '5',
+    { kind: 'car', id: '방화', name: '방화차량사업소(5호선)', short: '방화', station: '방화', line: '5',
       lat: 37.587633, lng: 126.808610, addr: '서울 강서구 금낭화로26가길 152-39',
       note: '5호선 방화역에서 김포 방향. 도보로는 방화역(1.8km)이 개화역(2.4km)보다 가깝습니다.' },
-    { id: '신내', name: '신내차량사업소(6호선)', short: '신내', station: '신내', line: '6',
+    { kind: 'car', id: '신내', name: '신내차량사업소(6호선)', short: '신내', station: '신내', line: '6',
       lat: 37.610948, lng: 127.109262, addr: '서울 중랑구 용마산로136길 33',
       note: '부지 안에 6호선 신내역이 있습니다(도보 11분).' },
-    { id: '도봉', name: '도봉차량사업소(7호선)', short: '도봉', station: '장암', line: '7',
+    { kind: 'car', id: '도봉', name: '도봉차량사업소(7호선)', short: '도봉', station: '장암', line: '7',
       lat: 37.702577, lng: 127.051511, addr: '경기 의정부시 서계로 42',
       note: '부지 안에 7호선 장암역이 있습니다. 도봉산역이 아니라 장암역 기준입니다.' },
-    { id: '천왕', name: '천왕차량사업소(7호선)', short: '천왕', station: '천왕', line: '7',
+    { kind: 'car', id: '천왕', name: '천왕차량사업소(7호선)', short: '천왕', station: '천왕', line: '7',
       lat: 37.476337, lng: 126.844148, addr: '서울 구로구 광남로 54',
       note: '7호선 천왕역 옆. 광명사거리역도 도보 거리가 비슷합니다.' },
-    { id: '모란', name: '모란차량사업소(8호선)', short: '모란', station: '모란', line: '8',
+    { kind: 'car', id: '모란', name: '모란차량사업소(8호선)', short: '모란', station: '모란', line: '8',
       lat: 37.417778, lng: 127.121515, addr: '경기 성남시 중원구 여수대로 182',
       note: '8호선 모란역에서 판교 방향. 도보 최단은 야탑역(1.4km)이지만 사원증 무임은 모란역(8호선)입니다.' },
-    { id: '개화', name: '개화차량기지(9호선·메트로9)', short: '개화', station: '개화', line: '9',
+    { kind: 'car', id: '개화', name: '개화차량기지(9호선·메트로9)', short: '개화', station: '개화', line: '9',
       lat: 37.579708, lng: 126.795470, addr: '서울 강서구 개화동로8길 38',
-      note: '9호선 김포차량기지(서울시메트로9호선 운영). 부지 안에 개화역이 있습니다.' }
+      note: '9호선 김포차량기지(서울시메트로9호선 운영). 부지 안에 개화역이 있습니다.' },
+    { kind: 'crew', id: 'sm_sindap', name: '신답승무사업소(1호선)', short: '신답승무', station: '신답', line: '2',
+      lat: 37.569862, lng: 127.047254, addr: '서울 성동구 용답동 127 신답별관', people: 198,
+      note: '1호선 승무 기지입니다. 신답역 바로 옆 신답별관을 쓰고, 사원증은 2호선 신답역으로 드나듭니다.' },
+    { kind: 'crew', id: 'sm_sinjeong', name: '신정승무사업소(2호선)', short: '신정승무', station: '양천구청', line: '2',
+      lat: 37.511792, lng: 126.865920, addr: '서울 양천구 목동로3길 41 신정차량사업소 관리동', people: 278,
+      note: '신정차량사업소 관리동 3층입니다. 2호선 신정지선 양천구청역으로 드나듭니다(5호선 신정역과 다른 곳).' },
+    { kind: 'crew', id: 'sm_daerim', name: '대림승무사업소(2호선)', short: '대림승무', station: '대림', line: '2',
+      lat: 37.493433, lng: 126.894243, addr: '서울 구로구 도림천로 352 대림별관', people: 252,
+      note: '2호선 승무 교대역은 대림역입니다. 사무실은 역 옆 대림별관(도림천로 352)입니다.' },
+    { kind: 'crew', id: 'sm_dongdaemun', name: '동대문승무사업소(2호선)', short: '동대문승무', station: '동대문역사문화공원', line: '2',
+      lat: 37.565574, lng: 127.010290, addr: '서울 중구 을지로 287 동대문별관', people: 294,
+      note: '2호선 승무 교대역은 동대문역사문화공원역입니다. 사무실은 을지로 287 동대문별관입니다.' },
+    { kind: 'crew', id: 'sm_jichuk', name: '지축승무사업소(3호선)', short: '지축승무', station: '지축', line: '3',
+      lat: 37.649864, lng: 126.910673, addr: '경기 고양시 덕양구 삼송로 300 지축차량사업소 승무동', people: 268,
+      note: '지축차량사업소 승무동 1층입니다. 3호선 지축역 옆입니다.' },
+    { kind: 'crew', id: 'sm_suseo', name: '수서승무사업소(3호선)', short: '수서승무', station: '수서', line: '3',
+      lat: 37.481499, lng: 127.109412, addr: '서울 강남구 밤고개로5길 46-13 수서차량사업소 관리동', people: 242,
+      note: '수서차량사업소 관리동 2층입니다. 3호선 수서역 연결선 쪽입니다.' },
+    { kind: 'crew', id: 'sm_sanggye', name: '상계승무사업소(4호선)', short: '상계승무', station: '불암산', line: '4',
+      lat: 37.670293, lng: 127.079011, addr: '서울 노원구 상계로 305', people: 269,
+      note: '이름은 상계지만 사무실은 4호선 불암산역(옛 당고개역) 2층이고, 승무 교대역도 불암산역입니다. 상계역과는 다릅니다.' },
+    { kind: 'crew', id: 'sm_dongjak', name: '동작승무사업소(4호선)', short: '동작승무', station: '동작', line: '4',
+      lat: 37.502870, lng: 126.980268, addr: '서울 동작구 현충로 257', people: 218,
+      note: '4호선 동작역 1층입니다.' },
+    { kind: 'crew', id: 'sm_yeongdeungpo', name: '영등포승무사업소(5호선)', short: '영등포승무', station: '영등포구청', line: '5',
+      lat: 37.523259, lng: 126.896347, addr: '서울 영등포구 당산로 98 세진빌딩', people: 198,
+      note: '이름은 영등포지만 사무실은 영등포구청역 인근 세진빌딩 5층이고, 5호선 승무 교대역도 영등포구청역입니다. 영등포시장역이 아닙니다.' },
+    { kind: 'crew', id: 'sm_dapsimni', name: '답십리승무사업소(5호선)', short: '답십리승무', station: '답십리', line: '5',
+      lat: 37.566458, lng: 127.053853, addr: '서울 동대문구 천호대로 295 우창프라자', people: 212,
+      note: '5호선 답십리역에서 도보 2분(천호대로 295 우창프라자 5층)입니다.' },
+    { kind: 'crew', id: 'sm_susaek', name: '수색승무사업소(6호선)', short: '수색승무', station: '디지털미디어시티', line: '6',
+      lat: 37.575358, lng: 126.900187, addr: '서울 마포구 성암로 165', people: 110,
+      note: '6호선 디지털미디어시티역 인근입니다(성암로 165·수색로 193 같은 건물). 6호선에 수색역은 없습니다.' },
+    { kind: 'crew', id: 'sm_sinnae', name: '신내승무사업소(6호선)', short: '신내승무', station: '봉화산', line: '6',
+      lat: 37.617654, lng: 127.090758, addr: '서울 중랑구 신내로 지하 232', people: 126,
+      note: '6호선 승무 교대역은 봉화산역입니다. 사무실은 봉화산역 기관사대기실을 쓰며, 신내차량사업소와는 다른 곳입니다.' },
+    { kind: 'crew', id: 'sm_sinpung', name: '신풍승무사업소(7호선)', short: '신풍승무', station: '신풍', line: '7',
+      lat: 37.499977, lng: 126.906503, addr: '서울 영등포구 신풍로 6', people: 198,
+      note: '7호선 신풍역 옆(신풍로 6)입니다.' },
+    { kind: 'crew', id: 'sm_daegongwon', name: '대공원승무사업소(7호선)', short: '대공원승무', station: '어린이대공원', line: '7',
+      lat: 37.552303, lng: 127.076254, addr: '서울 광진구 능동로 247-1', people: 194,
+      note: '이름은 대공원이지만 7호선 어린이대공원역에서 도보 7분(능동로 247-1)이고, 4호선 대공원역(서울대공원)과는 다릅니다.' },
+    { kind: 'crew', id: 'sm_jamsil', name: '잠실승무사업소(8호선)', short: '잠실승무', station: '잠실', line: '8',
+      lat: 37.514977, lng: 127.104216, addr: '서울 송파구 올림픽로 305', people: 187,
+      note: '8호선 잠실역 3층입니다.' }
   ];
+
+  function depotKindOf(d) { return d.kind || 'car'; }
+  function depotsOfKind(k) { return DEPOTS.filter(function (d) { return depotKindOf(d) === k; }); }
+  /* 근무지 선택 패널 — 차량사업소와 승무사업소를 종류별로 나눠 그린다 */
+  function depotListHtml() {
+    return DEPOT_KINDS.map(function (g) {
+      var arr = depotsOfKind(g.kind);
+      if (!arr.length) return '';
+      return '<p class="depotGroup">' + g.label + '<i>' + arr.length + '곳</i><span>' + g.hint + '</span></p>' +
+        '<div class="depotList">' + arr.map(function (d) {
+          return '<button class="depotItem' + (d.id === state.depot ? ' on' : '') + '" data-depot="' + d.id + '">' +
+            '<b>' + d.name + '</b>' +
+            '<span>' + lineLabel(d.line) + ' ' + d.station + '역 기준' + (d.people ? ' · ' + group(d.people) + '명' : '') + '</span>' +
+            (d.addr ? '<em>' + d.addr + '</em>' : '') +
+            (d.note && d.id === state.depot ? '<u>' + d.note + '</u>' : '') + '</button>';
+        }).join('') + '</div>';
+    }).join('');
+  }
+  /* 부동산 상단 셀렉트 — 같은 구분을 optgroup 으로 */
+  function depotSelectHtml(pick) {
+    return DEPOT_KINDS.map(function (g) {
+      var arr = depotsOfKind(g.kind);
+      if (!arr.length) return '';
+      return '<optgroup label="' + g.label + '">' + arr.map(function (d) {
+        return '<option value="' + d.id + '"' + (d.id === pick ? ' selected' : '') + '>' + d.name + '</option>';
+      }).join('') + '</optgroup>';
+    }).join('');
+  }
+  /* 고른 근무지의 기준 역 이름표는 지도에서 늘 보이게 한다 */
+  function markDepotStation() {
+    var d = depotObj();
+    if (d && ST[d.station]) ST[d.station].priority = 'major';
+  }
   /* ---------- 그래프 ---------- */
   var stationMap = new Map();   // 역명 -> [{line, op}]
   var adj = new Map();
@@ -10035,8 +10132,9 @@ var LINES = {
       s.kind = m === s.lines.length ? 'free' : (m ? 'mixed' : 'none');
       s.color = lineColor(s.lines[0].line);
       s.priority = s.lines.length >= 3 ? 'major' : (s.lines.length === 2 ? 'minor' : 'tiny');
-      if (DEPOTS.some(function (d) { return d.station === n; })) s.priority = 'major';
+      if (DEPOTS.some(function (d) { return depotKindOf(d) === 'car' && d.station === n; })) s.priority = 'major';
     });
+    markDepotStation();
   })();
 
   function lineKeysOf(name) {
@@ -12824,9 +12922,7 @@ var LINES = {
     var LIMIT0 = state.propLimit || 200;
     var shown = list.slice(0, LIMIT0);
     var freeCount = list.filter(function (i) { return i.c.free; }).length;
-    var deps = DEPOTS.map(function (d) {
-      return '<option value="' + d.id + '"' + (d.id === state.depot ? ' selected' : '') + '>' + d.name + '</option>';
-    }).join('');
+    var deps = depotSelectHtml(state.depot);
     var labelNames = [];
     if (list.length <= 80) {
       list.forEach(function (it) { if (it.station && labelNames.indexOf(it.station) === -1) labelNames.push(it.station); });
@@ -13160,12 +13256,8 @@ var LINES = {
     } else if (state.panel === 'depot') {
       head.innerHTML = '<button class="panelCancel" data-panelclose="1">닫기</button>' +
         '<div class="panelTitle">근무지 선택</div>';
-      body.innerHTML = '<p class="depotIntro">사업소 실제 주소에서 가장 가까운 역을 기준으로 통근 시간을 계산합니다.</p>' +
-        '<div class="depotList">' + DEPOTS.map(function (d) {
-        return '<button class="depotItem' + (d.id === state.depot ? ' on' : '') + '" data-depot="' + d.id + '">' +
-          '<b>' + d.name + '</b><span>' + lineLabel(d.line) + ' ' + d.station + '역 기준</span>' +
-          (d.addr ? '<em>' + d.addr + '</em>' : '') + '</button>';
-      }).join('') + '</div>';
+      body.innerHTML = '<p class="depotIntro">사업소 실제 주소에서 가까운 역을 기준으로 통근 시간을 계산합니다. 차량사업소(기지)와 승무사업소(기관사·승무원 사무소) 중 내 근무지를 고르세요.</p>' +
+        depotListHtml();
     }
   }
 
@@ -14149,6 +14241,7 @@ var LINES = {
       var depotItem = t.closest('[data-depot]');
       if (depotItem) {
         state.depot = depotItem.dataset.depot;
+        markDepotStation();
         resetComputeCache();
         closePanel();
         refreshMarks();
@@ -14218,6 +14311,7 @@ var LINES = {
       }
       if (e.target.id === 'depotSel') {
         state.depot = e.target.value;
+        markDepotStation();
         state.pick = null;
         resetComputeCache();
         state.centerDepot = true;      /* 고른 사업소를 지도 가시 영역 정중앙에 */
@@ -14466,7 +14560,7 @@ var LINES = {
     window.__METRO__ = {
       route: route, compute: compute, LISTINGS: LISTINGS, NOTICES: NOTICES, stationMap: stationMap,
       DONG_IDX: DONG_IDX, regionOf: regionOf, regionAreaSvg: regionAreaSvg,
-      stationRows: stationRows, transferType: transferType, LINES: LINES, DEPOTS: DEPOTS,
+      stationRows: stationRows, transferType: transferType, LINES: LINES, DEPOTS: DEPOTS, DEPOT_KINDS: DEPOT_KINDS,
       auditRoute: auditRoute, passNote: passNote,
       schedulePropRebuild: schedulePropRebuild, stepTrain: stepTrain, adjacentTrains: adjacentTrains,
       feeFor: feeFor, fareOf: fareOf, fareParts: fareParts, routeOptions: routeOptions, quickExitBlock: quickExitBlock,
@@ -14943,7 +15037,9 @@ var LINES = {
     window.__PC_LABELS = placed;
   }
   function isDepotStation(n) {
-    return M.DEPOTS.some(function (d) { return d.station === n; });
+    var sel = M.DEPOTS.filter(function (d) { return d.id === S.depot; })[0];
+    return M.DEPOTS.some(function (d) { return (d.kind || 'car') === 'car' && d.station === n; }) ||
+      !!(sel && sel.station === n);
   }
 
   /* ---------- 출구별 빠른 하차 (서울교통공사 빠른하차정보) ----------
@@ -15890,8 +15986,10 @@ var LINES = {
     var html = '<div class="pp2">';
 
     html += '<div class="depotPick"><span class="dpT">근무지</span>' +
-      '<select id="depotSel" aria-label="근무지 선택">' + M.DEPOTS.map(function (d) {
-        return '<option value="' + d.id + '"' + (d.id === S.depot ? ' selected' : '') + '>' + d.name + ' · ' + d.station + '역</option>';
+      '<select id="depotSel" aria-label="근무지 선택">' + M.DEPOT_KINDS.map(function (g) {
+        return '<optgroup label="' + g.label + '">' + M.DEPOTS.filter(function (d) { return (d.kind || 'car') === g.kind; }).map(function (d) {
+          return '<option value="' + d.id + '"' + (d.id === S.depot ? ' selected' : '') + '>' + d.name + ' · ' + d.station + '역</option>';
+        }).join('') + '</optgroup>';
       }).join('') + '</select></div>';
     html += '<p class="dpHint">' + dep.name + ' 기준으로 통근 시간을 계산했습니다. 카드를 누르면 오른쪽 지도가 그 집 주변(건물·골목)으로 확대됩니다.</p>';
 
@@ -16083,7 +16181,7 @@ var LINES = {
         '<li>상단 왼쪽 <b>메트로홈</b>을 누르면 노선·경로 탭의 처음 화면으로 돌아갑니다.</li>' +
         '<li>지도에서 <b>역을 클릭</b>하면 출발역·도착역·주변 부동산을 바로 고를 수 있습니다.</li>' +
         '<li><b>노선·경로</b>: 출발·도착을 고르고 평일·토요일·공휴일, 출발/도착 기준 시각, 첫차·막차를 선택하면 <b>사원증 무임</b>과 <b>최단시간</b>을 나란히 비교합니다.</li>' +
-        '<li><b>부동산</b>: 근무지(차량사업소 8곳)와 종류를 고르면 통근 시간 순으로 매물이 나오고, 카드를 누르면 그 집 주변으로 지도가 확대됩니다.</li>' +
+        '<li><b>부동산</b>: 근무지(차량사업소 12곳·승무사업소 15곳)와 종류를 고르면 통근 시간 순으로 매물이 나오고, 카드를 누르면 그 집 주변으로 지도가 확대됩니다.</li>' +
         '<li><b>환승 구분기</b>: 갈아탈 때 <b>무태그 / 환승게이트 / 개찰구 밖 / 불가</b>를 역·노선으로 찾아봅니다.</li>' +
         '<li>지도 이름표 글자는 확대해도 같은 크기로 보이도록 화면 좌표에 붙여 그립니다.</li>' +
       '</ul></div>' +
@@ -16602,7 +16700,7 @@ var LINES = {
     $('#pkTitle').textContent = title;
     var q = $('#pkQ');
     q.value = '';
-    q.placeholder = mode === 'depot' ? '차량사업소 이름 검색' : '역 이름 검색';
+    q.placeholder = mode === 'depot' ? '사업소 이름 검색' : '역 이름 검색';
     q.style.display = mode === 'depot' ? 'none' : '';
     renderPickerBody();
     var r = anchor ? anchor.getBoundingClientRect() : null;
@@ -16626,9 +16724,13 @@ var LINES = {
     var host = $('#pkBody');
     var q = $('#pkQ').value.trim();
     if (pickMode === 'depot') {
-      host.innerHTML = M.DEPOTS.map(function (d) {
-        return '<button class="pkRow' + (d.id === S.depot ? ' on' : '') + '" data-act="depot" data-v="' + d.id + '">' +
-          '<b>' + esc(d.name) + '</b><span>' + lineLabel(d.line) + ' ' + esc(d.station) + '역 기준</span></button>';
+      host.innerHTML = M.DEPOT_KINDS.map(function (g) {
+        var arr = M.DEPOTS.filter(function (d) { return (d.kind || 'car') === g.kind; });
+        if (!arr.length) return '';
+        return '<p class="pkLabel">' + g.label + ' ' + arr.length + '곳</p>' + arr.map(function (d) {
+          return '<button class="pkRow' + (d.id === S.depot ? ' on' : '') + '" data-act="depot" data-v="' + d.id + '">' +
+            '<b>' + esc(d.name) + '</b><span>' + lineLabel(d.line) + ' ' + esc(d.station) + '역 기준</span></button>';
+        }).join('');
       }).join('');
       return;
     }
