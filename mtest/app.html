@@ -14680,6 +14680,8 @@ var LINES = {
       if (depotItem) {
         state.depot = depotItem.dataset.depot;
         markDepotStation();
+        var chipSp = document.querySelector('[data-depotpick] span');
+        if (chipSp) chipSp.textContent = depotObj().short || depotObj().name;
         resetComputeCache();
         closePanel();
         refreshMarks();
