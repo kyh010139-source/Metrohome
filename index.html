@@ -9818,6 +9818,15 @@ var LINES = {
     return out;
   }
 
+  /* 이 역이 그 노선의 종점인가 — 종점에서는 그쪽 방면 열차가 없으므로 운행 시각에서 뺀다.
+     (검단호수공원·송도달빛축제공원처럼 말단 역에 ‘그 역 방면 첫차’가 뜨던 것을 막는다) */
+  function dirAtStation(name, lk) {
+    var L = LINES[lk];
+    var nm = L && L.stations ? L.stations.map(function (q) { return q[0]; }) : [];
+    var i = nm.indexOf(name);
+    return { idx: i, n: nm.length, atStart: i === 0, atEnd: i === nm.length - 1 };
+  }
+
   /* ---------- 역 편의 정보 (참고값 · 현장 표지 우선) ---------- */
   /* q: 빠른 환승(내리는 칸-타는 칸) · d: 내리는 문 · t: 화장실(in 개찰구 안 / out 개찰구 밖) */
   var STINFO = {
@@ -14654,7 +14663,7 @@ var LINES = {
       copyRoute: copyRoute, showRouteText: showRouteText,
       openFavPanel: openFavPanel, renderFavBody: renderFavBody, schedRowsHTML: schedRowsHTML, stInfoHTML: stInfoHTML,
       NOTES: NOTES, lineKeysOf: lineKeysOf, EXTRA: EXTRA, LINE_FILTERS: LINE_FILTERS, SEG_ORDER: SEG_ORDER,
-      stationColor: stationColor, baseLineOf: baseLineOf, paidSideOf: paidSideOf, stationBadge: stationBadge,
+      stationColor: stationColor, baseLineOf: baseLineOf, paidSideOf: paidSideOf, stationBadge: stationBadge, dirAtStation: dirAtStation,
       stationGateText: stationGateText,
       lineGroup: lineGroup, transferLabel: transferLabel, OP_NAME: OP_NAME, DAY_LABEL: DAY_LABEL, DEPOT_OBJ: depotObj,
       TT: (typeof TT !== 'undefined' ? TT : null), TT_META: (typeof TT_META !== 'undefined' ? TT_META : null),
@@ -15177,10 +15186,12 @@ var LINES = {
       var fl = M.firstLastAt(name, x.line, S.day);
       if (!fl) return;
       if (fl.real) realN++; else estN++;
+      var dg = M.dirAtStation(name, x.line);
       rows.push('<div class="ppSRow"><b class="ppSL" style="--c:' + lineColor(x.line) + '">' + esc(lbl) +
         '<i class="ttTag ' + (fl.real ? 'real' : 'est') + '">' + (fl.real ? '실' : '추정') + '</i></b>' +
-        '<span><em>' + esc(fl.toEnd.term) + '</em>첫차 ' + M.hmOf(fl.toEnd.first) + ' · 막차 ' + M.hmOf(fl.toEnd.last) + '</span>' +
-        '<span><em>' + esc(fl.toStart.term) + '</em>첫차 ' + M.hmOf(fl.toStart.first) + ' · 막차 ' + M.hmOf(fl.toStart.last) + '</span></div>');
+        (dg.atEnd ? '' : '<span><em>' + esc(fl.toEnd.term) + '</em>첫차 ' + M.hmOf(fl.toEnd.first) + ' · 막차 ' + M.hmOf(fl.toEnd.last) + '</span>') +
+        (dg.atStart ? '' : '<span><em>' + esc(fl.toStart.term) + '</em>첫차 ' + M.hmOf(fl.toStart.first) + ' · 막차 ' + M.hmOf(fl.toStart.last) + '</span>') +
+        (dg.atStart || dg.atEnd ? '<span class="ppSEnd">종점 역이라 이 방면 열차는 없어요</span>' : '') + '</div>');
     });
     if (!rows.length) return '';
     var tag = (realN && !estN) ? '실제 시각표' : (realN ? '일부 실제' : '추정치');
