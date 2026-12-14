@@ -1973,7 +1973,13 @@ var LINES = {
     });
     return out;
   })();
+  /* 2026-12-14 사용자 요청 — 공덕–효창공원앞은 경의중앙선(코레일 유료)이 6호선과 겹치는 구간이지만
+     경중은 우리 구간이 아니니 따로 보여 주지 않는다. 두 노선을 같은 자리에 그려 6호선 색 실선
+     하나로만 보이게 하고, 경의중앙선은 그 아래에 깔려 선이 끊겨 보이지 않게만 둔다. */
+  var COVER_PAIRS = { '공덕|효창공원앞': 1 };
+
   function pairShift(lk, a, b) {
+    if (COVER_PAIRS[pairKey(a, b)]) return 0;
     var grp = SHARED_PAIRS[pairKey(a, b)];
     if (!grp) return 0;
     var i = grp.indexOf(lk);
@@ -10236,7 +10242,9 @@ var LINES = {
         names[a] = names[b] = 1;
         var isFree = isPass(opOf(a, lk)) && isPass(opOf(b, lk));
         var sh = pairShift(lk, a, b);
-        if (sh) {
+        /* COVER_PAIRS(공덕–효창공원앞)는 비켜 그리지 않고(sh=0) 제 토막으로만 내보내
+           경의중앙 점선이 6호선 실선 아래에 깔리게 한다. */
+        if (sh || COVER_PAIRS[pairKey(a, b)]) {
           /* 공유 구간 — 노선끼리 비켜 그리는 한 토막으로 따로 내보낸다 */
           var dx = pb.x - pa.x, dy = pb.y - pa.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
           var nx = -dy / len * sh, ny = dx / len * sh;
@@ -14968,6 +14976,7 @@ var LINES = {
       });
     });
     Object.keys(order).forEach(function (k) {
+      if (COVER_PAIRS[k]) return;   /* 공덕–효창공원앞: 경의중앙 색 심지를 덧그리지 않는다 */
       var grp = order[k];
       if (grp.length < 2) return;
       /* 실제로 그려지는 순서(유료 먼저·같으면 SEG_ORDER 순서) 에서 맨 먼저 그린 것이 가려진다 */
