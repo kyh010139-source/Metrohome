@@ -14662,7 +14662,7 @@ var LINES = {
       waitFor: waitFor, phaseOf: phaseOf,
       legPlan: legPlan, firstLastAt: firstLastAt, hmOf: hmOf, toMin: toMin, dayKind: dayKind,
       lineTagSvg: lineTagSvg, contrastOn: contrastOn, renderTimeModal: renderTimeModal,
-      terminals: terminals, TERMINALS: TERMINALS, SEG_PAIRS: SEG_PAIRS, LOOP_EDGES: LOOP_EDGES,
+      terminals: terminals, TERMINALS: TERMINALS, SEG_PAIRS: SEG_PAIRS, LOOP_EDGES: LOOP_EDGES, COVER_PAIRS: COVER_PAIRS,
       clearEndpoint: clearEndpoint, resetEndpoints: resetEndpoints, refreshRouteHL: refreshRouteHL,
       openTimeModal: openTimeModal, closeTimeModal: closeTimeModal, commitTime: commitTime,
       toggleTimeFlag: toggleTimeFlag, timeDraft: timeDraft, previewSchedule: previewSchedule,
@@ -14976,7 +14976,7 @@ var LINES = {
       });
     });
     Object.keys(order).forEach(function (k) {
-      if (COVER_PAIRS[k]) return;   /* 공덕–효창공원앞: 경의중앙 색 심지를 덧그리지 않는다 */
+      if (M.COVER_PAIRS && M.COVER_PAIRS[k]) return;   /* 공덕–효창공원앞: 경의중앙 색 심지를 덧그리지 않는다 */
       var grp = order[k];
       if (grp.length < 2) return;
       /* 실제로 그려지는 순서(유료 먼저·같으면 SEG_ORDER 순서) 에서 맨 먼저 그린 것이 가려진다 */
