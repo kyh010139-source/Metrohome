@@ -2220,15 +2220,39 @@ var LINES = {
 
   function depotKindOf(d) { return d.kind || 'car'; }
   function depotsOfKind(k) { return DEPOTS.filter(function (d) { return depotKindOf(d) === k; }); }
+  /* 근무지 이름 — 승무사업소도 '지역명'만 쓴다(신답승무 → 신답). 차량사업소와 같은 결. */
+  function depotLabelOf(d) {
+    if (!d) return '';
+    var s = String(d.short || d.name || '');
+    s = s.replace(/\s*\([^)]*\)\s*$/, '').replace(/\s*$/, '');
+    s = s.replace(/승무사업소$/, '').replace(/승무$/, '').replace(/차량사업소$/, '').replace(/차량기지$/, '');
+    return s || String(d.short || d.name || '');
+  }
+  /* 사업소가 속한 호선 — 이름의 (N호선)을 먼저 보고, 없으면 기준역 노선 */
+  function depotLineNo(d) {
+    var m = /\((\d)\s*호선/.exec(String((d && d.name) || ''));
+    if (m) return Number(m[1]);
+    var l = String((d && d.line) || '');
+    return /^\d+$/.test(l) ? Number(l) : 90;
+  }
+  /* 차량사업소·승무사업소 모두 1호선 → 8호선 오름차순 */
+  function depotsOfKindSorted(k) {
+    return depotsOfKind(k).slice().sort(function (a, b) {
+      var r = depotLineNo(a) - depotLineNo(b);
+      if (r) return r;
+      var x = depotLabelOf(a), y = depotLabelOf(b);
+      return x < y ? -1 : x > y ? 1 : 0;
+    });
+  }
   /* 근무지 선택 패널 — 차량사업소와 승무사업소를 종류별로 나눠 그린다 */
   function depotListHtml() {
     return DEPOT_KINDS.map(function (g) {
-      var arr = depotsOfKind(g.kind);
+      var arr = depotsOfKindSorted(g.kind);
       if (!arr.length) return '';
       return '<p class="depotGroup">' + g.label + '<i>' + arr.length + '곳</i><span>' + g.hint + '</span></p>' +
         '<div class="depotList">' + arr.map(function (d) {
           return '<button class="depotItem' + (d.id === state.depot ? ' on' : '') + '" data-depot="' + d.id + '">' +
-            '<b>' + d.name + '</b>' +
+            '<b>' + esc(depotLabelOf(d)) + '</b>' +
             '<span>' + lineLabel(d.line) + ' ' + d.station + '역 기준' + (d.people ? ' · ' + group(d.people) + '명' : '') + '</span>' +
             (d.addr ? '<em>' + d.addr + '</em>' : '') +
             (d.note && d.id === state.depot ? '<u>' + d.note + '</u>' : '') + '</button>';
@@ -2238,10 +2262,10 @@ var LINES = {
   /* 부동산 상단 셀렉트 — 같은 구분을 optgroup 으로 */
   function depotSelectHtml(pick) {
     return DEPOT_KINDS.map(function (g) {
-      var arr = depotsOfKind(g.kind);
+      var arr = depotsOfKindSorted(g.kind);
       if (!arr.length) return '';
       return '<optgroup label="' + g.label + '">' + arr.map(function (d) {
-        return '<option value="' + d.id + '"' + (d.id === pick ? ' selected' : '') + '>' + d.name + '</option>';
+        return '<option value="' + d.id + '"' + (d.id === pick ? ' selected' : '') + '>' + esc(depotLabelOf(d)) + '</option>';
       }).join('') + '</optgroup>';
     }).join('');
   }
@@ -9421,22 +9445,22 @@ var LINES = {
   })();
 
   var NOTICES = [
-    { id: "Y1", line: "", station: "마장", src: "청년안심주택", kind: "공공지원민간임대", title: "[민간임대] 마장역 한영스테이 추가모집공고", region: "서울특별시 성동구 마장동 783-5 외 2필지 (5호선 마장역 3번 출구", period: "12.16~12.17", status: "오늘 마감", deadline: "2026-12-17", note: "총 130세대 중 금회 추가공급 공공지원민간임대 8세대(특별공급 3세대, 일반공급 5세대)", detail: "공고문 참조", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6931&menuNo=400008", home: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/list.do?menuNo=400008", org: "soco" },
-    { id: "Y2", line: "", station: "마곡", src: "SH", kind: "도전숙", title: "마곡 이음스테이(도전숙) 입주자 모집 공고", region: "서울", period: "12.07~12.18", status: "내일 마감", deadline: "2026-12-18", note: "서울 · 2026-12-07", detail: "공고문 참조", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/view.do?seq=314237&notType1=2&page=1", home: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do?notType1=2", org: "sh" },
-    { id: "Y3", line: "", station: "교대", src: "청년안심주택", kind: "공공지원민간임대", title: "[민간임대] 교대역 도무스서초 최초모집공고", region: "서울특별시 서초구 서초동 1673-3 (2호선, 3호선 교대역 5번 출구", period: "12.16~12.20", status: "모집중", deadline: "2026-12-20", note: "총 76세대 중 공공지원민간임대 42세대 (특별공급 9세대, 일반공급 33세대)", detail: "공고문 참조", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6930&menuNo=400008", home: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/list.do?menuNo=400008", org: "soco" },
-    { id: "Y4", line: "", station: "", src: "LH", kind: "집주인임대", title: "[경기남부] 집주인 임대주택 예비입주자 모집공고", region: "경기도", period: "공고문 확인", status: "모집중", deadline: "2026-12-22", note: "경기도 · 공고중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021166&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=36", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
-    { id: "Y5", line: "", station: "부천", src: "LH", kind: "행복주택", title: "20261207_부천시 행복주택 예비입주자 모집공고", region: "경기도", period: "공고문 확인", status: "모집중", deadline: "2026-12-23", note: "경기도 · 정정공고중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021172&ccrCnntSysDsCd=03&uppAisTpCd=06&aisTpCd=10", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
-    { id: "Y6", line: "", station: "", src: "LH", kind: "매입임대", title: "[경기북부] 2026년 3차 청년 매입임대주택 예비입주자 모집공고", region: "경기도", period: "공고문 확인", status: "모집중", deadline: "2026-12-23", note: "경기도 · 공고중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021154&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=26", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
-    { id: "Y7", line: "", station: "구리", src: "LH", kind: "매입임대", title: "[경기북부] 2026년 기숙사형 청년주택 예비입주자 모집공고 (구리시, 남성전용)", region: "경기도", period: "공고문 확인", status: "모집중", deadline: "2026-12-23", note: "경기도 · 공고중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021150&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=26", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
-    { id: "Y8", line: "", station: "", src: "LH", kind: "매입임대", title: "[서울지역본부] 일반 매입임대주택 예비입주자 모집공고", region: "전국", period: "공고문 확인", status: "모집중", deadline: "2026-12-23", note: "전국 · 공고중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021086&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=26", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
-    { id: "Y9", line: "", station: "장기", src: "LH", kind: "장기전세", title: "[정정공고]2026 하남시 장기전세 예비입주자 모집공고", region: "경기도", period: "공고문 확인", status: "모집중", deadline: "2026-12-23", note: "경기도 · 공고중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021224&ccrCnntSysDsCd=03&uppAisTpCd=06&aisTpCd=11", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
-    { id: "Y10", line: "", station: "", src: "LH", kind: "매입임대", title: "장애인 자립특화형 주택 여기가 입주자 모집공고(경기도 김포시)", region: "전국", period: "공고문 확인", status: "모집중", deadline: "2026-12-28", note: "전국 · 공고중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021213&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=26", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
-    { id: "Y11", line: "", station: "과천", src: "LH", kind: "행복주택(신혼희망)", title: "과천주암 C2블록 신혼희망타운 행복주택 입주자 모집공고", region: "경기도", period: "공고문 확인", status: "모집중", deadline: "2026-12-30", note: "경기도 · 공고중", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021178&ccrCnntSysDsCd=03&uppAisTpCd=39&aisTpCd=42", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
-    { id: "Y12", line: "", station: "", src: "SH", kind: "청년 매입임대", title: "[청년형] 특화형 매입임대주택 입주자 모집 공고(운영기관 : 백암복지재단)", region: "서울", period: "공고문 확인", status: "공고중", deadline: "", note: "서울 · 2026-12-15", detail: "공고문 참조", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/view.do?seq=314905&notType1=2&page=1", home: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do?notType1=2", org: "sh" },
-    { id: "Y13", line: "", station: "", src: "SH", kind: "청년 매입임대", title: "[청년형] 특화형 매입임대주택(금천구) 입주자 모집 공고(운영기관 : 사단법인 가치있는누림)", region: "서울", period: "공고문 확인", status: "공고중", deadline: "", note: "서울 · 2026-12-04", detail: "공고문 참조", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/view.do?seq=314336&notType1=2&page=1", home: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do?notType1=2", org: "sh" },
-    { id: "Y14", line: "", station: "서초", src: "SH", kind: "청년 매입임대", title: "[청년형] 특화형 매입임대주택(서초구) 입주자 모집 공고(운영기관 : 한지붕 협동조합)", region: "서울", period: "공고문 확인", status: "공고중", deadline: "", note: "서울 · 2026-12-14", detail: "공고문 참조", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/view.do?seq=314674&notType1=2&page=1", home: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do?notType1=2", org: "sh" },
-    { id: "Y15", line: "", station: "", src: "SH", kind: "청년 매입임대", title: "자립준비청년 2026년 하반기 청년 매입임대주택 우선공급 입주자 모집공고(2026. 11. 30.)", region: "서울", period: "공고문 확인", status: "공고중", deadline: "", note: "서울 · 2026-11-30", detail: "공고문 참조", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/view.do?seq=314150&notType1=2&page=1", home: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do?notType1=2", org: "sh" },
-    { id: "Y16", line: "", station: "", src: "SH", kind: "청년 매입임대", title: "자립준비청년 2026년 하반기 청년 매입임대주택 우선공급(2026. 11. 30.) 인터넷 청약 신청 경쟁률 공지", region: "서울", period: "공고문 확인", status: "공고중", deadline: "", note: "서울 · 2026-12-16", detail: "공고문 참조", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/view.do?seq=315050&notType1=2&page=1", home: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do?notType1=2", org: "sh" }
+    { id: "Y1", line: "", station: "마장", src: "청년안심주택", kind: "공공지원민간임대", title: "[민간임대] 마장역 한영스테이 추가모집공고", region: "서울특별시 성동구 마장동 783-5 외 2필지 (5호선 마장역 3번 출구", period: "12.16~12.17 23:00", status: "오늘 마감", deadline: "2026-12-17", note: "총 130세대 중 금회 추가공급 공공지원민간임대 8세대(특별공급 3세대, 일반공급 5세대)", recvStart: "2026-12-16T00:00", recvEnd: "2026-12-17T23:00", detail: "공고문 참조", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6931&menuNo=400008", home: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/list.do?menuNo=400008", org: "soco" },
+    { id: "Y2", line: "", station: "마곡", src: "SH", kind: "도전숙", title: "마곡 이음스테이(도전숙) 입주자 모집 공고", region: "서울", period: "12.07~12.18", status: "내일 마감", deadline: "2026-12-18", note: "서울 · 2026-12-07", recvStart: "2026-12-07", recvEnd: "2026-12-18", detail: "공고문 참조", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/view.do?seq=314237&notType1=2&page=1", home: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do?notType1=2", org: "sh" },
+    { id: "Y3", line: "", station: "교대", src: "청년안심주택", kind: "공공지원민간임대", title: "[민간임대] 교대역 도무스서초 최초모집공고", region: "서울특별시 서초구 서초동 1673-3 (2호선, 3호선 교대역 5번 출구", period: "12.16~12.20 23:00", status: "모집중", deadline: "2026-12-20", note: "총 76세대 중 공공지원민간임대 42세대 (특별공급 9세대, 일반공급 33세대)", recvStart: "2026-12-16T09:00", recvEnd: "2026-12-20T23:00", detail: "공고문 참조", href: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6930&menuNo=400008", home: "https://soco.seoul.go.kr/youth/bbs/BMSR00015/list.do?menuNo=400008", org: "soco" },
+    { id: "Y4", line: "", station: "", src: "LH", kind: "집주인임대", title: "[경기남부] 집주인 임대주택 예비입주자 모집공고", region: "경기도", period: "공고문 확인", status: "모집중", deadline: "2026-12-22", note: "경기도 · 공고중", recvStart: "2026-12-04", recvEnd: "2026-12-22", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021166&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=36", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
+    { id: "Y5", line: "", station: "부천", src: "LH", kind: "행복주택", title: "20261207_부천시 행복주택 예비입주자 모집공고", region: "경기도", period: "공고문 확인", status: "모집중", deadline: "2026-12-23", note: "경기도 · 정정공고중", recvStart: "2026-12-07", recvEnd: "2026-12-23", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021172&ccrCnntSysDsCd=03&uppAisTpCd=06&aisTpCd=10", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
+    { id: "Y6", line: "", station: "", src: "LH", kind: "매입임대", title: "[경기북부] 2026년 3차 청년 매입임대주택 예비입주자 모집공고", region: "경기도", period: "공고문 확인", status: "모집중", deadline: "2026-12-23", note: "경기도 · 공고중", recvStart: "2026-12-10", recvEnd: "2026-12-23", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021154&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=26", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
+    { id: "Y7", line: "", station: "구리", src: "LH", kind: "매입임대", title: "[경기북부] 2026년 기숙사형 청년주택 예비입주자 모집공고 (구리시, 남성전용)", region: "경기도", period: "공고문 확인", status: "모집중", deadline: "2026-12-23", note: "경기도 · 공고중", recvStart: "2026-12-10", recvEnd: "2026-12-23", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021150&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=26", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
+    { id: "Y8", line: "", station: "", src: "LH", kind: "매입임대", title: "[서울지역본부] 일반 매입임대주택 예비입주자 모집공고", region: "전국", period: "공고문 확인", status: "모집중", deadline: "2026-12-23", note: "전국 · 공고중", recvStart: "2026-11-24", recvEnd: "2026-12-23", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021086&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=26", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
+    { id: "Y9", line: "", station: "장기", src: "LH", kind: "장기전세", title: "[정정공고]2026 하남시 장기전세 예비입주자 모집공고", region: "경기도", period: "공고문 확인", status: "모집중", deadline: "2026-12-23", note: "경기도 · 공고중", recvStart: "2026-12-16", recvEnd: "2026-12-23", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021224&ccrCnntSysDsCd=03&uppAisTpCd=06&aisTpCd=11", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
+    { id: "Y10", line: "", station: "", src: "LH", kind: "매입임대", title: "장애인 자립특화형 주택 여기가 입주자 모집공고(경기도 김포시)", region: "전국", period: "공고문 확인", status: "모집중", deadline: "2026-12-28", note: "전국 · 공고중", recvStart: "2026-12-15", recvEnd: "2026-12-28", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021213&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=26", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
+    { id: "Y11", line: "", station: "과천", src: "LH", kind: "행복주택(신혼희망)", title: "과천주암 C2블록 신혼희망타운 행복주택 입주자 모집공고", region: "경기도", period: "공고문 확인", status: "모집중", deadline: "2026-12-30", note: "경기도 · 공고중", recvStart: "2026-12-16", recvEnd: "2026-12-30", detail: "공고문 참조", href: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?mi=1026&panId=2015122300021178&ccrCnntSysDsCd=03&uppAisTpCd=39&aisTpCd=42", home: "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026", org: "lh" },
+    { id: "Y12", line: "", station: "", src: "SH", kind: "청년 매입임대", title: "[청년형] 특화형 매입임대주택 입주자 모집 공고(운영기관 : 백암복지재단)", region: "서울", period: "공고문 확인", status: "공고중", deadline: "", note: "서울 · 2026-12-15", recvStart: "", recvEnd: "", detail: "공고문 참조", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/view.do?seq=314905&notType1=2&page=1", home: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do?notType1=2", org: "sh" },
+    { id: "Y13", line: "", station: "", src: "SH", kind: "청년 매입임대", title: "[청년형] 특화형 매입임대주택(금천구) 입주자 모집 공고(운영기관 : 사단법인 가치있는누림)", region: "서울", period: "공고문 확인", status: "공고중", deadline: "", note: "서울 · 2026-12-04", recvStart: "", recvEnd: "", detail: "공고문 참조", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/view.do?seq=314336&notType1=2&page=1", home: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do?notType1=2", org: "sh" },
+    { id: "Y14", line: "", station: "서초", src: "SH", kind: "청년 매입임대", title: "[청년형] 특화형 매입임대주택(서초구) 입주자 모집 공고(운영기관 : 한지붕 협동조합)", region: "서울", period: "공고문 확인", status: "공고중", deadline: "", note: "서울 · 2026-12-14", recvStart: "", recvEnd: "", detail: "공고문 참조", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/view.do?seq=314674&notType1=2&page=1", home: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do?notType1=2", org: "sh" },
+    { id: "Y15", line: "", station: "", src: "SH", kind: "청년 매입임대", title: "자립준비청년 2026년 하반기 청년 매입임대주택 우선공급 입주자 모집공고(2026. 11. 30.)", region: "서울", period: "공고문 확인", status: "공고중", deadline: "", note: "서울 · 2026-11-30", recvStart: "", recvEnd: "", detail: "공고문 참조", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/view.do?seq=314150&notType1=2&page=1", home: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do?notType1=2", org: "sh" },
+    { id: "Y16", line: "", station: "", src: "SH", kind: "청년 매입임대", title: "자립준비청년 2026년 하반기 청년 매입임대주택 우선공급(2026. 11. 30.) 인터넷 청약 신청 경쟁률 공지", region: "서울", period: "공고문 확인", status: "공고중", deadline: "", note: "서울 · 2026-12-16", recvStart: "", recvEnd: "", detail: "공고문 참조", href: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/view.do?seq=315050&notType1=2&page=1", home: "https://www.i-sh.co.kr/main/lay2/program/S1T294C295/www/brd/m_241/list.do?notType1=2", org: "sh" }
   ];
 
   /* ---------- 청년주택 기관 바로가기 ---------- */
@@ -10049,6 +10073,25 @@ var LINES = {
     for (var i = 0; i < ks.length; i++) if (LINES[ks[i]].label === lbl) return ks[i];
     return null;
   }
+  /* 설비 이름은 ES(에스컬레이터)·EV(엘리베이터)로 줄이고, 같은 설비는 한 줄에 모아 쓴다.
+     예) ES 2-4, 5-2, 8-3   ·   ES 3-1, 6-3 · EV 4-4 */
+  function qexAbbr(f) {
+    var s = String(f == null ? '' : f);
+    if (/엘리베이터|EV/.test(s)) return 'EV';
+    if (/에스컬레이터|ES/.test(s)) return 'ES';
+    return s || '—';
+  }
+  function qexFacText(rows) {
+    var order = ['ES', 'EV'], bag = {}, extra = [];
+    (rows || []).forEach(function (r) {
+      var ab = qexAbbr(r[3]);
+      if (order.indexOf(ab) > -1) (bag[ab] = bag[ab] || []).push(r[2]);
+      else extra.push(r[3] + ' ' + r[2]);
+    });
+    var out = order.filter(function (ab) { return bag[ab] && bag[ab].length; })
+      .map(function (ab) { return ab + ' ' + bag[ab].slice(0, 5).join(', '); });
+    return out.concat(extra.slice(0, 2)).join(' · ');
+  }
   function quickExitBlock(name, dir) {
     var rows = qexRows(name);
     if (!rows.length) {
@@ -10082,7 +10125,7 @@ var LINES = {
         '<div class="qexLineHead"><span class="qexLp" style="--lc:' + col + '">' + esc(lk) + '</span></div>';
       if (lEx.length) {
         html += '<div class="qexExit">' + lEx.map(function (r) {
-          return '<div class="qexRow"><b>' + esc(r[4]) + '번 출구</b><span>' + esc(r[2]) + '</span><i>' + esc(r[3]) + '</i></div>';
+          return '<div class="qexRow"><b>' + esc(r[4]) + '번 출구</b><span>' + esc(r[2]) + '</span><i>' + esc(qexAbbr(r[3])) + '</i></div>';
         }).join('') + '</div>';
       }
       if (dOrder.length) {
@@ -10090,18 +10133,19 @@ var LINES = {
           var dl = dirs[k].filter(function (r) { return r[3] !== '계단'; });
           if (!dl.length) dl = dirs[k];
           var seen = {};
-          var txt = dl.filter(function (r) {
+          var pick = dl.filter(function (r) {
             var kk = r[3] + r[2];
             if (seen[kk]) return false;
             seen[kk] = 1; return true;
-          }).slice(0, 3).map(function (r) { return r[3] + ' ' + r[2]; }).join(' · ');
-          return '<div' + (dir && k === dir ? ' class="on"' : '') + '><b>' + esc(k) + ' 방면</b><span>' + esc(txt) + '</span></div>';
+          });
+          return '<div' + (dir && k === dir ? ' class="on"' : '') + '><b>' + esc(k) + ' 방면</b><span>' + esc(qexFacText(pick)) + '</span></div>';
         }).join('') + '</div>';
       }
       html += '</div>';
     });
-    html += '<p class="qexP">출구 번호까지 밝혀진 곳은 <b>엘리베이터·에스컬레이터가 있는 출구</b>예요. ' +
-      '계단 출구는 공개 자료에 번호가 없어, 승강장 안내판의 칸-문 번호를 함께 확인하세요.</p></div>';
+    html += '<p class="qexP"><b>ES</b> 에스컬레이터 · <b>EV</b> 엘리베이터이고, 뒤 숫자는 칸-문 번호예요. ' +
+      '출구 번호까지 밝혀진 곳은 설비가 있는 출구로 적었고, 계단 출구는 공개 자료에 번호가 없어 ' +
+      '승강장 안내판의 칸-문 번호를 함께 확인하세요.</p></div>';
     return html;
   }
 
@@ -11237,7 +11281,7 @@ var LINES = {
             '<button class="mapSave" id="mapSave" data-savemode="1" hidden></button>' +
             '<div class="depotChip" data-depotpick="1">' +
               '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>' +
-              '<span>' + esc(depotObj().short || depotObj().name) + '</span>' +
+              '<span>' + esc(depotLabelOf(depotObj())) + '</span>' +
             '</div>' +
             '<div class="mapLegend"><i class="lgl lglFree"></i>사원증 무임<i class="lgl lglPaid"></i>타사(유료)</div>' +
           '</div>' +
@@ -11894,6 +11938,7 @@ var LINES = {
     var w = WD[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()];
     return {
       date: y + '.' + m[2] + '.' + m[3] + '(' + w + ')',
+      md: m[2] + '.' + m[3] + '(' + w + ')',
       time: (hh != null ? hh + ':' + mi : ''),
       full: y + '.' + m[2] + '.' + m[3] + '(' + w + ')' + (hh != null ? ' ' + hh + ':' + mi : '')
     };
@@ -11902,9 +11947,10 @@ var LINES = {
   function noticeWhen(it) {
     if (!it) return '';
     var s = noticeDay(it.recvStart), e = noticeDay(it.recvEnd || it.deadline);
-    if (s && e) return s.full + ' ~ ' + e.full;
-    if (s) return s.full + ' ~ 마감 미정';
-    if (e) return '마감 ' + e.full;
+    /* 카드에서는 짧게 — 연도는 빼고 '12.16(수) 00:00 ~ 12.17(목) 23:00' 처럼 시각까지 */
+    if (s && e) return (s.md + (s.time ? ' ' + s.time : '')) + ' ~ ' + (e.md + (e.time ? ' ' + e.time : ''));
+    if (s) return s.md + (s.time ? ' ' + s.time : '') + ' ~ 마감 미정';
+    if (e) return '마감 ' + e.md + (e.time ? ' ' + e.time : '');
     /* 날짜만 있는 기간 글자(12.08~12.10) — 앞에 연도를 붙여 완전한 날짜로 */
     var per = String(it.period || '');
     var mm = per.match(/(\d{1,2})\s*[.\/]\s*(\d{1,2})\s*~\s*(\d{1,2})\s*[.\/]\s*(\d{1,2})/);
@@ -11913,7 +11959,9 @@ var LINES = {
       function p2(n) { return (n < 10 ? '0' : '') + n; }
       var a = noticeDay(y + '-' + p2(+mm[1]) + '-' + p2(+mm[2]));
       var b2 = noticeDay(y + '-' + p2(+mm[3]) + '-' + p2(+mm[4]));
-      if (a && b2) return a.date + ' ~ ' + b2.date;
+      /* 기간 글자에 시각이 붙어 있으면(12.16~12.17 23:00) 마감 시각으로 살린다 */
+      var tm = /(\d{1,2}:\d{2})\s*$/.exec(per);
+      if (a && b2) return a.md + ' ~ ' + b2.md + (tm ? ' ' + tm[1] : '');
     }
     return per || '';
   }
@@ -13673,6 +13721,16 @@ var LINES = {
   }
   var SEOUL_LINE_ID = { '1001': '1', '1002': '2', '1003': '3', '1004': '4', '1005': '5', '1006': '6', '1007': '7', '1008': '8', '1009': '9',
     '1063': '경의', '1065': '공항', '1067': '경춘', '1075': '분당', '1093': '서해' };
+  /* 호선 정렬 순서 — 숫자 호선 먼저, 그다음 경의·경춘·분당·공항·서해 */
+  function liveLineRank(lk) {
+    var o = { '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
+      '경의': 11, '경춘': 12, '분당': 13, '공항': 14, '서해': 15 };
+    return o[lk] || 50;
+  }
+  function liveFirstSec(g) {
+    var a = (g && g.arrivals && g.arrivals[0]) || null;
+    return (a && a.remaining_seconds != null) ? Number(a.remaining_seconds) : 999999;
+  }
   function liveRowsHTML(data) {
     if (!data || !data.groups || !data.groups.length) return '';
     var now = new Date(), seen = [], list = [];
@@ -13685,7 +13743,17 @@ var LINES = {
       list.push({ lk: lk, g: g });
     });
     if (!list.length) return '';
-    return list.slice(0, 4).map(function (x) {
+    /* 같은 호선은 한 덩어리로 모으고 호선 오름차순(1→9호선, 그다음 경의·경춘…)으로 세운다.
+       한 호선 안에서는 먼저 들어오는 열차 순이라 상행·하행이 위아래로 붙는다. */
+    list.sort(function (a, b) {
+      var ra = liveLineRank(a.lk), rb = liveLineRank(b.lk);
+      if (ra !== rb) return ra - rb;
+      return liveFirstSec(a.g) - liveFirstSec(b.g) ||
+        String((a.g && a.g.direction) || '').localeCompare(String((b.g && b.g.direction) || ''), 'ko');
+    });
+    var cut = Math.min(6, list.length);
+    while (cut < list.length && list[cut].lk === list[cut - 1].lk) cut++;   /* 호선 중간에서 자르지 않는다 */
+    return list.slice(0, cut).map(function (x) {
       var g = x.g;
       var dir = g.direction || '';
       var to = (g.destination_and_next_stop || g.destination || '').replace(/\s*-\s*/, ' · ');
@@ -13710,7 +13778,9 @@ var LINES = {
     if (!host) return;
     stopLive();
     if (typeof fetch !== 'function') { host.innerHTML = ''; return; }
-    host.innerHTML = '<div class="liveHead2">실시간 도착<em>불러오는 중…</em></div>';
+    /* 첫 로드에만 '불러오는 중' — 자동(30초)·수동 새로고침 때는 그린 내용을 그대로 두어
+       시트 높이가 줄면서 스크롤이 맨 위로 튀지 않게 한다. */
+    if (!host.firstChild) host.innerHTML = '<div class="liveHead2">실시간 도착<em>불러오는 중…</em></div>';
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var t = ctl ? setTimeout(function () { ctl.abort(); }, 9000) : null;
     fetch('api/arrivals?station=' + encodeURIComponent(name), ctl ? { signal: ctl.signal } : undefined)
@@ -13720,14 +13790,18 @@ var LINES = {
         if (!d || d.ok === false) throw new Error((d && d.reason) || 'error');
         var body = liveRowsHTML(d);
         if (!body) {
+          var shE0 = $('#sheet'), top0 = shE0 ? shE0.scrollTop : 0;
           host.innerHTML = '<div class="liveHead2">실시간 도착<em>지금은 표시할 열차가 없어요</em></div>';
+          if (shE0 && top0) shE0.scrollTop = top0;
           return;
         }
+        var shEl = $('#sheet'), keepTop = shEl ? shEl.scrollTop : 0;
         host.innerHTML = '<div class="liveHead2">실시간 도착' +
           '<button class="liveRefresh" data-live="' + esc(name) + '">새로고침</button>' +
           '<em>' + (d.fetched_label || '') + '</em></div>' + body +
           '<p class="liveFine">서울 열린데이터광장 실시간 도착정보예요. 표시된 시각은 지금부터 ' +
           '도착까지 남은 시간으로 계산한 값이에요.</p>';
+        if (shEl && keepTop) shEl.scrollTop = keepTop;    /* 보던 자리 그대로 */
         stopLive();
         liveTimer = setTimeout(function () { var h = $('#shLive'); if (h) loadArrivals(name); }, 30000);
       })
@@ -14037,7 +14111,7 @@ var LINES = {
     openSheet('<button class="menuHead" data-home="1">메트로홈<i>처음 화면으로</i></button>' +
       '<div class="menuList">' +
         '<button data-xfer="1">환승 구분기<span>주의 환승역 ' + xferCount() + '곳</span></button>' +
-        '<button data-depotpick="1">근무지 변경<span>' + esc(depotObj().name) + '</span></button>' +
+        '<button data-depotpick="1">근무지 변경<span>' + esc(depotLabelOf(depotObj())) + '</span></button>' +
         '<button data-gotoinfo="1">데이터 안내<span>출처와 한계</span></button>' +
       '</div>');
   }
@@ -14462,7 +14536,7 @@ var LINES = {
         state.depot = depotItem.dataset.depot;
         markDepotStation();
         var chipSp = document.querySelector('[data-depotpick] span');
-        if (chipSp) chipSp.textContent = depotObj().short || depotObj().name;
+        if (chipSp) chipSp.textContent = depotLabelOf(depotObj());
         resetComputeCache();
         closePanel();
         refreshMarks();
@@ -14484,7 +14558,7 @@ var LINES = {
           }
         }
         state.centerDepot = false;
-        toast('근무지를 ' + depotObj().name + '(으)로 바꿨어요');
+        toast('근무지를 ' + depotLabelOf(depotObj()) + ' 사업소로 바꿨어요');
         return;
       }
 
@@ -14782,6 +14856,7 @@ var LINES = {
       route: route, compute: compute, LISTINGS: LISTINGS, NOTICES: NOTICES, stationMap: stationMap,
       DONG_IDX: DONG_IDX, regionOf: regionOf, regionAreaSvg: regionAreaSvg,
       stationRows: stationRows, transferType: transferType, LINES: LINES, DEPOTS: DEPOTS, DEPOT_KINDS: DEPOT_KINDS,
+      depotLabelOf: depotLabelOf, depotsOfKindSorted: depotsOfKindSorted,
       auditRoute: auditRoute, passNote: passNote,
       schedulePropRebuild: schedulePropRebuild, stepTrain: stepTrain, adjacentTrains: adjacentTrains,
       feeFor: feeFor, fareOf: fareOf, fareParts: fareParts, routeOptions: routeOptions, quickExitBlock: quickExitBlock,
@@ -15525,6 +15600,18 @@ var LINES = {
       drawLive();
     }, 30000);
   }
+  /* 지금 스크롤되고 있는 상자 — PC 팝업은 .leaflet-popup-content, 폰 폭 카드는 #stInfo */
+  /* 호선 정렬 순서 — 이 파일의 PC 쪽 실시간 도착 함수는 아래 스코프라 여기에 따로 둔다 */
+  var LIVE_RANK = { '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
+    '경의': 11, '경춘': 12, '분당': 13, '공항': 14, '서해': 15 };
+  function liveRankPc(lk) { return LIVE_RANK[lk] || 50; }
+  function liveScrollHost() {
+    var el = popup && popup.getElement ? popup.getElement() : null;
+    var c = el && el.querySelector('.leaflet-popup-content');
+    if (c) return c;
+    var si = document.getElementById('stInfo');
+    return (si && !si.hidden) ? si : null;
+  }
   function liveHost() {
     var el = popup && popup.getElement && popup.getElement();
     var h = el ? el.querySelector('.ppLive') : null;
@@ -15570,7 +15657,9 @@ var LINES = {
     if (!name || !host) return;
     var key = apiKey(), base = relayBase();
     if (!key && !base) { host.innerHTML = noKeyHTML(name); return; }
-    host.innerHTML = '<div class="lvH">실시간 도착<em>불러오는 중…</em></div>';
+    /* 자동(30초)·수동 새로고침에서는 이미 그린 도착 정보를 지우지 않는다.
+       '불러오는 중'으로 비우면 팝업 내용이 줄어 스크롤이 맨 위로 튄다. */
+    if (!host.firstChild) host.innerHTML = '<div class="lvH">실시간 도착<em>불러오는 중…</em></div>';
     var url = base
       ? base + '/?station=' + encodeURIComponent(liveQuery(name))
       : 'https://swopenapi.seoul.go.kr/api/subway/' + encodeURIComponent(key) +
@@ -15596,7 +15685,16 @@ var LINES = {
       });
       if (!groups.length) { h2.innerHTML = '<div class="lvH">실시간 도착<em>지금은 표시할 열차가 없어요</em></div>'; return; }
       var now = new Date();
-      var html = groups.slice(0, 4).map(function (g) {
+      /* 같은 호선은 한 덩어리로 — 호선 오름차순, 그 안에서는 먼저 오는 열차 순 */
+      groups.sort(function (a, b) {
+        var ra = liveRankPc(SEOUL_LINE_ID[a.lid] || ''), rb = liveRankPc(SEOUL_LINE_ID[b.lid] || '');
+        if (ra !== rb) return ra - rb;
+        var sa = Number((a.rows[0] || {}).barvlDt) || 0, sb = Number((b.rows[0] || {}).barvlDt) || 0;
+        return sa - sb || String(a.dir || '').localeCompare(String(b.dir || ''), 'ko');
+      });
+      var cut = Math.min(6, groups.length);
+      while (cut < groups.length && (SEOUL_LINE_ID[groups[cut].lid] || '') === (SEOUL_LINE_ID[groups[cut - 1].lid] || '')) cut++;
+      var html = groups.slice(0, cut).map(function (g) {
         var lk = SEOUL_LINE_ID[g.lid] || '';
         var train = g.rows.slice(0, 2).map(function (a) {
           var sec = Number(a.barvlDt) || 0;
@@ -15611,8 +15709,10 @@ var LINES = {
           (lk ? esc(lineLabel(lk)) : esc(g.dir)) + '</span><span class="lvDir">' + esc(g.dir) + ' ' + esc(dest) + '</span>' +
           '<span class="lvTimes">' + train + '</span></div>';
       }).join('');
+      var scEl = liveScrollHost(), keepTop = scEl ? scEl.scrollTop : 0;
       h2.innerHTML = '<div class="lvH">실시간 도착<button class="lvKeyBtn" data-act="lvrefresh">새로고침</button><em>30초마다 자동</em></div>' + html +
         '<p class="lvFine">서울 열린데이터광장 실시간 도착정보 · 지금부터 남은 시간으로 계산한 시각입니다.</p>';
+      if (scEl && keepTop) scEl.scrollTop = keepTop;      /* 보던 자리 그대로 */
       keepPopupInView();
     }).catch(function () {
       var h3 = liveHost();
@@ -16183,7 +16283,8 @@ var LINES = {
       '<button class="pfOpen' + (pfActive() ? ' on' : '') + '" data-act="pfilter">필터' + (pfActive() ? ' <i>' + pfActive() + '</i>' : '') + '</button>' +
       '<div class="pfChips">' +
         '<button class="pfChip pfFree' + (freeOn ? ' on' : '') + '" data-act="pffree" title="사원증 무임으로 출퇴근할 수 있는 매물만">사원증 무임</button>' +
-        ['deal', 'type', 'price', 'area', 'walk', 'floor', 'years'].map(function (k) {
+        /* 거래유형·매물유형은 필터 패널 안에 있으니 칩 줄에서는 뺀다 */
+        ['price', 'area', 'walk', 'floor', 'years'].map(function (k) {
           var on = (k === 'deal') ? !!(pfState().deals && pfState().deals.length) : (k === 'type') ? !!(pfState().types && pfState().types.length) : (k === 'price') ? /~|이상|이하/.test(pfLabel('price')) : (k === 'area') ? (pfState().area[0] > 0 || pfState().area[1] < 200) : (k === 'walk') ? !!pfState().walk : (k === 'floor') ? !!(pfState().floors && pfState().floors.length) : (pfState().years[0] > 0 || pfState().years[1] < 60);
           var open = S.pf && (S.pfkey === k);
           return '<button class="pfChip' + (on ? ' on' : '') + (open ? ' open' : '') + '" data-act="pfkey" data-v="' + k + '">' + esc(pfLabel(k)) + '⌄</button>';
@@ -16996,14 +17097,14 @@ var LINES = {
     if (pickMode === 'depot') {
       if (!S.pkKind) S.pkKind = 'car';
       var g = M.DEPOT_KINDS.filter(function (x) { return x.kind === S.pkKind; })[0] || M.DEPOT_KINDS[0];
-      var arr = M.DEPOTS.filter(function (d) { return (d.kind || 'car') === g.kind; });
+      var arr = M.depotsOfKindSorted(g.kind);
       host.innerHTML = '<div class="pkTabs">' + M.DEPOT_KINDS.map(function (k) {
           var n = M.DEPOTS.filter(function (d) { return (d.kind || 'car') === k.kind; }).length;
           return '<button class="pkTab' + (k.kind === g.kind ? ' on' : '') + '" data-act="depotKind" data-v="' + k.kind + '">' + k.label + ' <i>' + n + '</i></button>';
         }).join('') + '</div>' +
         '<div class="pkDepotGrid">' + arr.map(function (d) {
           return '<button class="pkDepot' + (d.id === S.depot ? ' on' : '') + '" data-act="depot" data-v="' + d.id + '" title="' + esc(d.name) + ' · ' + esc(d.station) + '역 기준">' +
-            '<b>' + esc(d.short || d.name) + '</b><span>' + esc(lineLabel(d.line)) + ' ' + esc(d.station) + '역</span></button>';
+            '<b>' + esc(M.depotLabelOf(d)) + '</b><span>' + esc(lineLabel(d.line)) + ' ' + esc(d.station) + '역</span></button>';
         }).join('') + '</div>';
       return;
     }
@@ -17273,8 +17374,8 @@ var LINES = {
     if (!d) return;
     S.depot = id;
     M.state.depot = id;
-    $('#depotName').textContent = d.name;
-    toast('근무지: ' + d.name + ' · ' + d.station + '역 기준');
+    $('#depotName').textContent = M.depotLabelOf(d);
+    toast('근무지: ' + M.depotLabelOf(d) + ' · ' + d.station + '역 기준');
     if (S.tab === 'prop') {
       renderPane(); renderPins(pfVisibleList());
       flyDepot(d);
@@ -17541,7 +17642,7 @@ var LINES = {
       return;
     }
     syncState();
-    $('#depotName').textContent = (M.DEPOTS.filter(function (d) { return d.id === S.depot; })[0] || M.DEPOTS[0]).name;
+    $('#depotName').textContent = M.depotLabelOf(M.DEPOTS.filter(function (d) { return d.id === S.depot; })[0] || M.DEPOTS[0]);
     $('#app').hidden = false;
     $('#boot').remove();
     initMap();
