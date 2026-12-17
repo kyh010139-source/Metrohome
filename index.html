@@ -909,6 +909,8 @@ b,strong{font-weight:800}
 
 
 
+
+
 /* @THEME:CLEAN1:PC:BEGIN */
 
 /* =====================================================================
@@ -1373,6 +1375,32 @@ body{
   .endBtn{min-height:58px;padding:9px 12px}
   #styleBar{border-radius:11px}
   #legend{border-radius:12px}
+}
+
+/* =====================================================================
+   지도 글씨 복구 (2026-12-17 · 사용자 지적 "지도에 볼드체는 왜 한거야")
+   SUIT Variable 이 .leaflet-container 로 상속되면서 역명 라벨이 굵게 보이던 것 —
+   지도 안의 글씨는 안 1 테마 적용 직전(2119cfd)과 똑같이 되돌린다.
+   UI 껍데기(헤더·패널·카드·역 정보 팝업)는 SUIT 그대로, 지도만 원래대로.
+   ===================================================================== */
+#mapwrap,#map{background:#e8eef7}
+#map,#map *{
+  font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  font-variant-numeric:normal;font-feature-settings:normal;
+}
+#map .stLbl{letter-spacing:-.4px}
+#map .term{letter-spacing:-.3px}
+#map .pin .pinP,#map .pin .pinP b,#map .pin .pinP .pp,
+#map .leaflet-tooltip,#map .leaflet-bar a,
+#map .leaflet-control-attribution,#map .leaflet-control-scale-line{letter-spacing:-.2px}
+#map .leaflet-tooltip.stTip{font-weight:700}
+/* 확대·축소 +/− 글리프는 Leaflet 기본(Lucida Console) 그대로 */
+#map .leaflet-bar a{font-family:'Lucida Console',Monaco,monospace}
+#map .leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.85);color:#333}
+/* 역 정보 팝업(카드)은 UI 껍데기 — 안 1 폰트 유지 */
+#map .mhPopup,#map .mhPopup *{
+  font-family:'SUIT Variable','SUIT',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
 }
 /* @THEME:CLEAN1:PC:END */
 </style>
