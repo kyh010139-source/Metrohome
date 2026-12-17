@@ -850,6 +850,80 @@ b,strong{font-weight:800}
 .qexRow b{font-size:11.5px;font-weight:900;color:#0d1a2b}
 .qexNote{margin:6px 0 0;font-size:10px;line-height:1.5;color:#93a1b3;font-weight:600}
 
+
+/* ===== 2026-12-17 13건 개선 ===== */
+/* 역 팝업 글자 크기 확대 */
+.mhPopup .leaflet-popup-content{width:318px}
+.pp{font-size:13px}
+.ppHead b{font-size:16.5px}
+.ppL{font-size:12px}
+.ppL b{font-size:10.5px;padding:2px 7px}
+.ppL i{font-size:10.5px}
+.ppS{margin-top:9px;padding-top:8px}
+.ppSH{font-size:11px}
+.ppSH em{font-size:10.5px}
+.ppSRow{font-size:12px}
+.ppSRow .ppSL{font-size:11px}
+.ppT{font-size:11.5px}
+.ppNote{font-size:11.5px}
+.ppFavBtn{height:36px;font-size:13px}
+.lvH{font-size:11.5px}
+.lvH em{font-size:10px}
+.lvRow{font-size:11.5px}
+.lvL{font-size:10.5px}
+.lvDir{font-size:11.5px}
+.lvA b{font-size:12px}
+.lvA i{font-size:10px}
+.lvA em{font-size:9.5px}
+.lvFine{font-size:10px}
+.ppBtns button,.ppBtns a{height:32px;font-size:12px}
+.qexH{font-size:12.5px}
+.qexH em{font-size:11px}
+.qexP{font-size:12px}
+.qexRow span{font-size:14.5px}
+.qexRow b{font-size:12.5px}
+.qexRow i{font-size:11px}
+.qexDir div{font-size:12px}
+.qexDir div b{min-width:82px}
+.qexNote{font-size:11px}
+/* 출구별 빠른 하차 — 호선 머리글 */
+.qexLine{margin-top:7px}
+.qexLineHead{display:flex;align-items:center;gap:5px;margin:0 0 2px}
+.qexLp{display:inline-flex;align-items:center;height:19px;padding:0 8px;border-radius:6px;background:var(--lc,#64748b);color:#fff;font-size:11px;font-weight:900}
+/* 경유(end) 버튼 · 경유 마커 */
+.viaEnds{display:block;margin-top:6px}
+.viaEnds .endBtn{width:100%;min-height:50px}
+.epMark.via{background:#6d28d9;color:#6d28d9}
+.epTag.via{background:#6d28d9}
+/* 시간 선택 칸은 넓게, 첫차·막차 버튼은 좁게 */
+.wRow.wTime{gap:5px}
+.wRow.wTime .tmPC{flex:1 1 auto;min-width:0}
+.wRow.wTime .tmPC select,.wRow.wTime .tmPC #tmampm,.wRow.wTime .tmPC #tmh,.wRow.wTime .tmPC #tmm{flex:1 1 0;min-width:0;width:auto;max-width:none;padding:0 4px;font-size:12.5px}
+.wRow.wTime .flagBtn{flex:0 0 44px;width:44px;min-width:0;padding:0 4px;font-size:11px}
+/* 근무지 선택 — 차량·승무 탭 + 2열 컴팩트 */
+.pkTabs{display:flex;gap:5px;margin-bottom:8px}
+.pkTab{flex:1;height:32px;border-radius:9px;border:1px solid var(--hair);background:#f7f9fd;font-size:12px;font-weight:800;color:var(--ink2)}
+.pkTab.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.pkTab i{font-style:normal;font-size:10.5px;opacity:.8;margin-left:2px}
+.pkDepotGrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pkDepot{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:4px 8px;border-radius:9px;border:1px solid var(--hair);background:#fff;text-align:left;min-width:0}
+.pkDepot b{font-size:11.8px;font-weight:800;line-height:1.25;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pkDepot span{font-size:10.5px;line-height:1.25;color:var(--muted)}
+.pkDepot.on{background:#eef4ff;border-color:#b9c8e8;box-shadow:inset 0 0 0 1px #b9c8e8}
+#pkBody{max-height:420px}
+/* 안내 — 홈 화면 왼쪽 아래 */
+#infoBtn{position:absolute;left:12px;bottom:136px;z-index:1000;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:10px;
+  background:rgba(255,255,255,.96);border:1px solid var(--hair);box-shadow:0 4px 14px rgba(13,26,43,.12);font-size:12px;font-weight:800;color:var(--ink2);backdrop-filter:blur(4px)}
+#infoBtn:hover{background:#eef4ff;border-color:#c6d5f0;color:var(--brand)}
+#infoBtn.on{background:var(--brand);border-color:var(--brand);color:#fff}
+/* 부동산 필터 — 카테고리별 단독 패널 · 사원증 무임 토글 */
+.pfPanelTop{display:flex;align-items:center;gap:8px;padding-bottom:6px;margin-bottom:2px;border-bottom:1px solid #eef3fa}
+.pfBack{height:26px;padding:0 8px;border-radius:8px;border:1px solid var(--hair);background:#fff;font-size:11px;font-weight:800;color:var(--ink2)}
+.pfPanelTop b{font-size:12.5px;font-weight:900;color:var(--ink)}
+.pfChip.open{border-color:#1246b8;color:#1246b8;box-shadow:0 0 0 2px rgba(18,70,184,.12)}
+.pfChip.pfFree{border-color:#bfe3cf;background:#f2fbf6;color:#0b7a42}
+.pfChip.pfFree.on{background:#0f8f4d;border-color:#0f8f4d;color:#fff}
+@media (max-width:768px){ #infoBtn{display:none} .mhPopup .leaflet-popup-content{width:min(88vw,320px)} }
 </style>
 </head>
 <body>
@@ -900,7 +974,6 @@ b,strong{font-weight:800}
         <button class="tab on" data-tab="route" role="tab">노선·경로</button>
         <button class="tab" data-tab="prop" role="tab">부동산</button>
         <button class="tab" data-tab="xfer" role="tab">환승 구분기</button>
-        <button class="tab" data-tab="info" role="tab">안내</button>
       </nav>
       <div id="stInfo" class="stSheet" hidden></div>
       <div id="pane" role="tabpanel"></div>
@@ -920,11 +993,13 @@ b,strong{font-weight:800}
         <button class="sBtn" data-style="none">노선만</button>
       </div>
 
+      <button id="infoBtn" type="button" data-act="tab" data-v="info" title="안내 — 사용법·데이터 출처">ⓘ 안내</button>
+
       <div id="legend">
         <div class="lgRow"><i class="lgFree"></i><span>사원증 무임 구간</span></div>
         <div class="lgRow"><i class="lgPaid"></i><span>타사(유료) 구간</span></div>
         <div class="lgRow"><i class="lgSt"></i><span>역 — 클릭하면 출발·도착 선택</span></div>
-        <div class="lgRow"><i class="lgFrom"></i><span>출발역</span><i class="lgTo"></i><span>도착역</span></div>
+        <div class="lgRow"><i class="lgFrom"></i><span>출발</span><i class="lgTo"></i><span>도착</span></div>
       </div>
 
       <div id="mapCard" hidden></div>
@@ -936,7 +1011,7 @@ b,strong{font-weight:800}
 
 <div id="picker" hidden>
   <div class="pkHead">
-    <b id="pkTitle">출발역 선택</b>
+    <b id="pkTitle">출발 선택</b>
     <button class="pkX" id="pkClose" aria-label="닫기">×</button>
   </div>
   <input id="pkQ" type="search" placeholder="역 이름 검색" autocomplete="off" aria-label="역 이름 검색">
@@ -2791,11 +2866,70 @@ var LINES = {
   }
 
   var optCache = new Map();
-  function routeOptions(from, to) {
+  /* 경유(via) 경로 — 출발→경유, 경유→도착을 각각 같은 모드로 찾아 한 줄기 노드로 잇는다.
+     요금·현장 심사·시각표는 이어 붙인 전체 경로 기준으로 다시 계산한다. */
+  function joinViaNodes(n1, n2) {
+    var a = n1.slice(), b = n2.slice();
+    if (a[a.length - 1] === b[0]) b.shift();
+    return a.concat(b);
+  }
+  function nodesMinOf(nodes) {
+    var t = 0;
+    for (var i = 1; i < nodes.length; i++) { var e = findEdge(nodes[i - 1], nodes[i]); if (e) t += e.min; }
+    return t;
+  }
+  function computeViaOptions(from, via, to) {
+    if (!via || via === from || via === to || from === to) return computeOptions(from, to);
+    var day = curDay(), out = {};
+    var A = computeOptions(from, via), B = computeOptions(via, to);
+    function pack(mode) {
+      var x = A[mode], y = B[mode];
+      if (!x || !y || !x.r || !y.r) return null;
+      var nodes = joinViaNodes(x.r.nodes, y.r.nodes);
+      var r = summarize(nodes, nodesMinOf(nodes));
+      var f = fareOf(r.nodes, day);
+      var sch = null;
+      try { sch = tripSchedule(buildJourney(r.nodes), state.time); } catch (e) { sch = null; }
+      var reqMin = state.time ? (state.time.hh * 60 + state.time.mm) : 0;
+      var wait0 = sch ? Math.max(0, sch.board0 - reqMin) : 0;
+      var sMin = sch ? Math.max(r.min, sch.arrive - reqMin) : r.min;
+      var audit = auditRoute(r.nodes);
+      var pass = mode === 'free' ? true : audit.ok;
+      var fare = pass ? 0 : f.fare;
+      return { mode: mode, r: r, fare: fare, cardFare: f.fare, detail: pass ? null : f,
+        audit: audit, pass: pass, passFree: pass && mode !== 'free' && f.fare > 0,
+        min: r.min, sMin: sMin, wait0: wait0, sch: sch, transfers: r.transfers, day: day };
+    }
+    out.fast = pack('fast');
+    out.xfer = pack('xfer');
+    if (A.gtx && B.gtx) out.gtx = pack('gtx');
+    out.free = pack('free');
+    if (out.free) { out.free.fare = 0; out.free.detail = null; }
+    var cheapR = pack('cheap');
+    var cardCands = [out.fast, out.xfer, cheapR].filter(Boolean);
+    out.card = cardCands.slice().sort(function (a, b) {
+      return (a.cardFare != null ? a.cardFare : a.fare) - (b.cardFare != null ? b.cardFare : b.fare) || a.sMin - b.sMin;
+    })[0] || null;
+    var cardBase = cardCands.slice().sort(function (a, b) {
+      return (a.sMin || a.min) - (b.sMin || b.min) ||
+        (a.cardFare != null ? a.cardFare : a.fare) - (b.cardFare != null ? b.cardFare : b.fare);
+    })[0] || out.card;
+    out.base = cardBase;
+    out.baseFare = cardBase ? (cardBase.cardFare != null ? cardBase.cardFare : cardBase.fare) : 0;
+    var cands = [out.card, out.free].filter(Boolean);
+    out.cheap = cands.slice().sort(function (a, b) { return a.fare - b.fare || a.sMin - b.sMin; })[0] || out.fast;
+    out.mixedSave = 0;
+    out.cardSave = (out.card && out.fast) ? Math.max(0, out.fast.fare - out.card.fare) : 0;
+    out.save = (out.cheap && out.fast) ? Math.max(0, out.fast.fare - out.cheap.fare) : 0;
+    out.via = via;
+    return out;
+  }
+
+  function routeOptions(from, to, via) {
     var _t = state.time || {};
-    var ck = from + '>' + to + '|' + curDay() + '|' + (_t.hh || 0) + ':' + (_t.mm || 0) + ':' + (_t.base || 'dep') + ':' + (_t.flag || '');
+    var ck = from + '>' + (via ? via + '>' : '') + to + '|' + curDay() + '|' + (_t.hh || 0) + ':' + (_t.mm || 0) + ':' + (_t.base || 'dep') + ':' + (_t.flag || '');
     if (optCache.has(ck)) return optCache.get(ck);
-    var v = computeOptions(from, to);
+    var v = via ? computeViaOptions(from, via, to) : computeOptions(from, to);
     optCache.set(ck, v);
     return v;
   }
@@ -9908,42 +10042,64 @@ var LINES = {
     return out;
   }
 
-  /* 출구별 빠른 하차 — 출구 번호가 있는 행은 'N번 출구 → 칸-문', 나머지는 방면별 설비 위치 */
+  /* 출구별 빠른 하차 — 출구 번호가 있는 행은 'N번 출구 → 칸-문', 나머지는 방면별 설비 위치.
+     호선별로 묶어 같은 호선은 맨 위에 한 번만 호선 뱃지를 붙이고 그 아래 방면을 나열한다. */
+  function lineKeyOfLabel(lbl) {
+    var ks = Object.keys(LINES);
+    for (var i = 0; i < ks.length; i++) if (LINES[ks[i]].label === lbl) return ks[i];
+    return null;
+  }
   function quickExitBlock(name, dir) {
-    var rows = qexRows(name), ex = qexExitRows(name);
+    var rows = qexRows(name);
     if (!rows.length) {
       return '<div class="qexBox">' +
         '<div class="qexH">출구별 빠른 하차<em>자료 없음</em></div>' +
         '<p class="qexP">서울교통공사 공개 설비 자료에 이 역의 승강장 위치 정보가 없습니다. ' +
         '승강장 바닥·스크린도어의 칸-문 번호를 확인하세요.</p></div>';
     }
-    var dirs = {}, order = [];
+    /* 호선별 묶음 — 같은 호선은 헤더 하나만 */
+    var groups = {}, order = [];
     rows.forEach(function (r) {
-      var k = r[1] || '';
-      if (!k) return;
-      if (!dirs[k]) { dirs[k] = []; order.push(k); }
-      dirs[k].push(r);
+      var lk = r[0] || '';
+      if (!groups[lk]) { groups[lk] = []; order.push(lk); }
+      groups[lk].push(r);
     });
-    if (dir) { order.sort(function (a, b) { return (a === dir ? -1 : 0) - (b === dir ? -1 : 0); }); }
     var html = '<div class="qexBox"><div class="qexH">출구별 빠른 하차<em>설비 위치 기준</em></div>';
-    if (ex.length) {
-      html += '<div class="qexExit">' + ex.map(function (r) {
-        return '<div class="qexRow"><b>' + esc(r[4]) + '번 출구</b><span>' + esc(r[2]) + '</span><i>' + esc(r[3]) + '</i></div>';
-      }).join('') + '</div>';
-    }
-    if (order.length) {
-      html += '<div class="qexDir">' + order.slice(0, 4).map(function (k) {
-        var list = dirs[k].filter(function (r) { return r[3] !== '계단'; });
-        if (!list.length) list = dirs[k];
-        var seen = {};
-        var txt = list.filter(function (r) {
-          var key = r[3] + r[2];
-          if (seen[key]) return false;
-          seen[key] = 1; return true;
-        }).slice(0, 3).map(function (r) { return r[3] + ' ' + r[2]; }).join(' · ');
-        return '<div' + (dir && k === dir ? ' class="on"' : '') + '><b>' + esc(k) + ' 방면</b><span>' + esc(txt) + '</span></div>';
-      }).join('') + '</div>';
-    }
+    order.forEach(function (lk) {
+      var list = groups[lk];
+      var lkKey = lineKeyOfLabel(lk);
+      var col = lkKey ? lineColor(lkKey) : '#64748b';
+      var lEx = list.filter(function (r) { return !!r[4]; });
+      var dirs = {}, dOrder = [];
+      list.forEach(function (r) {
+        var k = r[1] || '';
+        if (!k) return;
+        if (!dirs[k]) { dirs[k] = []; dOrder.push(k); }
+        dirs[k].push(r);
+      });
+      if (dir) { dOrder.sort(function (a, b) { return (a === dir ? -1 : 0) - (b === dir ? -1 : 0); }); }
+      html += '<div class="qexLine">' +
+        '<div class="qexLineHead"><span class="qexLp" style="--lc:' + col + '">' + esc(lk) + '</span></div>';
+      if (lEx.length) {
+        html += '<div class="qexExit">' + lEx.map(function (r) {
+          return '<div class="qexRow"><b>' + esc(r[4]) + '번 출구</b><span>' + esc(r[2]) + '</span><i>' + esc(r[3]) + '</i></div>';
+        }).join('') + '</div>';
+      }
+      if (dOrder.length) {
+        html += '<div class="qexDir">' + dOrder.slice(0, 6).map(function (k) {
+          var dl = dirs[k].filter(function (r) { return r[3] !== '계단'; });
+          if (!dl.length) dl = dirs[k];
+          var seen = {};
+          var txt = dl.filter(function (r) {
+            var kk = r[3] + r[2];
+            if (seen[kk]) return false;
+            seen[kk] = 1; return true;
+          }).slice(0, 3).map(function (r) { return r[3] + ' ' + r[2]; }).join(' · ');
+          return '<div' + (dir && k === dir ? ' class="on"' : '') + '><b>' + esc(k) + ' 방면</b><span>' + esc(txt) + '</span></div>';
+        }).join('') + '</div>';
+      }
+      html += '</div>';
+    });
     html += '<p class="qexP">출구 번호까지 밝혀진 곳은 <b>엘리베이터·에스컬레이터가 있는 출구</b>예요. ' +
       '계단 출구는 공개 자료에 번호가 없어, 승강장 안내판의 칸-문 번호를 함께 확인하세요.</p></div>';
     return html;
@@ -9953,7 +10109,7 @@ var LINES = {
   /* ================= 상태 ================= */
   var state = {
     tab: 'map', screen: 'map',
-    from: null, to: null, mode: 'free',
+    from: null, to: null, via: null, mode: 'free',
     depot: '지축', deal: '전체', scope: null, line: 'all',
     q: '', expanded: null, panel: null, target: 'from', xflt: null,
     pick: null, propList: [], maptab: 'line',
@@ -11136,7 +11292,8 @@ var LINES = {
 
   function routeData() {
     if (!state.from || !state.to || state.from === state.to) return null;
-    var opts = routeOptions(state.from, state.to);
+    var via = (state.via && state.via !== state.from && state.via !== state.to) ? state.via : null;
+    var opts = routeOptions(state.from, state.to, via);
     if (!opts || !opts.fast) return null;
     var mode = state.mode;
     if (mode === 'free' && !opts.free) mode = 'cheap';
@@ -11895,7 +12052,7 @@ var LINES = {
     return {
       deals: null, types: null,
       sale: [0, PRICE_LIMIT.sale], deposit: [0, PRICE_LIMIT.deposit], rent: [0, PRICE_LIMIT.rent],
-      area: [0, AREA_MAX], walk: 0, floors: null, dirs: null, years: [0, YEAR_MAX]
+      area: [0, AREA_MAX], walk: 0, floors: null, dirs: null, years: [0, YEAR_MAX], freeOnly: false
     };
   }
   state.filters = defaultFilters();
@@ -11950,6 +12107,7 @@ var LINES = {
     if (f.walk) n++;
     if ((f.floors && f.floors.length) || (f.dirs && f.dirs.length)) n++;
     if (f.years[0] > 0 || f.years[1] < YEAR_MAX) n++;
+    if (f.freeOnly) n++;
     if (state.scope) n++;
     if (rf.si || rf.gu || rf.dong) n++;
     return n;
@@ -12442,6 +12600,7 @@ var LINES = {
       return true;
     });
     list.forEach(function (it) { it.c = it.station ? compute(it) : { free: null, fast: null, fastFee: 0 }; });
+    if (state.filters && state.filters.freeOnly) list = list.filter(function (it) { return it.c && it.c.free; });
     list.sort(function (a, b) {
       var ta = a.c.free ? a.c.free.min : (a.c.fast ? a.c.fast.min + 15 : 999);
       var tb = b.c.free ? b.c.free.min : (b.c.fast ? b.c.fast.min + 15 : 999);
@@ -13453,8 +13612,8 @@ var LINES = {
         '<div class="stBody"><div class="stBodyIn">' +
           '<div class="opRow">' + xferOpChips(s.lines) + '</div>' +
           (s.note ? '<p class="stNote">' + esc(s.note) + '</p>' : '<p class="stNote muted">등록된 주의사항이 없습니다. 현장 게이트 표기를 확인하세요.</p>') +
-          '<div class="stActions"><button class="miniBtn" data-pickfrom="' + esc(s.name) + '">출발역으로</button>' +
-            '<button class="miniBtn" data-pickto="' + esc(s.name) + '">도착역으로</button></div>' +
+          '<div class="stActions"><button class="miniBtn" data-pickfrom="' + esc(s.name) + '">출발로</button>' +
+            '<button class="miniBtn" data-pickto="' + esc(s.name) + '">도착으로</button></div>' +
         '</div></div></div>';
     }).join('') + '</div>';
     return html;
@@ -13748,8 +13907,8 @@ var LINES = {
       (note ? '<div class="shNote">' + esc(note) + '</div>'
         : '<div class="shNote muted">현장 게이트 표기를 확인해 주세요.</div>') +
       '<div class="shActs">' +
-        '<button class="actBtn from" data-setfrom="' + esc(name) + '">출발역으로</button>' +
-        '<button class="actBtn to" data-setto="' + esc(name) + '">도착역으로</button>' +
+        '<button class="actBtn from" data-setfrom="' + esc(name) + '">출발로</button>' +
+        '<button class="actBtn to" data-setto="' + esc(name) + '">도착으로</button>' +
       '</div>' +
       '<div class="shActs sub">' +
         '<button class="miniBtn" data-property="' + esc(name) + '">주변 부동산 보기</button>' +
@@ -14794,7 +14953,7 @@ var LINES = {
   var DAYS = [{ k: 'wd', t: '평일' }, { k: 'sat', t: '토요일' }, { k: 'hol', t: '공휴일' }];
   var S = {
     tab: 'route',
-    from: null, to: null,   /* 처음에는 경로를 고르지 않은 '지도만' 상태 */
+    from: null, to: null, via: null,   /* via = 경유(선택) */
     mode: 'free',
     day: M ? M.dayKind(NOW) : 'wd',
     base: 'dep',
@@ -14827,10 +14986,10 @@ var LINES = {
     map = L.map('map', {
       zoomControl: true, minZoom: 6, maxZoom: 19,
       zoomAnimation: true, attributionControl: true,
-      /* 마우스 휠 한 번 = 한 단계. 기본값(wheelPxPerZoomLevel 60 · debounce 40ms)에서는
-         한 칸(100~120px)이 두 단계로 올림돼 두 번씩 확대·축소되던 문제를 막는다. */
-      scrollWheelZoom: true, wheelPxPerZoomLevel: 150, wheelDebounceTime: 140,
-      zoomSnap: 1, zoomDelta: 1
+      /* 마우스 휠 한 번 = 0.5단계(2^0.5 ≈ 1.41배). 기본 60은 한 칸(100~120px)에 두 단계가 올라가
+         확대·축소가 2배씩 튀었다. wheelPxPerZoomLevel 200이면 한 칸이 정확히 0.5단계가 된다. */
+      scrollWheelZoom: true, wheelPxPerZoomLevel: 200, wheelDebounceTime: 120,
+      zoomSnap: 0.5, zoomDelta: 0.5
     }).setView([37.5663, 126.9780], 11);
 
     L.control.scale({ imperial: false, position: 'bottomright', maxWidth: 140 }).addTo(map);
@@ -15042,6 +15201,18 @@ var LINES = {
     }
     return false;
   }
+  function overlapArea(box, list) {
+    var sum = 0;
+    for (var i = 0; i < list.length; i++) {
+      var o = list[i];
+      var w = Math.min(box.x2, o.x2) - Math.max(box.x1, o.x1);
+      var h = Math.min(box.y2, o.y2) - Math.max(box.y1, o.y1);
+      if (w > 0 && h > 0) sum += w * h;
+    }
+    return sum;
+  }
+  /* 이름표를 왼쪽에 붙일 역 — 송도 인천1호선 5역 · 검단오류 · 검단호수공원 */
+  var LBL_LEFT = { '지식정보단지': 1, '인천대입구': 1, '센트럴파크': 1, '국제업무지구': 1, '송도달빛축제공원': 1, '검단오류': 1, '검단호수공원': 1 };
 
   function scheduleChrome() {
     clearTimeout(chromeT);
@@ -15049,11 +15220,11 @@ var LINES = {
       if (!map) return;
       var z = map.getZoom(), b = map.getBounds();
       document.getElementById('map').classList.toggle('z13', z >= 11);
-      if (z !== lblZoom || !lblBounds || !lblBounds.contains(b)) {
-        rebuildBadges();
-        rebuildLabels();
-        lblZoom = z; lblBounds = b.pad(0.35);
-      }
+      /* 드래그할 때마다 다시 배치 — 예전에는 0.35 화면 밖으로 나가야 다시 그려서
+         그 안에서 움직이면 새로 들어온 역의 이름이 보이지 않았다. */
+      rebuildBadges();
+      rebuildLabels();
+      lblZoom = z; lblBounds = b;
     }, 90);
   }
 
@@ -15069,8 +15240,9 @@ var LINES = {
     layers.label.clearLayers();
     var z = map.getZoom();
     if (z < 8.6) return;
-    var bounds = map.getBounds().pad(0.06);
-    var all = z >= 11.4, cap = all ? 300 : 130;
+    /* 화면 가장자리 살짝 밖까지 미리 배치해 두어 드래그 직후에도 이름표가 끊기지 않는다 */
+    var bounds = map.getBounds().pad(0.18);
+    var all = z >= 11.4;
     var list = [];
     Object.keys(M.ST).forEach(function (n) {
       var ll = COORD[n];
@@ -15087,25 +15259,30 @@ var LINES = {
       if (a.dep !== b.dep) return a.dep ? -1 : 1;
       return a.w - b.w || a.n.localeCompare(b.n, 'ko');
     });
+    /* 확대 상태에서는 역 수와 관계없이 전부 배치한다. 예전에는 300개에서 잘려
+       일부 구간의 이름이 통째로 사라졌고, 자리가 겹치면 건너뛰던 역도 빠졌다. */
     var occ = badgeBoxes.slice(), placed = 0;
-    for (var i = 0; i < list.length && placed < cap; i++) {
+    for (var i = 0; i < list.length; i++) {
       var it = list[i];
       var p = map.latLngToContainerPoint(it.ll);
       if (p.x < -60 || p.y < -30 || p.x > map.getSize().x + 60 || p.y > map.getSize().y + 30) continue;
       var fs = 11.4, w = lblWidth(it.n, fs), h = 14;
-      var tries = [
-        { x: p.x + 8, y: p.y - h / 2 },
-        { x: p.x - 8 - w, y: p.y - h / 2 },
-        { x: p.x - w / 2, y: p.y - h - 11 },
-        { x: p.x - w / 2, y: p.y + 11 }
-      ];
-      var spot = null;
-      for (var t = 0; t < tries.length; t++) {
-        var box = { x1: tries[t].x, y1: tries[t].y, x2: tries[t].x + w, y2: tries[t].y + h };
-        if (hit(box, occ)) continue;
+      var right = { x: p.x + 8, y: p.y - h / 2 }, left = { x: p.x - 8 - w, y: p.y - h / 2 };
+      var tries = LBL_LEFT[it.n]
+        ? [left, { x: p.x - 8 - w, y: p.y - h - 8 }, { x: p.x - 8 - w, y: p.y + 8 }, right,
+           { x: p.x - w / 2, y: p.y - h - 11 }, { x: p.x - w / 2, y: p.y + 11 }]
+        : [right, left, { x: p.x - w / 2, y: p.y - h - 11 }, { x: p.x - w / 2, y: p.y + 11 },
+           { x: p.x + 7, y: p.y - h - 9 }, { x: p.x + 7, y: p.y + 10 }, { x: p.x - 7 - w, y: p.y - h - 9 }, { x: p.x - 7 - w, y: p.y + 10 }];
+      var spot = null, best = null, bestOv = Infinity;
+      for (var tt = 0; tt < tries.length; tt++) {
+        var box = { x1: tries[tt].x, y1: tries[tt].y, x2: tries[tt].x + w, y2: tries[tt].y + h };
         if (box.x1 < 2 || box.y1 < 2) continue;
-        spot = box; break;
+        if (!hit(box, occ)) { spot = box; break; }
+        var ov = overlapArea(box, occ);
+        if (ov < bestOv) { bestOv = ov; best = box; }
       }
+      /* 자리가 없어도 가장 덜 겹치는 자리에 반드시 그린다 — 이름이 빠지지 않게 */
+      if (!spot) spot = best;
       if (!spot) continue;
       occ.push(spot); placed++;
       var anchor = map.containerPointToLatLng([spot.x1, spot.y1]);
@@ -15210,7 +15387,13 @@ var LINES = {
   function popupHTML(name) {
     var st = M.ST[name];
     if (!st) return '';
-    var lines = st.lines.map(function (x) {
+    /* 금천구청처럼 같은 이름의 노선(1호선 본선·광명지선)이 겹치면 "1호선 코레일"이 두 줄로 나오던 문제 */
+    var seenLn = {};
+    var lines = st.lines.filter(function (x) {
+      var k = lineLabel(x.line) + '|' + x.op;
+      if (seenLn[k]) return false;
+      seenLn[k] = 1; return true;
+    }).map(function (x) {
       return '<span class="ppL" style="--c:' + lineColor(x.line) + '"><b>' + esc(lineLabel(x.line)) + '</b>' + esc(opName(x.op)) +
         (isPass(x.op) ? '<i class="ok">무임</i>' : '<i class="no">유료</i>') + '</span>';
     }).join('');
@@ -15227,8 +15410,8 @@ var LINES = {
       quickExitBox(name) +
       (M.NOTES[name] ? '<p class="ppNote">' + esc(M.NOTES[name]) + '</p>' : '') +
       '<div class="ppBtns">' +
-        '<button data-act="pp-from" data-v="' + esc(name) + '">출발역</button>' +
-        '<button data-act="pp-to" data-v="' + esc(name) + '">도착역</button>' +
+        '<button data-act="pp-from" data-v="' + esc(name) + '">출발</button>' +
+        '<button data-act="pp-to" data-v="' + esc(name) + '">도착</button>' +
         '<button data-act="pp-prop" data-v="' + esc(name) + '">주변 부동산</button>' +
         '<a href="https://map.naver.com/p/search/' + encodeURIComponent(kw) + '" target="_blank" rel="noopener">네이버지도</a>' +
       '</div></div>';
@@ -15378,6 +15561,10 @@ var LINES = {
     try { var v = (localStorage.getItem('mh.relay') || '').trim(); if (v) return v.replace(/\/+$/, ''); } catch (e) {}
     return RELAY;
   }
+  /* 서울 열린데이터광장 도착 문구 축약 — "[13]번째 전역 (병점)" → "13전역 (병점)" */
+  function fmtArrvlMsg(s) {
+    return String(s == null ? '' : s).replace(/\[(\d+)\]\s*번째\s*전역/g, '$1전역').replace(/(\d+)\s*번째\s*전역/g, '$1전역');
+  }
   function drawLive() {
     var name = LIVE.station, host = liveHost();
     if (!name || !host) return;
@@ -15414,9 +15601,9 @@ var LINES = {
         var train = g.rows.slice(0, 2).map(function (a) {
           var sec = Number(a.barvlDt) || 0;
           var at = M.hmOf((now.getHours() * 60 + now.getMinutes() + sec / 60) % 1440);
-          var msg = a.arvlMsg2 || '';
+          var msg = fmtArrvlMsg(a.arvlMsg2 || '');
           return '<span class="lvA"><b>' + esc(msg) + '</b><i>' + at + '</i>' +
-            (a.arvlMsg3 ? '<em>' + esc(a.arvlMsg3) + '</em>' : '') +
+            (a.arvlMsg3 ? '<em>' + esc(fmtArrvlMsg(a.arvlMsg3)) + '</em>' : '') +
             (a.btrainSttus && a.btrainSttus !== '일반' ? '<em class="ty">' + esc(a.btrainSttus) + '</em>' : '') + '</span>';
         }).join('');
         var dest = (g.rows[0].trainLineNm || '').replace(/\s*-\s*/, ' · ');
@@ -15444,8 +15631,9 @@ var LINES = {
   function drawEndMarks() {
     if (!map || !layers.ends) return;
     layers.ends.clearLayers();
-    [['from', '#0f8f4d', '출발'], ['to', '#c0392b', '도착']].forEach(function (x) {
-      var name = x[0] === 'from' ? S.from : S.to;
+    [['from', '#0f8f4d', '출발'], ['via', '#6d28d9', '경유'], ['to', '#c0392b', '도착']].forEach(function (x) {
+      var name = x[0] === 'from' ? S.from : x[0] === 'via' ? S.via : S.to;
+      if (x[0] === 'via' && (!name || name === S.from || name === S.to)) return;
       var ll = name && COORD[name];
       if (!ll) return;
       L.circleMarker(ll, { pane: 'routePane', radius: 8, color: '#ffffff', weight: 2.6, fillColor: x[1], fillOpacity: 1, interactive: false }).addTo(layers.ends);
@@ -15495,7 +15683,7 @@ var LINES = {
     if (!allPts.length) { drawEndMarks(); return; }
     setRouteDim(true);
     drawEndMarks();
-    var key = S.from + '>' + S.to;
+    var key = S.from + '>' + (S.via || '') + '>' + S.to;
     if (routeState.key !== key || name === 'force' || name === 'home') {
       routeState.key = key;
       /* 첫 화면은 조금 넓게 — 경로와 함께 서울 노선이 한눈에 들어오도록 */
@@ -15509,6 +15697,7 @@ var LINES = {
   function syncState() {
     M.state.from = S.from;
     M.state.to = S.to;
+    M.state.via = S.via;
     M.state.mode = S.mode;
     M.state.time = { base: S.base, day: S.day, hh: S.hh, mm: S.mm, flag: S.flag };
     M.state.depot = S.depot;
@@ -15649,6 +15838,8 @@ var LINES = {
     if (tab === 'route' && S.tab !== 'route') routeState.key = '';
     S.tab = tab;
     $$('#tabs .tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
+    var ib = document.getElementById('infoBtn');
+    if (ib) ib.classList.toggle('on', tab === 'info');
     renderPane();
     refreshMap();
     if (tab === 'prop' && !(opts && opts.keepView)) fitPins();
@@ -15669,16 +15860,17 @@ var LINES = {
   }
 
   function endBtn(which) {
-    var name = which === 'from' ? S.from : S.to;
+    var name = which === 'from' ? S.from : which === 'via' ? S.via : S.to;
     var st = name && M.ST[name];
-    var lbl = which === 'from' ? '출발' : '도착';
+    var lbl = which === 'from' ? '출발' : which === 'via' ? '경유' : '도착';
+    var ph = which === 'via' ? '경유 역 고르기 (선택)' : '역을 고르세요';
     return '<div class="endWrap">' +
       '<button class="endBtn" data-act="pick" data-v="' + which + '">' +
       '<span class="eLbl">' + lbl + '</span>' +
       (name ? '<b>' + esc(name) + '</b><span class="eLines">' + (st ? M.lineKeysOf(name).join(' · ') : '') + '</span>' + passTag(name)
-        : '<b class="ph">역을 고르세요</b><span class="eLines"></span>') +
+        : '<b class="ph">' + ph + '</b><span class="eLines"></span>') +
       '</button>' +
-      (name ? '<button class="endX" data-act="clear-end" data-v="' + which + '" title="' + lbl + '역 취소" aria-label="' + lbl + '역 선택 취소">×</button>' : '') +
+      (name ? '<button class="endX" data-act="clear-end" data-v="' + which + '" title="' + lbl + ' 취소" aria-label="' + lbl + ' 선택 취소">×</button>' : '') +
       '</div>';
   }
 
@@ -15698,26 +15890,27 @@ var LINES = {
     /* 검색 */
     html += '<div class="rSearch"><div class="rInput">' +
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.4-3.4"/></svg>' +
-      '<input id="rq" type="search" placeholder="역 이름 검색 — 출발·도착으로 바로 담기" value="' + esc(S.q) + '" autocomplete="off">' +
+      '<input id="rq" type="search" placeholder="역 이름 검색 — 출발·경유·도착으로 바로 담기" value="' + esc(S.q) + '" autocomplete="off">' +
       '</div><div id="rsug" class="rsug"></div></div>';
 
     /* 즐겨찾기 */
     html += '<div class="favBar"><span class="favT">★ 즐겨찾기</span>';
     if (!favs.length) html += '<span class="favEmpty">지도에서 역을 눌러 ☆를 담아 보세요</span>';
     else favs.forEach(function (n) {
-      html += '<button class="favChip" data-act="fav" data-v="' + esc(n) + '" title="클릭: 출발역 · Shift+클릭: 도착역">' + esc(n) + '</button>';
+      html += '<button class="favChip" data-act="fav" data-v="' + esc(n) + '" title="클릭: 출발 · Shift+클릭: 도착">' + esc(n) + '</button>';
     });
     html += '</div>';
 
     /* 출발·도착 */
     html += '<div class="ends">' + endBtn('from') +
       '<button class="swapBtn" data-act="swap" title="출발·도착 바꾸기" aria-label="출발·도착 바꾸기">⇅</button>' +
-      endBtn('to') + '</div>';
+      endBtn('to') + '</div>' +
+      '<div class="ends viaEnds">' + endBtn('via') + '</div>';
     if (S.from || S.to) {
       html += '<div class="endsBar">' +
-        '<button class="endsReset" data-act="reset-ends" title="출발·도착 선택을 지웁니다 (지도 화면은 그대로)">' +
+        '<button class="endsReset" data-act="reset-ends" title="출발·경유·도착 선택을 지웁니다 (지도 화면은 그대로)">' +
           '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>' +
-          '출발·도착 초기화</button></div>';
+          '출발·경유·도착 초기화</button></div>';
     }
 
     /* 요일·시각 */
@@ -15750,24 +15943,24 @@ var LINES = {
       '</div>';
 
     if (S.from && S.to && S.from === S.to) {
-      html += '<div class="note warn"><b>출발역과 도착역이 같아요</b><p>한쪽 역을 다른 역으로 바꿔 주세요.</p></div>';
+      html += '<div class="note warn"><b>출발과 도착이 같아요</b><p>한쪽 역을 다른 역으로 바꿔 주세요.</p></div>';
       html += '<div class="acts"><button class="ghost" data-act="fit">지도 전체 보기</button></div></div>';
       return html;
     }
 
     if (!S.from || !S.to) {
-      var need = !S.from && !S.to ? '출발역과 도착역' : (!S.from ? '출발역' : '도착역');
+      var need = !S.from && !S.to ? '출발과 도착' : (!S.from ? '출발' : '도착');
       html += '<div class="note"><b>' + need + '을 골라 주세요</b><p>' +
-        (S.from ? esc(S.from) + '에서 출발합니다. ' : '') + (S.to ? esc(S.to) + '에 도착합니다. ' : '') +
+        (S.from ? esc(S.from) + '에서 출발합니다. ' : '') + (S.via && S.via !== S.from && S.via !== S.to ? esc(S.via) + '을(를) 경유하고 ' : '') + (S.to ? esc(S.to) + '에 도착합니다. ' : '') +
         '카드를 눌러 역을 고르면 경로를 계산해 지도에 보여 줍니다.</p>' +
-        '<p class="nSub">지도에서 역을 클릭해도 됩니다.</p></div>';
+        '<p class="nSub">지도에서 역을 클릭해도 됩니다. 경유는 선택이에요.</p></div>';
       html += '<div class="acts"><button class="ghost" data-act="fit">지도 전체 보기</button></div></div>';
       return html;
     }
 
     if (!d || !r) {
-      html += '<div class="note warn"><b>경로를 찾지 못했어요</b><p>' + esc(S.from) + ' → ' + esc(S.to) +
-        ' 구간의 연결 정보가 없습니다. 두 역을 다시 골라 주세요.</p></div></div>';
+      html += '<div class="note warn"><b>경로를 찾지 못했어요</b><p>' + esc(S.from) + (S.via && S.via !== S.from && S.via !== S.to ? ' → ' + esc(S.via) : '') + ' → ' + esc(S.to) +
+        ' 구간의 연결 정보가 없습니다. 역을 다시 골라 주세요.</p></div></div>';
       return html;
     }
 
@@ -15784,7 +15977,7 @@ var LINES = {
     /* ◀ 이전 열차 / 다음 열차 ▶ — 지금 보이는 열차의 바로 앞·뒤 열차로 옮긴다 */
     var adj = sch ? M.adjacentTrains(info.j, sch, M.state.time) : null;
     html += '<div class="hero">' +
-      '<div class="hEnds">' + esc(S.from) + '<i>→</i>' + esc(S.to) + '</div>' +
+      '<div class="hEnds">' + esc(S.from) + (S.via && S.via !== S.from && S.via !== S.to ? '<i>→</i>' + esc(S.via) : '') + '<i>→</i>' + esc(S.to) + '</div>' +
       '<div class="hNum"><b>' + total + '</b><i>분</i>' +
         '<span class="hMeta">' + ((j_len(info.j) > 1) ? '환승 ' + (j_len(info.j) - 1) + '회' : '환승 없음') +
         (sch && sch.waits ? ' · 대기 ' + sch.waits + '분' : '') + '</span></div>' +
@@ -15850,11 +16043,8 @@ var LINES = {
     /* 하차역 출구별 빠른 하차 */
     html += quickExitBox(S.to);
 
-    /* 버튼 */
-    html += '<div class="acts"><button class="primary" data-act="copy">경로 복사</button>' +
-      '<button class="ghost" data-act="draw">지도에 표시</button></div>' +
-      '<div class="acts sub"><button class="ghost sm" data-act="propTo">' + esc(S.to) + ' 주변 부동산</button>' +
-      '<button class="ghost sm" data-act="fit">노선 전체 보기</button></div>' +
+    /* 버튼 — 경로 복사·지도에 표시·노선 전체보기는 경로가 이미 지도에 그려지므로 뺐다 */
+    html += '<div class="acts sub"><button class="ghost sm" data-act="propTo">' + esc(S.to) + ' 주변 부동산</button></div>' +
       '<p class="disc">역간 2분·환승 3~8분 가정 추정치 · 첫차·막차·배차는 역별 대략값이에요. 실제 운행과 다를 수 있습니다.</p>';
 
     html += '</div>';
@@ -15889,6 +16079,7 @@ var LINES = {
         '<button class="rMain" data-act="st-go" data-v="' + esc(n) + '"><i style="background:' + M.stationColor(n) + '"></i>' +
           '<b>' + esc(n) + '</b><span>' + esc(M.lineKeysOf(n).join(' · ')) + '</span>' + passTag(n) + '</button>' +
         '<button class="rPick" data-act="st-from" data-v="' + esc(n) + '">출발</button>' +
+        '<button class="rPick" data-act="st-via" data-v="' + esc(n) + '">경유</button>' +
         '<button class="rPick" data-act="st-to" data-v="' + esc(n) + '">도착</button>' +
         '</div>';
     }).join('');
@@ -15916,6 +16107,7 @@ var LINES = {
     if (f.walk) n++;
     if (f.floors && f.floors.length) n++;
     if (f.years[0] > 0 || f.years[1] < 60) n++;
+    if (f.freeOnly) n++;
     return n;
   }
   function pfLabel(k) {
@@ -15973,14 +16165,28 @@ var LINES = {
     M.allItems().forEach(function (it) { var t = M.itemPtype(it); c[t] = (c[t] || 0) + 1; });
     return c;
   }
+  var PF_TITLES = { deal: '거래유형', type: '매물유형', price: '가격', area: '면적', walk: '역세권', floor: '층', years: '사용승인일' };
+  function pfSection(k, t) {
+    if (k === 'deal') return '<div class="pfSec" data-pfsec="deal"><b>거래유형</b><div class="chips">' + ['매매', '전세', '월세', '청년주택'].map(function (d) { return pfOpt('deal', d, d); }).join('') + '</div></div>';
+    if (k === 'type') return '<div class="pfSec" data-pfsec="type"><b>매물유형</b><div class="chips">' + ['아파트', '오피스텔', '빌라', '원룸', '청년주택'].map(function (x) { return pfOpt('type', x, x + ' ' + (t[x] || 0)); }).join('') + '</div></div>';
+    if (k === 'price') return '<div class="pfSec" data-pfsec="price"><b>가격 (만원)</b>' + pfRange('sale', '매매가', 500000, 1000) + pfRange('deposit', '보증금', 300000, 500) + pfRange('rent', '월세', 1000, 10) + '</div>';
+    if (k === 'area') return '<div class="pfSec" data-pfsec="area"><b>면적</b>' + pfRange('area', '전용면적', 200, 1) + '</div>';
+    if (k === 'walk') return '<div class="pfSec" data-pfsec="walk"><b>역세권</b><div class="chips">' + [1, 5, 10, 0].map(function (v) { return pfOpt('walk', v, v ? '도보 ' + v + '분' : '전체'); }).join('') + '</div></div>';
+    if (k === 'floor') return '<div class="pfSec" data-pfsec="floor"><b>층</b><div class="chips">' + [['저층', '저층 1~5층'], ['중층', '중층 6~15층'], ['고층', '고층 16층+']].map(function (x) { return pfOpt('floor', x[0], x[1]); }).join('') + '</div></div>';
+    if (k === 'years') return '<div class="pfSec" data-pfsec="years"><b>사용승인일</b><div class="chips">' + [5, 10, 20, 0].map(function (v) { return pfOpt('years', v, v ? v + '년 이내' : '전체'); }).join('') + '</div></div>';
+    return '';
+  }
   function propFiltersHtml() {
     var t = pfCounts();
+    var freeOn = !!(M.state.filters && M.state.filters.freeOnly);
     var html = '<div class="pfBar">' +
       '<button class="pfOpen' + (pfActive() ? ' on' : '') + '" data-act="pfilter">필터' + (pfActive() ? ' <i>' + pfActive() + '</i>' : '') + '</button>' +
       '<div class="pfChips">' +
+        '<button class="pfChip pfFree' + (freeOn ? ' on' : '') + '" data-act="pffree" title="사원증 무임으로 출퇴근할 수 있는 매물만">사원증 무임</button>' +
         ['deal', 'type', 'price', 'area', 'walk', 'floor', 'years'].map(function (k) {
           var on = (k === 'deal') ? !!(pfState().deals && pfState().deals.length) : (k === 'type') ? !!(pfState().types && pfState().types.length) : (k === 'price') ? /~|이상|이하/.test(pfLabel('price')) : (k === 'area') ? (pfState().area[0] > 0 || pfState().area[1] < 200) : (k === 'walk') ? !!pfState().walk : (k === 'floor') ? !!(pfState().floors && pfState().floors.length) : (pfState().years[0] > 0 || pfState().years[1] < 60);
-          return '<button class="pfChip' + (on ? ' on' : '') + '" data-act="pfkey" data-v="' + k + '">' + esc(pfLabel(k)) + '⌄</button>';
+          var open = S.pf && (S.pfkey === k);
+          return '<button class="pfChip' + (on ? ' on' : '') + (open ? ' open' : '') + '" data-act="pfkey" data-v="' + k + '">' + esc(pfLabel(k)) + '⌄</button>';
         }).join('') +
       '</div>' +
       '<button class="pfUnit" data-act="unit">' + M.state.unit + '</button>' +
@@ -15988,39 +16194,26 @@ var LINES = {
     '</div>';
 
     if (S.pf) {
+      var keys = ['deal', 'type', 'price', 'area', 'walk', 'floor', 'years'];
+      var pk = (S.pfkey && keys.indexOf(S.pfkey) > -1) ? S.pfkey : 'all';
+      var cur = pk === 'all' ? keys : [pk];
       html += '<div class="pfPanel">' +
-        '<div class="pfSec"><b>거래유형</b><div class="chips">' + ['매매', '전세', '월세', '청년주택'].map(function (d) { return pfOpt('deal', d, d); }).join('') + '</div></div>' +
-        '<div class="pfSec"><b>매물유형</b><div class="chips">' + ['아파트', '오피스텔', '빌라', '원룸', '청년주택'].map(function (x) { return pfOpt('type', x, x + ' ' + (t[x] || 0)); }).join('') + '</div></div>' +
-        '<div class="pfSec"><b>가격 (만원)</b>' + pfRange('sale', '매매가', 500000, 1000) + pfRange('deposit', '보증금', 300000, 500) + pfRange('rent', '월세', 1000, 10) + '</div>' +
-        '<div class="pfSec"><b>면적</b>' + pfRange('area', '전용면적', 200, 1) + '</div>' +
-        '<div class="pfSec"><b>역세권</b><div class="chips">' + [1, 5, 10, 0].map(function (v) { return pfOpt('walk', v, v ? '도보 ' + v + '분' : '전체'); }).join('') + '</div></div>' +
-        '<div class="pfSec"><b>층</b><div class="chips">' + [['저층', '저층 1~5층'], ['중층', '중층 6~15층'], ['고층', '고층 16층+']].map(function (x) { return pfOpt('floor', x[0], x[1]); }).join('') + '</div></div>' +
-        '<div class="pfSec"><b>사용승인일</b><div class="chips">' + [5, 10, 20, 0].map(function (v) { return pfOpt('years', v, v ? v + '년 이내' : '전체'); }).join('') + '</div></div>' +
-        '<div class="pfSec soon"><b>준비중</b><p>단지정보(세대수·주차)·관리비·방향·방·욕실·계약조건은 아직 수집한 값이 없어 필터가 적용되지 않습니다.</p></div>' +
-        '<div class="pfFoot"><button class="chip" data-act="pfreset">초기화</button><span>' + propList().length + '건</span></div>' +
+        (pk !== 'all' ? '<div class="pfPanelTop"><button class="pfBack" data-act="pfback">‹ 전체 필터</button><b>' + (PF_TITLES[pk] || '') + '</b></div>' : '') +
+        cur.map(function (k) { return pfSection(k, t); }).join('') +
+        (pk === 'all' ? '<div class="pfSec soon"><b>준비중</b><p>단지정보(세대수·주차)·관리비·방향·방·욕실·계약조건은 아직 수집한 값이 없어 필터가 적용되지 않습니다.</p></div>' : '') +
+        '<div class="pfFoot"><button class="chip' + (freeOn ? ' on' : '') + '" data-act="pffree">사원증 무임으로만</button>' +
+          '<button class="chip" data-act="pfreset">초기화</button></div>' +
       '</div>';
     }
     html += '<div class="chips pfLayer">' +
-      ['매물', '단지', '실거래가'].map(function (x) {
-        return '<button class="chip sm' + (S.layer === x ? ' on' : '') + '" data-act="player" data-v="' + x + '">' + x + '</button>';
-      }).join('') +
       '<button class="chip sm' + (S.meas.on ? ' on' : '') + '" data-act="measure">📐 거리재기' + (S.meas.on ? ' 끄기' : '') + '</button>' +
     '</div>';
     return html;
   }
   function pfVisibleList() {
-    var list = propList();
-    if (S.layer === '실거래가') return list.filter(function (x) { return x.kind === 'listing' && x.src !== '매물'; });
-    if (S.layer === '단지') {
-      var m = {}, out = [];
-      list.forEach(function (it) {
-        var key = (it.station || '-') + '|' + (it.name || it.id);
-        if (!m[key]) { m[key] = { id: 'G' + out.length, kind: 'group', station: it.station, name: it.name, deal: it.deal, count: 0, items: [] }; out.push(m[key]); }
-        m[key].count++; m[key].items.push(it);
-      });
-      return out;
-    }
-    return list;
+    /* 매물·단지·실거래가 탭을 없애고 하나로 통합했다 — 지도 핀은 어차피 같은 단지·건물을 한 핀으로 묶고,
+       목록은 개별 거래를 보여 준다. */
+    return propList();
   }
 
   /* 시 · 구 · 동 지역 선택 (모바일과 같은 M.state.rf 를 쓴다) */
@@ -16055,7 +16248,6 @@ var LINES = {
 
   function propPanel() {
     var list = propList();
-    var freeCnt = list.filter(function (it) { return it.c.free; }).length;
     var best = null;
     list.forEach(function (it) {
       var t = it.c.free ? it.c.free.min : (it.c.fast ? it.c.fast.min : null);
@@ -16064,19 +16256,13 @@ var LINES = {
     var dep = M.DEPOTS.filter(function (d) { return d.id === S.depot; })[0] || M.DEPOTS[0];
     var html = '<div class="pp2">';
 
-    html += '<div class="depotPick"><span class="dpT">근무지</span>' +
-      '<select id="depotSel" aria-label="근무지 선택">' + M.DEPOT_KINDS.map(function (g) {
-        return '<optgroup label="' + g.label + '">' + M.DEPOTS.filter(function (d) { return (d.kind || 'car') === g.kind; }).map(function (d) {
-          return '<option value="' + d.id + '"' + (d.id === S.depot ? ' selected' : '') + '>' + d.name + ' · ' + d.station + '역</option>';
-        }).join('') + '</optgroup>';
-      }).join('') + '</select></div>';
-    html += '<p class="dpHint">' + dep.name + ' 기준으로 통근 시간을 계산했습니다. 카드를 누르면 오른쪽 지도가 그 집 주변(건물·골목)으로 확대됩니다.</p>';
+    /* 근무지 선택은 화면 맨 위(상단 메인 영역)에서만 — 부동산 화면 위쪽 선택 칸은 뺐다 */
+    html += '<p class="dpHint">' + dep.name + ' 기준으로 통근 시간을 계산했습니다. 카드를 누르면 오른쪽 지도가 그 집 주변(건물·골목)으로 확대됩니다. · 출처: 국토교통부 실거래 · 호갱노노 중개매물 · 청년주택 공고 · 2026-12-09 기준</p>';
 
     html += regionBarPC();
     html += propFiltersHtml();
 
-    html += '<div class="sumBar"><span><b>' + list.length + '</b>건</span><i></i><span>사원증 무임 <b>' + freeCnt + '</b></span><i></i>' +
-      '<span>최단 통근 <b>' + (best != null ? (Math.round(best) === 0 ? '0분(근무지)' : Math.round(best) + '분') : '—') + '</b></span></div>';
+    html += '<div class="sumBar"><span>최단 통근 <b>' + (best != null ? (Math.round(best) === 0 ? '0분(근무지)' : Math.round(best) + '분') : '—') + '</b></span></div>';
 
     if (S.scope) {
       html += '<div class="scopeBar"><span>' + esc(S.scope) + ' 주변만 보는 중</span>' +
@@ -16119,7 +16305,7 @@ var LINES = {
       html += '<button class="morePosts" data-act="more">남은 ' + group(list.length - shown.length) + '건 더 보기</button>';
     }
 
-    html += '<p class="disc">실거래 신고분(국토부)·빌라·원룸 중개매물(호갱노노/직방)·공고 · 2026-12-09 기준 · 매물 ' + group(list.length) + '건</p></div>';
+    html += '<p class="disc">실거래 신고분(국토부)·빌라·원룸 중개매물(호갱노노/직방)·공고 · 2026-12-09 기준</p></div>';
     return html;
   }
 
@@ -16241,8 +16427,8 @@ var LINES = {
         '<div class="xBody"><div class="xIn">' +
           '<div class="opList">' + ops + '</div>' +
           (s.note ? '<p class="xNote">' + esc(s.note) + '</p>' : '<p class="xNote muted">등록된 주의사항이 없습니다. 현장 게이트 표기를 확인하세요.</p>') +
-          '<div class="xActs"><button data-act="st-from" data-v="' + esc(s.name) + '">출발역으로</button>' +
-            '<button data-act="st-to" data-v="' + esc(s.name) + '">도착역으로</button></div>' +
+          '<div class="xActs"><button data-act="st-from" data-v="' + esc(s.name) + '">출발로</button>' +
+            '<button data-act="st-to" data-v="' + esc(s.name) + '">도착으로</button></div>' +
         '</div></div></div>';
     }).join('') + '</div>';
     return html;
@@ -16258,8 +16444,9 @@ var LINES = {
       '<div class="card"><h3>이렇게 써요</h3><ul>' +
         '<li><b>휠</b>로 확대·축소, <b>드래그</b>로 이동합니다. 오른쪽 위에서 <b>상세지도 / 노선만</b>을 바꿀 수 있어요.</li>' +
         '<li>상단 왼쪽 <b>메트로홈</b>을 누르면 노선·경로 탭의 처음 화면으로 돌아갑니다.</li>' +
-        '<li>지도에서 <b>역을 클릭</b>하면 출발역·도착역·주변 부동산을 바로 고를 수 있습니다.</li>' +
-        '<li><b>노선·경로</b>: 출발·도착을 고르고 평일·토요일·공휴일, 출발/도착 기준 시각, 첫차·막차를 선택하면 <b>사원증 무임</b>과 <b>최단시간</b>을 나란히 비교합니다.</li>' +
+        '<li><b>안내</b>는 홈 화면 왼쪽 아래 <b>ⓘ 안내</b> 버튼으로 열립니다(탭 줄에서 뺐습니다).</li>' +
+        '<li>지도에서 <b>역을 클릭</b>하면 출발·경유·도착·주변 부동산을 바로 고를 수 있습니다.</li>' +
+        '<li><b>노선·경로</b>: 출발·경유·도착을 고르고 평일·토요일·공휴일, 출발/도착 기준 시각, 첫차·막차를 선택하면 <b>사원증 무임</b>과 <b>최단시간</b>을 나란히 비교합니다.</li>' +
         '<li><b>부동산</b>: 근무지(차량사업소 12곳·승무사업소 15곳)와 종류를 고르면 통근 시간 순으로 매물이 나오고, 카드를 누르면 그 집 주변으로 지도가 확대됩니다.</li>' +
         '<li><b>환승 구분기</b>: 갈아탈 때 <b>무태그 / 환승게이트 / 개찰구 밖 / 불가</b>를 역·노선으로 찾아봅니다.</li>' +
         '<li>지도 이름표 글자는 확대해도 같은 크기로 보이도록 화면 좌표에 붙여 그립니다.</li>' +
@@ -16336,7 +16523,7 @@ var LINES = {
   function updateMixBadge() {
     var el = document.getElementById('mixBadge');
     if (!el) return;
-    if (!S.from || !S.to || S.from === S.to || S.tab !== 'route') { el.hidden = true; return; }
+    if (!S.from || !S.to || S.from === S.to || S.via || S.tab !== 'route') { el.hidden = true; return; }
     syncState();
     var o = M.routeOptions(S.from, S.to);
     if (!o || !o.mixed || !(o.mixedSave > 0)) { el.hidden = true; return; }
@@ -16724,8 +16911,8 @@ var LINES = {
         (g.items[0].href ? '<a href="' + esc(g.items[0].href) + '" target="_blank" rel="noopener">매물 보기</a>' : '') +
       '</div>' +
       '<div class="mcActs">' +
-        (g.station ? '<button data-act="st-from" data-v="' + esc(g.station) + '">출발역으로</button>' +
-          '<button data-act="st-to" data-v="' + esc(g.station) + '">도착역으로</button>' : '') +
+        (g.station ? '<button data-act="st-from" data-v="' + esc(g.station) + '">출발로</button>' +
+          '<button data-act="st-to" data-v="' + esc(g.station) + '">도착으로</button>' : '') +
       '</div>';
   }
 
@@ -16764,8 +16951,8 @@ var LINES = {
             (it.src === '매물' ? '' : '<a href="https://hogangnono.com/search?q=' + encodeURIComponent(it.station) + '" target="_blank" rel="noopener">호갱노노</a>') +
           '</div>') +
       '<div class="mcActs">' +
-        (it.station ? '<button data-act="st-from" data-v="' + esc(it.station) + '">출발역으로</button>' +
-          '<button data-act="st-to" data-v="' + esc(it.station) + '">도착역으로</button>' : '') +
+        (it.station ? '<button data-act="st-from" data-v="' + esc(it.station) + '">출발로</button>' +
+          '<button data-act="st-to" data-v="' + esc(it.station) + '">도착으로</button>' : '') +
       '</div>';
   }
   function hideMapCard() { $('#mapCard').hidden = true; }
@@ -16775,7 +16962,11 @@ var LINES = {
   function openPicker(mode, anchor) {
     pickMode = mode;
     var pk = $('#picker'), sc = $('#pickScrim');
-    var title = mode === 'depot' ? '근무지 선택' : (mode === 'from' ? '출발역 선택' : '도착역 선택');
+    var title = mode === 'depot' ? '근무지 선택' : (mode === 'from' ? '출발 선택' : mode === 'via' ? '경유 선택' : '도착 선택');
+    if (mode === 'depot') {
+      var cdep = M.DEPOTS.filter(function (d) { return d.id === S.depot; })[0];
+      S.pkKind = (cdep && (cdep.kind || 'car')) || 'car';
+    }
     $('#pkTitle').textContent = title;
     var q = $('#pkQ');
     q.value = '';
@@ -16783,7 +16974,7 @@ var LINES = {
     q.style.display = mode === 'depot' ? 'none' : '';
     renderPickerBody();
     var r = anchor ? anchor.getBoundingClientRect() : null;
-    var w = 384, h = 430;
+    var w = 384, h = 520;
     var left = r ? Math.min(Math.max(12, r.left), window.innerWidth - w - 12) : (window.innerWidth - w) / 2;
     var top = r ? r.bottom + 8 : 80;
     if (top + h > window.innerHeight - 12) top = Math.max(12, (r ? r.top : 90) - h - 8);
@@ -16803,14 +16994,17 @@ var LINES = {
     var host = $('#pkBody');
     var q = $('#pkQ').value.trim();
     if (pickMode === 'depot') {
-      host.innerHTML = M.DEPOT_KINDS.map(function (g) {
-        var arr = M.DEPOTS.filter(function (d) { return (d.kind || 'car') === g.kind; });
-        if (!arr.length) return '';
-        return '<p class="pkLabel">' + g.label + ' ' + arr.length + '곳</p>' + arr.map(function (d) {
-          return '<button class="pkRow' + (d.id === S.depot ? ' on' : '') + '" data-act="depot" data-v="' + d.id + '">' +
-            '<b>' + esc(d.name) + '</b><span>' + lineLabel(d.line) + ' ' + esc(d.station) + '역 기준</span></button>';
-        }).join('');
-      }).join('');
+      if (!S.pkKind) S.pkKind = 'car';
+      var g = M.DEPOT_KINDS.filter(function (x) { return x.kind === S.pkKind; })[0] || M.DEPOT_KINDS[0];
+      var arr = M.DEPOTS.filter(function (d) { return (d.kind || 'car') === g.kind; });
+      host.innerHTML = '<div class="pkTabs">' + M.DEPOT_KINDS.map(function (k) {
+          var n = M.DEPOTS.filter(function (d) { return (d.kind || 'car') === k.kind; }).length;
+          return '<button class="pkTab' + (k.kind === g.kind ? ' on' : '') + '" data-act="depotKind" data-v="' + k.kind + '">' + k.label + ' <i>' + n + '</i></button>';
+        }).join('') + '</div>' +
+        '<div class="pkDepotGrid">' + arr.map(function (d) {
+          return '<button class="pkDepot' + (d.id === S.depot ? ' on' : '') + '" data-act="depot" data-v="' + d.id + '" title="' + esc(d.name) + ' · ' + esc(d.station) + '역 기준">' +
+            '<b>' + esc(d.short || d.name) + '</b><span>' + esc(lineLabel(d.line)) + ' ' + esc(d.station) + '역</span></button>';
+        }).join('') + '</div>';
       return;
     }
     var favs = M.favorites();
@@ -16842,18 +17036,18 @@ var LINES = {
     switch (act) {
       case 'tab': setTab(v); break;
       case 'pick': openPicker(v, el); break;
-      case 'swap': var t = S.from; S.from = S.to; S.to = t; refreshRoute(); break;
+      case 'swap': var t = S.from; S.from = S.to; S.to = t; if (S.via && (S.via === S.from || S.via === S.to)) S.via = null; refreshRoute(); break;
       case 'clear-end':
         /* 선택만 지운다 — 보고 있던 줌·중심은 그대로 둔다 */
-        if (v === 'from') S.from = null; else S.to = null;
+        if (v === 'from') S.from = null; else if (v === 'via') S.via = null; else S.to = null;
         refreshRoute();
-        toast((v === 'from' ? '출발역' : '도착역') + ' 선택을 지웠어요');
+        toast((v === 'from' ? '출발' : v === 'via' ? '경유' : '도착') + ' 선택을 지웠어요');
         break;
       case 'reset-ends':
-        if (!S.from && !S.to) break;
-        S.from = null; S.to = null; S.mode = 'free';
+        if (!S.from && !S.to && !S.via) break;
+        S.from = null; S.to = null; S.via = null; S.mode = 'free';
         refreshRoute();
-        toast('출발·도착 선택을 지웠어요');
+        toast('출발·경유·도착 선택을 지웠어요');
         break;
       case 'day': S.day = v; renderPane(); break;
       case 'base': S.base = v; S.flag = null; renderPane(); break;
@@ -16898,8 +17092,16 @@ var LINES = {
       case 'deal': S.deal = v; renderPane(); refreshMap(); break;
       case 'rgreset': resetRegion(); break;
       case 'more': S.propLimit = (S.propLimit || 300) + 400; renderPane(); break;
-      case 'pfilter': S.pf = !S.pf; renderPane(); break;
-      case 'pfkey': S.pf = true; renderPane(); break;
+      case 'pfilter': S.pf = !S.pf; if (!S.pf) S.pfkey = null; else S.pfkey = 'all'; renderPane(); break;
+      case 'pfkey':
+        /* 누른 칩의 패널만 연다 — 예전에는 어느 칩을 눌러도 같은 전체 필터가 떠서 구분이 안 됐다 */
+        if (S.pf && S.pfkey === v) { S.pf = false; S.pfkey = null; }
+        else { S.pf = true; S.pfkey = v; }
+        renderPane(); break;
+      case 'pfback': S.pfkey = 'all'; renderPane(); break;
+      case 'pffree':
+        M.state.filters.freeOnly = !M.state.filters.freeOnly;
+        S.pick = null; renderPane(); refreshMap(); break;
       case 'pfopt': {
         var pk = String(v || '').split(':')[0], pv = String(v || '').split(':')[1];
         var f = M.state.filters;
@@ -17018,30 +17220,38 @@ var LINES = {
       }
       case 'cardclose': hideMapCard(); break;
       case 'depot': setDepot(v); closePicker(); break;
-      case 'pkPick': setEnd(pickMode === 'to' ? 'to' : 'from', v); closePicker(); break;
+      case 'depotKind': S.pkKind = v; renderPickerBody(); break;
+      case 'pkPick': setEnd(pickMode, v); closePicker(); break;
+      case 'st-via': setEnd('via', v); break;
       default: break;
     }
   }
 
   function setEnd(which, name) {
     if (!M.ST[name]) return;
-    /* 이미 그 역이 출발/도착이면 다시 누를 때 선택만 취소한다 (줌은 그대로) */
-    if ((which === 'from' ? S.from : S.to) === name) {
-      if (which === 'from') S.from = null; else S.to = null;
+    /* 이미 그 역이 같은 자리면 다시 누를 때 선택만 취소한다 (줌은 그대로) */
+    if ((which === 'from' ? S.from : which === 'via' ? S.via : S.to) === name) {
+      if (which === 'from') S.from = null; else if (which === 'via') S.via = null; else S.to = null;
       S.q = '';
       if (S.tab !== 'route') setTab('route');
       refreshRoute();
-      toast((which === 'from' ? '출발역' : '도착역') + ' 선택을 지웠어요');
+      toast((which === 'from' ? '출발' : which === 'via' ? '경유' : '도착') + ' 선택을 지웠어요');
       return;
     }
-    if (which === 'from') S.from = name; else S.to = name;
+    if (which === 'via') {
+      if (name === S.from || name === S.to) { toast('출발·도착과 다른 역을 경유로 골라 주세요'); return; }
+      S.via = name;
+    } else {
+      if (S.via === name) S.via = null;
+      if (which === 'from') S.from = name; else S.to = name;
+    }
     /* 역을 고르면 지금 시각·요일 기준으로 다시 계산한다 */
     var dn = new Date();
     S.day = M.dayKind(dn); S.hh = dn.getHours(); S.mm = dn.getMinutes(); S.flag = null;
     S.q = '';
     if (S.tab !== 'route') setTab('route');
     refreshRoute();
-    toast((which === 'from' ? '출발역' : '도착역') + ': ' + name);
+    toast((which === 'from' ? '출발' : which === 'via' ? '경유' : '도착') + ': ' + name);
   }
 
   function refreshRoute() {
@@ -17167,8 +17377,8 @@ var LINES = {
     closePopup(); closePicker(); hideMapCard();
     clearSpot();
     S.tab = 'route';
-    S.from = null; S.to = null; S.mode = 'free';
-    S.q = ''; S.pick = null; S.pf = false; S.scope = null;
+    S.from = null; S.to = null; S.via = null; S.mode = 'free';
+    S.q = ''; S.pick = null; S.pf = false; S.pfkey = null; S.scope = null;
     S.deal = '전체'; S.propLimit = 300;
     S.meas = { on: false, a: null, b: null };
     /* 필터·지역·근무지 선택까지 처음 상태로 */
