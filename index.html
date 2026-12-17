@@ -365,7 +365,7 @@ b,strong{font-weight:800}
 .tBox{flex:1;min-width:0}
 .tTop{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .tLine{font-size:10.5px;font-weight:800;color:#fff;background:var(--c);border-radius:6px;padding:1.5px 7px}
-.tDir{font-size:10.8px;color:var(--muted);font-weight:700}
+.tDir{font-size:10.8px;color:#1b2b40;font-weight:800}
 .tWhen{margin-left:auto;font-size:11px;font-weight:800;color:var(--brand)}
 .tName{font-size:13.5px;font-weight:900;letter-spacing:-.3px;margin-top:3px}
 .tName.end{margin-top:2px;padding-top:5px;border-top:1px dashed var(--hair);display:flex;align-items:baseline;justify-content:space-between}
@@ -505,19 +505,6 @@ b,strong{font-weight:800}
 .xActs button{flex:1;height:29px;border-radius:8px;border:1px solid var(--hair);font-size:11px;font-weight:800;color:var(--ink2);background:#fff}
 .xActs button:hover{background:#eef4ff;border-color:#c6d5f0;color:var(--brand)}
 
-/* ---------- 안내 ---------- */
-.card{background:#fff;border:1px solid var(--hair);border-radius:13px;padding:13px 14px;margin-bottom:9px}
-.card h2{margin:0 0 6px;font-size:16px;font-weight:900;letter-spacing:-.5px}
-.card h2 span{font-size:10px;background:var(--brand);color:#fff;border-radius:6px;padding:2px 6px;vertical-align:3px}
-.card h3{margin:0 0 6px;font-size:12.8px;font-weight:900}
-.card p{margin:0;font-size:12px;color:var(--ink2);line-height:1.6}
-.card ul{margin:0;padding-left:16px;font-size:11.8px;color:var(--ink2);line-height:1.65}
-.card li+li{margin-top:3px}
-.card.warn{border-color:#f6dfda;background:#fffaf9}
-.card.warn h3{color:#b23a2c}
-.hero2{background:linear-gradient(160deg,#f7faff,#eef4ff);border-color:#dbe6f8}
-.hero2 h2{color:var(--brand)}
-.ip .foot{margin:12px 2px 0;font-size:10.5px;color:var(--faint);text-align:center}
 
 /* ---------- 지도 위 라벨·뱃지·핀 ---------- */
 .dv{width:0;height:0;overflow:visible;pointer-events:none}
@@ -636,7 +623,7 @@ b,strong{font-weight:800}
 .lvKeyBtn:hover { border-color: #c6d5f0; color: var(--brand); }
 .lvRow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px; background: #f8fbff; border: 1px solid #e6eef8; border-radius: 9px; padding: 5px 7px; font-size: 10.5px; }
 .lvL { font-size: 9.5px; font-weight: 900; color: #fff; background: var(--c, #6b7c93); border-radius: 5px; padding: 1px 5px; }
-.lvDir { color: var(--muted); font-weight: 700; flex: 1 1 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lvDir { color: #1b2b40; font-weight: 800; flex: 1 1 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lvTimes { display: flex; gap: 6px; flex-wrap: wrap; }
 .lvA { display: flex; align-items: baseline; gap: 3px; background: #fff; border-radius: 6px; padding: 2px 6px; }
 .lvA b { font-size: 11px; font-weight: 900; color: #14508f; }
@@ -842,7 +829,7 @@ b,strong{font-weight:800}
 .qexRow i{margin-left:auto;font-style:normal;font-size:10px;font-weight:800;color:#7a8a9e}
 .qexDir{margin-top:8px;display:grid;gap:4px}
 .qexDir div{display:flex;gap:8px;font-size:11px;line-height:1.5;color:#4a5b72}
-.qexDir div b{min-width:72px;font-weight:800;color:#1b2b40}
+.qexDir div b{min-width:72px;font-weight:900;color:#0d1a2b}
 .qexDir div.on{background:#eef4ff;border-radius:7px;padding:3px 6px}
 .qexDir div.on b{color:#1246b8}
 .qexList{margin-top:6px;display:flex;flex-direction:column;gap:3px}
@@ -911,11 +898,6 @@ b,strong{font-weight:800}
 .pkDepot span{font-size:10.5px;line-height:1.25;color:var(--muted)}
 .pkDepot.on{background:#eef4ff;border-color:#b9c8e8;box-shadow:inset 0 0 0 1px #b9c8e8}
 #pkBody{max-height:420px}
-/* 안내 — 홈 화면 왼쪽 아래 */
-#infoBtn{position:absolute;left:12px;bottom:136px;z-index:1000;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:10px;
-  background:rgba(255,255,255,.96);border:1px solid var(--hair);box-shadow:0 4px 14px rgba(13,26,43,.12);font-size:12px;font-weight:800;color:var(--ink2);backdrop-filter:blur(4px)}
-#infoBtn:hover{background:#eef4ff;border-color:#c6d5f0;color:var(--brand)}
-#infoBtn.on{background:var(--brand);border-color:var(--brand);color:#fff}
 /* 부동산 필터 — 카테고리별 단독 패널 · 사원증 무임 토글 */
 .pfPanelTop{display:flex;align-items:center;gap:8px;padding-bottom:6px;margin-bottom:2px;border-bottom:1px solid #eef3fa}
 .pfBack{height:26px;padding:0 8px;border-radius:8px;border:1px solid var(--hair);background:#fff;font-size:11px;font-weight:800;color:var(--ink2)}
@@ -923,7 +905,7 @@ b,strong{font-weight:800}
 .pfChip.open{border-color:#1246b8;color:#1246b8;box-shadow:0 0 0 2px rgba(18,70,184,.12)}
 .pfChip.pfFree{border-color:#bfe3cf;background:#f2fbf6;color:#0b7a42}
 .pfChip.pfFree.on{background:#0f8f4d;border-color:#0f8f4d;color:#fff}
-@media (max-width:768px){ #infoBtn{display:none} .mhPopup .leaflet-popup-content{width:min(88vw,320px)} }
+@media (max-width:768px){ .mhPopup .leaflet-popup-content{width:min(88vw,320px)} }
 </style>
 </head>
 <body>
@@ -992,8 +974,6 @@ b,strong{font-weight:800}
         <button class="sBtn on" data-style="detail">상세지도</button>
         <button class="sBtn" data-style="none">노선만</button>
       </div>
-
-      <button id="infoBtn" type="button" data-act="tab" data-v="info" title="안내 — 사용법·데이터 출처">ⓘ 안내</button>
 
       <div id="legend">
         <div class="lgRow"><i class="lgFree"></i><span>사원증 무임 구간</span></div>
@@ -10143,9 +10123,7 @@ var LINES = {
       }
       html += '</div>';
     });
-    html += '<p class="qexP"><b>ES</b> 에스컬레이터 · <b>EV</b> 엘리베이터이고, 뒤 숫자는 칸-문 번호예요. ' +
-      '출구 번호까지 밝혀진 곳은 설비가 있는 출구로 적었고, 계단 출구는 공개 자료에 번호가 없어 ' +
-      '승강장 안내판의 칸-문 번호를 함께 확인하세요.</p></div>';
+    html += '</div>';
     return html;
   }
 
@@ -13323,51 +13301,6 @@ var LINES = {
     if (hint) hint.innerHTML = propHintText();
   }
 
-  /* ================= 화면: 안내 ================= */
-  function renderInfo() {
-    $('#vInfo').innerHTML =
-      '<div class="listHead"><div class="listTitle"><h1>안내</h1><p class="sub">사원증 출퇴근 지도 · 프로토타입</p></div></div>' +
-      '<div class="cards">' +
-        '<div class="infoCard"><h3>이 화면에 담은 것</h3>' +
-          '<p>서울교통공사 사원증으로 무임 출퇴근할 수 있는 역세권과 청년·공공주택을 한 화면에서 보고, 갈아탈 때 개찰구를 다시 찍어야 하는 역을 구분하는 앱의 동작하는 시제품입니다.</p></div>' +
-        '<div class="infoCard"><h3>노선도</h3><p>노선도는 역 좌표를 실제 위·경도 비율로 그린 개략도로, <b>수도권 전철 645개 역</b>이 모두 선로로 이어져 있고 이름표도 모두 붙어 있습니다. 1호선 연천~신창·광명·서동탄, 경의중앙선 임진강~지평, 경춘선 청량리~춘천, 공항철도, 신분당선 광교, 서해선 일산~원시, 김포골드라인, 신림선, 우이신설선, 의정부경전철, 용인에버라인, GTX-A(운정중앙~서울역 / 수서~동탄), 경강선 여주까지 전 구간입니다. <b>굵은 노선색 실선</b>은 사원증으로 타고 내릴 수 있는 구간(서울교통공사 + 인천 1·2호선 + 7호선 온수~석남)이고, <b>가늘고 연한 같은 색 점선</b>은 타사(유료) 구간입니다. 배경의 물줄기는 한강입니다. 끌어서 이동하고 두 손가락으로 확대·축소할 수 있습니다.</p></div>' +
-        '<div class="infoCard"><h3>시각·요일 계산</h3><p>경로 화면의 <b>출발 / 도착</b> 시각을 누르면 카카오지하철처럼 <b>출발·도착 기준</b>과 <b>평일·토요일·공휴일</b>, <b>시·분</b>, <b>첫차타기·막차타기</b>를 고를 수 있습니다. 노선별 배차 간격(출근·퇴근·낮·심야)과 역별 첫차·막차 시각을 적용해 기다리는 시간까지 넣어 출발·도착 시각을 계산합니다.</p><p><b>첫차·막차는 실제 시각표</b>를 넣었습니다. 1~9호선 458개 역은 서울교통공사 <b>역별 열차운행시각표</b>(2025-09-30)의 역·방향·요일별 실제 첫차·막차이고, 경의중앙·경춘·수인분당·경강선은 국가철도공단 <b>코레일 열차요일별시각</b>의 열차 출발·종착 시각을 역 순서로 보간해 넣었습니다. 나머지 노선(인천 1·2, 공항철도, 신분당, 서해, 김포골드, 신림, 우이신설, 의정부경전철, 에버라인, GTX-A)은 <b>추정치</b>입니다. 역 상세 시트의 각 노선 옆 <b>실데이터 / 추정</b> 표시가 그 구분입니다.</p></div>' +
-        '<div class="infoCard"><h3>운임 계산 (2025-06-28 시행)</h3>' +
-          '<p>성인 교통카드 기준 <b>수도권 통합거리비례</b>로 계산합니다 — 10km까지 <b>1,550원</b>, 10~50km는 5km마다 100원, 50km 초과는 8km마다 100원. 역 좌표의 역간 거리를 더해 실제 영업거리에 가깝게 잡습니다.</p>' +
-          '<p><b>GTX-A</b>는 별도 운임입니다 — 평일 기본 3,200원(10km)·토·공휴일 2,850원, 10km 초과 5km마다 250원(운정중앙~서울역 4,450원, 대곡~서울역 3,700원, 연신내~서울역 3,200원). GTX 기본운임에 통합 기본운임이 포함되어 나머지 구간은 거리 추가운임만 붙습니다.</p>' +
-          '<p><b>신분당선</b>은 지나는 구간에 따라 700 / 1,000 / 1,500 / 1,700 / 2,200원을 더하고, <b>공항철도</b>는 청라국제도시 이남(영종~인천공항2터미널)에 독립운임 1,200~3,200원을 더합니다. <b>의정부경전철</b>은 별도운임 200원, 김포골드·우이신설·신림·에버라인은 추가 없음입니다.</p>' +
-          '<p>경로는 <b>최단시간 / 최소환승 / 최소요금 / 사원증 무임</b> 네 가지로 계산해 나란히 비교합니다. 타사 역에서 출발해 무임 구간으로 갈 때는 <b>사원증 혼합 · 카드 → 사원증</b>(카드로 경계역까지 → 카드 태그아웃 → 사원증 재승차), 무임 구간에서 타사 역으로 갈 때는 <b>사원증 혼합 · 사원증 → 카드</b>(사원증으로 경계역까지 → 사원증 태그아웃 → 교통카드 재승차) 경로를 만들어 <b>얼마 아끼는지</b>를 지도 배지와 경계역 핀으로 보여 줍니다.</p></div>' +
-        '<div class="infoCard"><h3>실시간 도착</h3><p>역 상세 시트에서 <b>실시간 도착</b>을 보여 줍니다. 지금 그 역에 들어오는 열차를 방향·행선지·남은 시간으로 표시하고 30초마다 새로 고칩니다. 서울 열린데이터광장의 실시간 도착정보를 쓰므로 인터넷이 필요하고, 잠시 응답이 없으면 시각표 기준 첫차·막차 안내만 보입니다.</p></div>' +
-        '<div class="infoCard"><h3>역 안내</h3><p>역을 누르면 <b>첫차·막차(방향별)</b>, <b>빠른 환승 칸</b>(예: 2-4 = 내리는 칸-타는 칸), <b>내리는 문 쪽</b>, <b>화장실이 개찰구 안인지 밖인지</b>를 보여 줍니다. 즐겨찾기는 역 상세의 ☆나 지도 위 ☆ 버튼으로 담고, 검색창에서 바로 꺼내 쓸 수 있습니다. 칸·문·화장실 안내는 대표 역 기준 참고값이니 현장 표지를 우선하세요.</p></div>' +
-        '<div class="infoCard"><h3>부동산 지도</h3><p>부동산 탭 위쪽에 <b>네이버 부동산식 필터</b>를 붙였습니다. 거래유형·매물유형(아파트·오피스텔·빌라·원룸)·가격(매매가·보증금·월세)·면적(㎡↔평)·역세권 도보·층·사용승인일을 실제 값으로 거르고, 지도 왼쪽 위 <b>매물·단지·실거래가</b>로 보기 방식을 바꿀 수 있습니다. 지도 오른쪽 자 버튼은 <b>거리재기</b>로, 두 지점을 탭하면 직선거리와 도보 예상 시간이 나옵니다. 노선도는 <b>은은한 배경</b>(가는 선·연한 색)으로 깔고, <b>근무지 핀</b>과 <b>매물·공고 핀</b>(전세·매매·월세·청년주택 색 구분)을 그려 위치와 분포가 한눈에 보이게 했습니다. 지도는 <b>전체 보기보다 더 멀리, 골목 단위(약 13배)까지</b> 자유롭게 확대·축소되고, 멈추면 그 배율에 맞춰 다시 그려 글자·선 굵기가 커지지 않습니다. 확대하면 핀 옆에 가격표가 붙고(겹치는 가격표는 자동으로 숨김) 주변 역 이름까지 나옵니다. 매물 카드를 누르면 위 지도가 <b>그 매물 역의 실제 주변 지도(건물·골목)</b>로 바로 바뀌고, <b>노선도</b> 버튼으로 되돌릴 수 있습니다.</p></div>' +
-        '<div class="infoCard"><h3>주변 실제 지도</h3><p>역을 탭하면 시트에서 <b>주변 실제 지도 보기</b>로 건물·상권·시설을 확인할 수 있고, 부동산 탭은 상단 지도를 <b>노선도 ↔ 실제 주변 지도</b>로 바꿀 수 있습니다. 지도는 매물을 고를 때 그 역 주변으로 바뀝니다. Pickle 앱 안에서 열었을 때만 지도가 그려지고, 파일로 열거나 미리보기에서는 빈 칸에 역명과 네이버지도 링크만 보입니다.</p></div>' +
-        '<div class="infoCard"><h3>데이터 근거</h3><ul>' +
-          '<li>운영구간: 서울교통공사·코레일·인천교통공사·서울시메트로9호선 공식 안내와 보도자료 대조 (2026-12 기준)</li>' +
-          '<li>인천 1·2호선 전 구간은 사원증 무임 이용 구간으로 등록(사용자 확인) — 2025-06-28 개통한 인천1호선 검단연장(검단호수공원·신검단중앙·아라) 3개 역도 포함</li>' +
-          '<li>한강 물줄기: OpenStreetMap 한강 중심선(ODbL) 좌표로 북·남안 생성</li>' +
-          '<li>역 좌표: KoreaMetroData(2019)·nemorize 공개 좌표(CC0)·위키백과·OpenStreetMap을 대조해 사용</li>' +
-          '<li>빌라·원룸 카드: 호갱노노(직방) <b>공개 매물 API</b>에서 역 반경 1.1km 안의 매물(빌라 <b>294건</b>·원룸 <b>705건</b>, 2026-12-09 조회)을 받아 전용면적·층·보증금·월세로 채웠습니다. 네이버 부동산 웹/API는 접근이 막혀 있고 국토교통부 연립·다세대·단독 실거래 API는 인증키가 필요해, 키 없이 실제 매물을 볼 수 있는 이 경로를 썼습니다. 매매·전세는 중개 매물 수가 적어 월세보다 훨씬 적습니다.</li>' +
-          '<li>아직 <b>준비중</b>인 필터: 단지정보(세대수·주차)·관리비·방향·방·욕실·계약조건은 수집한 값이 없어 적용되지 않습니다.</li>' +
-          '<li>가격·면적·층·계약일은 신고값을 그대로 썼고, 가격이 공고문에 없는 청년주택은 <b>공고문 확인</b>으로 표시합니다.</li>' +
-          '<li>첫차·막차: 서울교통공사 <b>서울 도시철도 열차운행시각표</b>(2025-09-30, data.seoul.go.kr OA-22522)의 역별·방향별·요일별 첫차·막차. 1~9호선 458개 역을 그대로 넣었습니다.</li>' +
-          '<li>경의중앙·경춘·수인분당·경강선: 국가철도공단 <b>코레일 열차요일별시각</b>(KRIC)의 열차별 출발·종착 시각을 노선 순서의 역간 평균 소요시간으로 보간 — 역별 시각 자체는 보간값입니다.</li>' +
-          '<li>그 밖의 노선은 노선 대표값에 역 수를 곱해 만든 <b>추정치</b>입니다.</li>' +
-          '<li>역 간 소요시간: 역간 2분·환승 3~8분 가정으로 계산한 추정치입니다(첫차·막차 시각은 실제 시각표 기준). GTX-A는 국토교토부·GTX-A 구간 소요시간(운정중앙~킨텍스 4분, 킨텍스~대곡 4.5분, 대곡~연신내 6분, 연신내~서울역 5.5분 등)을 넣었습니다.</li>' +
-          '<li>운임: 서울시 물가정보·코레일·신분당선·공항철도·의정부경전철 공식 운임표(2025-06-28 시행)와 국토교통부 GTX-A 자료를 기준으로 했습니다. 역 좌표로 계산한 거리라 실제 운임과 100~200원 차이가 날 수 있습니다.</li>' +
-          '<li>토요일과 공휴일: 서울교통공사 시각표가 두 요일을 같은 시간표로 제공하는 경우가 많아 화면에서도 같게 나옵니다.</li></ul></div>' +
-'<div class="infoCard"><h3>v1.6 — 행정동 경계·핀 이름·공고 링크 (2026-12-10)</h3><ul>' +
-          '<li><b>행정동 경계</b>: 행정안전부 주민등록 행정동 경계(2024-01-01, vuski/admdongkor ver20240101)를 약 16m 정밀도로 단순화해 넣었습니다. 서울·인천·경기 <b>1,211개 행정동</b> 폴리곤으로 매물 좌표를 실제 행정동에 배정하므로 <b>`기타` 동이 나오지 않습니다.</li>' +
-          '<li><b>파란 구획</b>: 기본 화면에서는 표시하지 않고, 지역 바에서 <b>동이나 구를 골랐을 때만</b> 그 구역을 실제 경계로 칠합니다.</li>' +
-          '<li><b>지도 핀</b>: <b>단지·건물명 + 대표 가격</b>만 표시하고 거래유형(매매/전세/월세)은 카드에서만 보여 줍니다.</li>' +
-          '<li><b>청년주택 공고</b>: LH 청약플러스·청년안심주택·SH의 <b>개별 공고 상세 URL</b>로 바로 열리고, 서류 접수 마감이 지난 공고는 목록에서 빠집니다. 갱신은 <code>work/_mh/update_youth_notices.py</code>가 매일 00시에 돌도록 준비했습니다.</li></ul></div>' +
-                '<div class="infoCard warn"><h3>확인이 필요한 것</h3><ul>' +
-          '<li>사원증으로 9호선 환승게이트·별내선(지자체 역무) 게이트가 실제로 열리는지</li>' +
-          '<li>7호선 인천 구간(까치울~석남, 인천교통공사 운영)의 사원증 인식 — 현장 확인 결과 <b>온수~석남 전 구간 무임</b>으로 반영했습니다</li>' +
-          '<li>업무 외 사용 범위와 사내 사원증 관리 규정</li>' +
-          '<li>부동산 매물을 직접 중개하지 않는 정보 제공 범위(공인중개사법)</li></ul></div>' +
-      '</div>' +
-      '<p class="infoFoot">메트로홈 v1.7 · 2026-12-10 · 서울교통공사 사원증 프로토타입</p>';
-  }
 
   /* ================= 검색 · 환승 패널 ================= */
   function searchNames(q) {
@@ -14112,7 +14045,6 @@ var LINES = {
       '<div class="menuList">' +
         '<button data-xfer="1">환승 구분기<span>주의 환승역 ' + xferCount() + '곳</span></button>' +
         '<button data-depotpick="1">근무지 변경<span>' + esc(depotLabelOf(depotObj())) + '</span></button>' +
-        '<button data-gotoinfo="1">데이터 안내<span>출처와 한계</span></button>' +
       '</div>');
   }
 
@@ -14130,11 +14062,10 @@ var LINES = {
     if (tab !== 'map') state.spot = null;
     $all('.tabbtn').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
     $all('.view').forEach(function (v) {
-      v.classList.toggle('show', v.id === ({ map: 'vMap', property: 'vProp', info: 'vInfo' })[tab]);
+      v.classList.toggle('show', v.id === ({ map: 'vMap', property: 'vProp' })[tab]);
     });
     if (tab === 'map') { if (state.screen === 'route') renderRoute(); else renderMap(); }
     if (tab === 'property') renderProperty();
-    if (tab === 'info') renderInfo();
   }
 
   /* 처음 화면으로 — 열린 시트·선택·필터·경로를 모두 비우고 노선도 기본 화면 */
@@ -14405,7 +14336,6 @@ var LINES = {
       if (t.closest('[data-search]')) { openPanel('search', state.from ? 'to' : 'from'); return; }
       if (t.closest('[data-xfer]')) { closeSheet(); state.line = 'all'; state.expanded = null; openPanel('xfer'); return; }
       if (t.closest('[data-depotpick]')) { closeSheet(); openPanel('depot'); return; }
-      if (t.closest('[data-gotoinfo]')) { closeSheet(); showTab('info'); return; }
       if (t.closest('[data-panelclose]')) { closePanel(); return; }
 
       var epBtn = t.closest('[data-ep]');
@@ -14865,7 +14795,7 @@ var LINES = {
       buildJourney: buildJourney, state: state, PROJ: PROJ, ST: ST,
       buildMapSvg: buildMapSvg, allItems: allItems, propertyList: propertyList,
       searchNames: searchNames, terminusOf: terminusOf, renderMap: renderMap, renderRoute: renderRoute,
-      renderProperty: renderProperty, renderInfo: renderInfo, openStation: openStation,
+      renderProperty: renderProperty, openStation: openStation,
       showTab: showTab, setEndpoint: setEndpoint, toRoute: toRoute, toMap: toMap,
       complexGroups: complexGroups, openComplex: openComplex, closeSheet: closeSheet, goHome: goHome,
       view: view, zoomBy: zoomBy, resetView: resetView, fitAll: fitAll, applyTransform: applyTransform,
@@ -15938,8 +15868,6 @@ var LINES = {
     if (tab === 'route' && S.tab !== 'route') routeState.key = '';
     S.tab = tab;
     $$('#tabs .tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
-    var ib = document.getElementById('infoBtn');
-    if (ib) ib.classList.toggle('on', tab === 'info');
     renderPane();
     refreshMap();
     if (tab === 'prop' && !(opts && opts.keepView)) fitPins();
@@ -15952,7 +15880,7 @@ var LINES = {
     if (S.tab === 'route') pane.innerHTML = routePanel();
     else if (S.tab === 'prop') pane.innerHTML = propPanel();
     else if (S.tab === 'xfer') pane.innerHTML = xferPanel();
-    else pane.innerHTML = infoPanel();
+    else pane.innerHTML = routePanel();
     pane.scrollTop = top;
     if (S.tab === 'route' && S.to) setTimeout(function () { loadQuickExit(S.to); }, 30);
     var q = $('#rsug');
@@ -16535,62 +16463,6 @@ var LINES = {
     return html;
   }
 
-  /* ---------- 안내 ---------- */
-  function infoPanel() {
-    return '<div class="ip">' +
-      '<div class="card hero2"><h2>메트로홈 <span>PC</span></h2>' +
-        '<p>서울교통공사 사원증으로 무임 출퇴근할 수 있는 <b>노선·역·경로</b>와 <b>역세권 매물</b>을 <b>실제 지도 위에</b> 올려 보는 PC 버전입니다. ' +
-        '파일 하나(<code>메트로홈-PC버전.html</code>)를 더블클릭하면 서버·설치·API 키 없이 바로 열립니다.</p></div>' +
-
-      '<div class="card"><h3>이렇게 써요</h3><ul>' +
-        '<li><b>휠</b>로 확대·축소, <b>드래그</b>로 이동합니다. 오른쪽 위에서 <b>상세지도 / 노선만</b>을 바꿀 수 있어요.</li>' +
-        '<li>상단 왼쪽 <b>메트로홈</b>을 누르면 노선·경로 탭의 처음 화면으로 돌아갑니다.</li>' +
-        '<li><b>안내</b>는 홈 화면 왼쪽 아래 <b>ⓘ 안내</b> 버튼으로 열립니다(탭 줄에서 뺐습니다).</li>' +
-        '<li>지도에서 <b>역을 클릭</b>하면 출발·경유·도착·주변 부동산을 바로 고를 수 있습니다.</li>' +
-        '<li><b>노선·경로</b>: 출발·경유·도착을 고르고 평일·토요일·공휴일, 출발/도착 기준 시각, 첫차·막차를 선택하면 <b>사원증 무임</b>과 <b>최단시간</b>을 나란히 비교합니다.</li>' +
-        '<li><b>부동산</b>: 근무지(차량사업소 12곳·승무사업소 15곳)와 종류를 고르면 통근 시간 순으로 매물이 나오고, 카드를 누르면 그 집 주변으로 지도가 확대됩니다.</li>' +
-        '<li><b>환승 구분기</b>: 갈아탈 때 <b>무태그 / 환승게이트 / 개찰구 밖 / 불가</b>를 역·노선으로 찾아봅니다.</li>' +
-        '<li>지도 이름표 글자는 확대해도 같은 크기로 보이도록 화면 좌표에 붙여 그립니다.</li>' +
-      '</ul></div>' +
-
-      '<div class="card"><h3>무임 기준</h3><p><b>굵은 노선색 실선</b>은 사원증으로 타고 내릴 수 있는 구간(서울교통공사 1~9호선 + 인천 1·2호선 + 7호선 온수~석남), ' +
-        '<b>가늘고 연한 같은 색 점선</b>은 타사(유료) 구간입니다. 노선 이름 뱃지는 쓰지 않습니다. ' +
-        '출발·도착을 고르면 지도에 <b>초록 · 빨강 원과 출발/도착 라벨</b>이 바로 붙습니다.</p></div>' +
-
-      '<div class="card"><h3>실시간 도착 · 인증키</h3>' +
-        '<p>역을 클릭한 팝업에 <b>지금 들어오는 열차</b>를 보여 줍니다. 서울 열린데이터광장의 <b>실시간 지하철 도착정보</b>를 브라우저에서 바로 받아오므로 <b>무료 인증키</b>가 필요합니다. ' +
-        '인증키는 이 브라우저(localStorage)에만 저장되고 다른 곳으로 보내지 않습니다.</p>' +
-        '<div class="keyRow"><input id="apiKey" type="text" placeholder="인증키를 붙여넣으세요 (32자리)" value="' + esc(apiKey()) + '" autocomplete="off" spellcheck="false" aria-label="서울 열린데이터광장 인증키">' +
-        '<button data-act="savekey">저장</button>' + (apiKey() ? '<button class="ghost" data-act="delkey">삭제</button>' : '') + '</div>' +
-        '<p class="keyHint">발급: <a href="https://data.seoul.go.kr/dataList/OA-12764/A/1/datasetView.do" target="_blank" rel="noopener">서울 열린데이터광장 · 실시간 지하철 도착정보</a>에서 <b>로그인 → 인증키 발급</b> 후 복사해 붙여넣으세요. ' +
-        '키가 없어도 팝업에는 <b>첫차·막차와 배차 기반 다음 열차 추정</b>이 표시됩니다.</p></div>' +
-
-      '<div class="card"><h3>빠른하차 정보 · 인증키</h3>' +
-        '<p>하차역의 <b>계단·엘리베이터에 가까운 칸-문</b>(빠른하차)은 서울교통공사 <b>빠른하차정보</b> API에서 받아옵니다. ' +
-        '공공데이터포털에서 <b>활용신청</b> 후 받은 인증키를 넣으면 역 팝업과 경로 타임라인에 표시됩니다. ' +
-        '(공식 데이터는 방향·설비 기준이고 <b>출구 번호별 구분은 없습니다</b>.) 키가 없으면 <b>준비 중</b>으로 표시됩니다.</p>' +
-        '<div class="keyRow"><input id="exitKey" type="text" placeholder="공공데이터포털 인증키(일반 인증키)를 붙여넣으세요" value="' + esc(exitKey()) + '" autocomplete="off" spellcheck="false" aria-label="공공데이터포털 인증키">' +
-        '<button data-act="saveexitkey">저장</button>' + (exitKey() ? '<button class="ghost" data-act="delexitkey">삭제</button>' : '') + '</div>' +
-        '<p class="keyHint">발급: <a href="https://www.data.go.kr/data/15143840/openapi.do" target="_blank" rel="noopener">공공데이터포털 · 서울교통공사 빠른하차정보</a>에서 <b>활용신청 → 인증키 확인</b>. 키는 이 브라우저에만 저장됩니다.</p></div>' +
-
-      '<div class="card"><h3>데이터 근거</h3><ul>' +
-        '<li>역 좌표 <b>645곳</b>: KoreaMetroData(2019)·nemorize 공개 좌표(CC0)·위키백과·OpenStreetMap 대조</li>' +
-        '<li>첫차·막차 <b>실제 시각표</b>: 서울교통공사 서울 도시철도 열차운행시각표(2025-09-30) — 1~9호선 458개 역. 경의중앙·경춘·수인분당·경강은 코레일 열차요일별시각을 역 순서로 보간</li>' +
-        '<li>실시간 도착: 서울 열린데이터광장 OA-12764 · 중계 서버(worker.js)를 붙이면 키 없이 모든 방문자가 보고, 중계가 없으면 안내 탭에 넣은 인증키로 시도합니다</li>' +
-        '<li>운영구간: 서울교통공사·코레일·인천교통공사·서울시메트로9호선 공개 안내 (2026-12 기준)</li>' +
-        '<li>배경 지도: OpenStreetMap (저작자 표시는 지도 오른쪽 아래)</li>' +
-        '<li>매물: 국토교통부 <b>실거래 신고분</b>(호갱노노 확인) 1,431건·572개 단지 — 서울 25개 자치구 + 경기·인천 역세권, 2026-12-09 조회. 공고 카드는 LH·청년안심주택·SH</li>' +
-        '<li>빌라·원룸: 호갱노노(직방) <b>공개 매물 API</b>로 역 반경 1.1km 매물 <b>999건</b>(빌라 294 · 원룸 705)을 받아 전용면적·층·보증금·월세를 넣었습니다. 네이버 부동산 웹/API는 접근이 막혀 있고, 국토교통부 연립·다세대·단독 실거래 API는 인증키가 필요해 키 없이 실제 매물을 볼 수 있는 이 경로를 썼습니다. 중개 매물 특성상 월세가 대부분이고 매매·전세는 적습니다.</li>' +
-        '<li>소요시간·배차: 역간 2분·환승 3~8분, 시간대별 배차 가정 추정치(첫차·막차는 실제 시각표)</li></ul></div>' +
-
-      '<div class="card warn"><h3>확인이 필요한 것</h3><ul>' +
-        '<li>사원증으로 9호선 환승게이트·별내선(지자체 역무) 게이트가 실제로 열리는지</li>' +
-        '<li>7호선 인천 구간(까치울~석남)의 사원증 인식 — 현장 확인 결과 <b>온수~석남 전 구간 무임</b>으로 반영</li>' +
-        '<li>업무 외 사용 범위와 사내 사원증 관리 규정</li>' +
-        '<li>부동산은 정보 제공 범위(중개 아님)</li></ul></div>' +
-
-      '<p class="foot">메트로홈 PC · 2026-12-08 · 서울교통공사 사원증 프로토타입 · 지도는 인터넷 연결이 필요합니다</p></div>';
-  }
 
   /* ================= 지도와 패널 잇기 ================= */
   function refreshMap() {
