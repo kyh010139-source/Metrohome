@@ -1402,6 +1402,14 @@ body{
   font-family:'SUIT Variable','SUIT',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',system-ui,sans-serif;
   font-variant-numeric:tabular-nums;
 }
+/* ---------- 부동산 빈 상태 · 검색 (2026-12-17) ---------- */
+.propSearch{margin-top:2px}
+.propSearch .rInput{background:#fff}
+.propEmpty{margin-top:10px;padding:34px 14px;background:#fff;border:1px solid var(--hair);border-radius:12px}
+.propEmpty p{margin:0;font-size:12.5px;font-weight:600;color:var(--muted);text-align:center;line-height:1.5}
+#pqsug .rRow{padding:8px 9px}
+#pqsug .rRow b{font-size:12.8px}
+.pqTag{flex:0 0 auto;min-width:34px;padding:3px 6px;border-radius:7px;background:#f2f6fb;color:#5b6b80;font-size:10px;font-weight:800;text-align:center;letter-spacing:-.1px}
 /* @THEME:CLEAN1:PC:END */
 </style>
 </head>
@@ -15466,6 +15474,7 @@ var LINES = {
     pf: false, layer: '매물',
     meas: { on: false, a: null, b: null },
     q: '', xq: '', xline: 'all', xopen: null, xflt: null,
+    propInput: '', propName: '',   /* 부동산 검색 — 처음 들어갔을 때는 비어 있다(검색·선택 전 0건) */
     style: 'detail', propLimit: 300
   };
   var map = null, layers = {}, markers = {}, pinMarks = {}, depotMark = null;
@@ -16612,9 +16621,114 @@ var LINES = {
   }
 
   /* ---------- 부동산 ---------- */
+  /* 부동산 탭은 처음 열면 비어 있다 — 역·지역·단지를 고르기 전에는 목록도 지도 핀도 그리지 않는다.
+     고른 값(scope·rf·propName)으로 판단하므로 다른 탭을 갔다 와도 고른 상태는 그대로 남는다. */
+  function propArmed() {
+    var rf = M.state.rf || {};
+    return !!(S.scope || S.propName || rf.si || rf.gu || rf.dong);
+  }
   function propList() {
     syncState();
-    return M.propertyList();
+    if (!propArmed()) return [];
+    var list = M.propertyList();
+    if (S.propName) {
+      var nm = S.propName;
+      list = list.filter(function (it) { return String(it.name || '').indexOf(nm) > -1; });
+    }
+    return list;
+  }
+
+  /* ---------- 부동산 검색 (역 · 동/구/시 · 단지) ---------- */
+  var propIdxCache = null, propSugList = [];
+  function propIndex() {
+    if (propIdxCache) return propIdxCache;
+    var regions = [], comps = [], seen = {};
+    M.allItems().forEach(function (it) {
+      if (it.si && !seen['s|' + it.si]) { seen['s|' + it.si] = 1; regions.push({ kind: 'si', name: it.si, si: it.si }); }
+      if (it.si && it.gu && !seen['g|' + it.si + '|' + it.gu]) {
+        seen['g|' + it.si + '|' + it.gu] = 1; regions.push({ kind: 'gu', name: it.gu, si: it.si, gu: it.gu });
+      }
+      if (it.si && it.gu && it.dong && !seen['d|' + it.si + '|' + it.gu + '|' + it.dong]) {
+        seen['d|' + it.si + '|' + it.gu + '|' + it.dong] = 1;
+        regions.push({ kind: 'dong', name: it.dong, si: it.si, gu: it.gu, dong: it.dong });
+      }
+      if (it.kind !== 'notice' && it.name && !seen['c|' + it.name + '|' + (it.station || '')]) {
+        seen['c|' + it.name + '|' + (it.station || '')] = 1;
+        comps.push({ name: it.name, station: it.station || '' });
+      }
+    });
+    propIdxCache = { regions: regions, comps: comps };
+    return propIdxCache;
+  }
+  function propSuggest(q) {
+    q = String(q || '').trim();
+    if (!q) return [];
+    var out = [], seen = {};
+    (M.searchNames(q) || []).slice(0, 5).forEach(function (n) {
+      out.push({ t: '역', kind: 'st', name: n, sub: (M.lineKeysOf(n) || []).join(' · ') });
+    });
+    var idx = propIndex();
+    idx.regions.filter(function (r) { return r.name.indexOf(q) > -1; })
+      .sort(function (a, b) { var ra = a.kind === 'dong' ? 0 : a.kind === 'gu' ? 1 : 2;
+        var rb = b.kind === 'dong' ? 0 : b.kind === 'gu' ? 1 : 2; return ra - rb; })
+      .slice(0, 5).forEach(function (r) {
+        out.push({ t: r.kind === 'si' ? '시·도' : r.kind === 'gu' ? '구' : '동', kind: 'rg', name: r.name, r: r,
+          sub: [r.si, r.gu].filter(function (x) { return x && x !== r.name; }).join(' ') });
+      });
+    for (var i = 0; i < idx.comps.length && out.length < 10; i++) {
+      var c = idx.comps[i];
+      if (c.name.indexOf(q) === -1) continue;
+      var ck = 'c|' + c.name + '|' + c.station;
+      if (seen[ck]) continue;
+      seen[ck] = 1;
+      out.push({ t: '단지', kind: 'cx', name: c.name, sub: c.station ? c.station + '역' : '' });
+    }
+    return out.slice(0, 10);
+  }
+  function propSearchHtml() {
+    return '<div class="rSearch propSearch"><div class="rInput">' +
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.4-3.4"/></svg>' +
+      '<input id="pq" type="search" placeholder="역 이름 · 동 · 단지 검색" value="' + esc(S.propInput) + '" autocomplete="off" aria-label="부동산 역·지역·단지 검색">' +
+      '</div><div id="pqsug" class="rsug"></div></div>';
+  }
+  function renderPropSug() {
+    var host = $('#pqsug');
+    if (!host) return;
+    var q = String(S.propInput || '').trim();
+    if (!q) { propSugList = []; host.innerHTML = ''; host.classList.remove('on'); return; }
+    propSugList = propSuggest(q);
+    if (!propSugList.length) {
+      host.innerHTML = '<p class="sugEmpty">‘' + esc(q) + '’에 해당하는 역·지역·단지가 없어요</p>';
+      host.classList.add('on');
+      return;
+    }
+    host.innerHTML = propSugList.map(function (s, i) {
+      return '<button class="rRow" data-act="pqpick" data-v="' + i + '"><span class="pqTag">' + esc(s.t) + '</span>' +
+        '<b>' + esc(s.name) + '</b><span>' + esc(s.sub || '') + '</span></button>';
+    }).join('');
+    host.classList.add('on');
+  }
+  function applyPropPick(s) {
+    if (!s) return;
+    S.propInput = '';
+    propSugList = [];
+    S.pick = null;
+    S.propLimit = 300;
+    if (s.kind === 'st') {
+      S.scope = s.name; S.propName = '';
+      M.state.rf = { si: null, gu: null, dong: null };
+    } else if (s.kind === 'rg') {
+      S.scope = null; S.propName = '';
+      M.state.rf = { si: s.r.si || null, gu: s.r.kind === 'gu' || s.r.kind === 'dong' ? (s.r.gu || null) : null,
+        dong: s.r.kind === 'dong' ? (s.r.dong || s.r.name) : null };
+    } else {
+      S.scope = null; S.propName = s.name;
+      M.state.rf = { si: null, gu: null, dong: null };
+    }
+    M.state.area = null;
+    renderPane(); refreshMap(); fitPins();
+    toast(s.kind === 'st' ? s.name + ' 역 주변 매물을 보고 있어요'
+      : s.kind === 'rg' ? s.name + ' 매물을 보고 있어요' : '‘' + s.name + '’ 매물을 찾았어요');
   }
 
 
@@ -16774,6 +16888,7 @@ var LINES = {
 
   function propPanel() {
     var list = propList();
+    var armed = propArmed();
     var best = null;
     list.forEach(function (it) {
       var t = it.c.free ? it.c.free.min : (it.c.fast ? it.c.fast.min : null);
@@ -16782,10 +16897,19 @@ var LINES = {
     var dep = M.DEPOTS.filter(function (d) { return d.id === S.depot; })[0] || M.DEPOTS[0];
     var html = '<div class="pp2">';
 
+    /* 검색 — 역 이름·동·단지로 찾으면 그때부터 목록과 지도 핀이 나온다 */
+    html += propSearchHtml();
+    html += regionBarPC();
+
+    /* 검색·선택 전에는 빈 상태 — 안내 한 줄만 */
+    if (!armed) {
+      html += '<div class="empty propEmpty"><p>역 이름이나 지역을 검색하면 매물이 표시돼요</p></div></div>';
+      return html;
+    }
+
     /* 근무지 선택은 화면 맨 위(상단 메인 영역)에서만 — 부동산 화면 위쪽 선택 칸은 뺐다 */
     html += '<p class="dpHint">' + dep.name + ' 기준으로 통근 시간을 계산했습니다. 카드를 누르면 오른쪽 지도가 그 집 주변(건물·골목)으로 확대됩니다. · 출처: 국토교통부 실거래 · 호갱노노 중개매물 · 청년주택 공고 · 2026-12-09 기준</p>';
 
-    html += regionBarPC();
     html += propFiltersHtml();
 
     html += '<div class="sumBar"><span>최단 통근 <b>' + (best != null ? (Math.round(best) === 0 ? '0분(근무지)' : Math.round(best) + '분') : '—') + '</b></span></div>';
@@ -17164,6 +17288,8 @@ var LINES = {
     if (!map) return;
     /* 부동산 매물 핀은 오직 ‘부동산’ 탭에서만 */
     if (S.tab !== 'prop') { clearPins(); return; }
+    /* 검색·선택 전에는 핀도 근무지 표시도 없이 비워 둔다 */
+    if (!propArmed()) { clearPins(); return; }
     layers.prop.clearLayers();
     pinMarks = {};
     var dep = M.DEPOTS.filter(function (d) { return d.id === S.depot; })[0] || M.DEPOTS[0];
@@ -17295,7 +17421,7 @@ var LINES = {
   }
 
   function fitPins() {
-    if (!map) return;
+    if (!map || !propArmed()) return;   /* 검색 전에는 지도를 매물 쪽으로 옮기지 않는다 */
     var list = propList();
     var pts = [];
     var rf = M.state.rf || {};
@@ -17552,13 +17678,14 @@ var LINES = {
       case 'draw': drawRouteTo('force'); toast('지도에 경로를 표시했어요'); break;
       case 'fit': fitNetwork(); break;
       case 'propTo': {
-        S.scope = null;
+        S.propName = '';
+        setPinnedStation(S.to);
         var near = propList().filter(function (x) { return x.station === S.to; });
-        setTab('prop', { keepView: true });
         if (near.length) selectItem(near[0].id);
         else { fitPins(); toast(S.to + ' 주변 매물은 없어요'); }
         break;
       }
+      case 'pqpick': applyPropPick(propSugList[Number(v)]); break;
       case 'deal': S.deal = v; renderPane(); refreshMap(); break;
       case 'rgreset': resetRegion(); break;
       case 'more': S.propLimit = (S.propLimit || 300) + 400; renderPane(); break;
@@ -17849,6 +17976,7 @@ var LINES = {
     S.tab = 'route';
     S.from = null; S.to = null; S.via = null; S.mode = 'free';
     S.q = ''; S.pick = null; S.pf = false; S.pfkey = null; S.scope = null;
+    S.propInput = ''; S.propName = '';
     S.deal = '전체'; S.propLimit = 300;
     S.meas = { on: false, a: null, b: null };
     /* 필터·지역·근무지 선택까지 처음 상태로 */
@@ -17933,6 +18061,7 @@ var LINES = {
         return;
       }
       if (e.target.id === 'rq') { S.q = e.target.value; renderRSug(); }
+      else if (e.target.id === 'pq') { S.propInput = e.target.value; renderPropSug(); }
       else if (e.target.id === 'xq') {
         S.xq = e.target.value;
         var w = $('#xWrap');
@@ -17972,7 +18101,11 @@ var LINES = {
       }
     });
     $('#pane').addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { S.q = ''; S.xq = ''; renderPane(); }
+      if (e.target && e.target.id === 'pq' && (e.key === 'Enter' || e.key === 'ArrowDown')) {
+        if (propSugList.length) { applyPropPick(propSugList[0]); e.preventDefault(); }
+        return;
+      }
+      if (e.key === 'Escape') { S.q = ''; S.xq = ''; S.propInput = ''; renderPane(); }
     });
 
     $('#topQ').addEventListener('input', renderTopSug);
