@@ -15361,6 +15361,9 @@ var LINES = {
   'use strict';
 
   var M = window.__METRO__;
+  /* 화면 기준일 — 실거래·매물은 2026-12-09 수집분(고정), 공고는 갱신 스크립트가 NOTICE_ASOF 를 바꾼다 */
+  var DATA_ASOF = '2026-12-09';
+  var NOTICE_ASOF = '2026-12-18';
   var COORD = window.COORD || {};
   var HAS_L = typeof window.L !== 'undefined' && window.L && window.L.map;
 
