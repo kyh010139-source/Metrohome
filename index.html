@@ -11553,6 +11553,7 @@ var LINES = {
     var k = Math.round(m.view.k * 100000) / 100000;
     pan.style.transform = 'translate3d(' + r1(m.view.tx) + 'px,' + r1(m.view.ty) + 'px,0) scale(' + k + ')';
     updateLabelTier(mid);
+    if ((mid || 'main') === 'main' && ML && ML.on && ML.recs.length && ML.kBuilt > 0 && Math.abs(k / ML.kBuilt - 1) > 0.035) mlScheduleResize();
     if (mid === 'prop' && m.k0 && Math.abs(k - m.k0) / m.k0 > 0.03) schedulePropRebuild();
   }
 
@@ -16485,7 +16486,7 @@ var LINES = {
   /* ---------- 지도 위 실시간 움직이는 열차 — 미니앱(SVG) 레이어 ---------- */
   var SVGNS = 'http://www.w3.org/2000/svg';
   var ML = { on: true, data: null, recs: [], trains: [], updatedAt: 0, ttl: 120, err: '', fetchT: null, tickT: null,
-    busy: false, tier: '', els: [], sel: null, tipX: 0, tipY: 0 };
+    busy: false, tier: '', kBuilt: 0, els: [], sel: null, tipX: 0, tipY: 0 };
   function mlPx() { return 1 / (MAPS.main.k0 || LBL_K0); }
   function mlTier() { var w = $('#mapWrap'); return (w && w.getAttribute('data-lbltier')) || 'mid'; }
   function mlChipUpdate() {
@@ -16524,7 +16525,36 @@ var LINES = {
       ML.busy = false; ML.err = '연결 실패'; mlChipUpdate(); mlScheduleNext(90);
     });
   }
-  /* 데이터가 바뀌거나 확대 단계(tier)가 바뀔 때만 SVG 노드를 만들고, 매 초 위치만 옮긴다 */
+  /* 확대 배율 s = k/k0 에 맞춘 열차 아이콘의 화면(CSS px) 크기.
+     노선 굵기·역 원·역명 크기와 같은 비례로 키우되 전체적으로 작게 유지하고,
+     축소(전체 노선)에서는 초소형 점, 확대에서는 소형 캡슐 + 가운데 정렬된 미니 방향 화살표로 그린다. */
+  function mlSize(s) {
+    if (s >= 0.75) {
+      var t = Math.max(0, Math.min(1, (s - 0.75) / 0.95));
+      var W = 8.4 + 4.2 * t;                 /* 외곽 폭 8.4 ~ 12.6px */
+      return { pill: true, W: W, H: W * 0.56, sw: 0.95 + 0.1 * t };
+    }
+    var Ro, sw;
+    if (s < 0.42) {
+      var u = Math.max(0, s) / 0.42;
+      Ro = 1.15 + 0.75 * u; sw = 0.7 + 0.15 * u;
+    } else {
+      var v = (s - 0.42) / 0.33;
+      Ro = 1.9 + 0.7 * v; sw = 0.85 + 0.15 * v;
+    }
+    return { pill: false, R: Ro - sw / 2, sw: sw };
+  }
+  var mlResizeT = null;
+  function mlScheduleResize() {
+    clearTimeout(mlResizeT);
+    mlResizeT = setTimeout(function () {
+      mlResizeT = null;
+      if (ML.on && ML.recs.length) mlPaint(true);
+    }, 110);
+  }
+  /* 데이터가 바뀌거나 확대 단계(tier)·배율이 바뀔 때만 SVG 노드를 만들고, 매 초 위치만 옮긴다.
+     아이콘 크기는 화면 픽셀 기준으로 정한 뒤 팬 층 배율 k로 나눠 지도 좌표에 둔다 →
+     어느 배율에서도 카카오맵처럼 작고 또렷하게 보인다. */
   function mlPaint(force) {
     var svg = $('#mapSvg');
     if (!svg) return;
@@ -16535,28 +16565,46 @@ var LINES = {
       svg.appendChild(g);
       force = true;
     }
+    /* 노선·역 점 위, 역명(.labels)·마커(.marks) 아래에 둔다 — 역명이 열차 아이콘에 가리지 않게 */
+    var layer = svg.querySelector('#mapLayer');
+    var labels = layer && layer.querySelector('.labels');
+    if (layer && (g.parentNode !== layer || (labels && g.nextElementSibling !== labels))) {
+      if (labels && labels.parentNode === layer) layer.insertBefore(g, labels);
+      else layer.appendChild(g);
+    }
     if (!ML.on) { g.style.display = 'none'; return; }
     g.style.display = '';
-    var tier = mlTier(), px = mlPx();
-    if (force || ML.tier !== tier || ML.els.length !== ML.recs.length) {
-      ML.tier = tier;
-      var near = tier === 'near', mid = tier === 'mid';
-      var R = (near ? 8.2 : (mid ? 7.6 : 6.6)) * px, SW = 1.5 * px;
-      var W = 21 * px, H = 10.5 * px;
-      var out = [];
-      for (var i = 0; i < ML.recs.length; i++) {
-        var rec = ML.recs[i], col = lineColor(rec.path);
-        if (near) {
-          out.push('<g class="ltr ltrPill" data-train="' + esc(rec.id) + '"><rect x="' + (-W / 2).toFixed(1) + '" y="' + (-H / 2).toFixed(1) +
-            '" width="' + W.toFixed(1) + '" height="' + H.toFixed(1) + '" rx="' + (H / 2).toFixed(1) + '" fill="' + col + '" stroke="#fff" stroke-width="' + SW.toFixed(1) + '"/>' +
-            '<path class="ltrArr" d="M' + (W * 0.14).toFixed(1) + ' ' + (-H * 0.28).toFixed(1) + 'L' + (W * 0.42).toFixed(1) + ' 0L' + (W * 0.14).toFixed(1) + ' ' + (H * 0.28).toFixed(1) + 'Z" fill="#fff"/></g>');
-        } else {
-          out.push('<circle class="ltr ltrDot" data-train="' + esc(rec.id) + '" r="' + R.toFixed(1) + '" fill="' + col + '" stroke="#fff" stroke-width="' + SW.toFixed(1) + '"/>');
+    var k = (MAPS.main.view && MAPS.main.view.k) || LBL_K0;
+    var k0 = MAPS.main.k0 || LBL_K0;
+    var s = k / k0;
+    var tier = mlTier();
+    var u = 1 / k;                           /* 화면 1px에 해당하는 지도 좌표 */
+    if (force || ML.tier !== tier || ML.els.length !== ML.recs.length || !(ML.kBuilt > 0) || Math.abs(k / ML.kBuilt - 1) > 0.035) {
+      ML.tier = tier; ML.kBuilt = k;
+      var sz = mlSize(s), out = [], sw = sz.sw * u;
+      if (sz.pill) {
+        var W = sz.W * u, H = sz.H * u;
+        var rw = W - sw, rh = H - sw, rx = rh / 2;      /* 테두리(sw)가 바깥으로 sw/2 나가는 만큼 빼서 외곽 = W×H */
+        var iw = W - 2 * sw, ih = H - 2 * sw;           /* 테두리 안쪽 색면 */
+        var ax0 = -iw * 0.10, ax1 = iw * 0.21, ay = ih * 0.34;
+        var dArr = 'M' + ax0.toFixed(2) + ' ' + (-ay).toFixed(2) + 'L' + ax1.toFixed(2) + ' 0L' + ax0.toFixed(2) + ' ' + ay.toFixed(2) + 'Z';
+        for (var i = 0; i < ML.recs.length; i++) {
+          var rec = ML.recs[i], col = lineColor(rec.path);
+          out.push('<g class="ltr ltrPill" data-train="' + esc(rec.id) + '"><rect x="' + (-rw / 2).toFixed(2) + '" y="' + (-rh / 2).toFixed(2) +
+            '" width="' + rw.toFixed(2) + '" height="' + rh.toFixed(2) + '" rx="' + rx.toFixed(2) + '" fill="' + col + '" stroke="#fff" stroke-width="' + sw.toFixed(2) + '"/>' +
+            '<path class="ltrArr" d="' + dArr + '" fill="#fff" transform="rotate(0)"/></g>');
         }
+        ML.pill = true;
+      } else {
+        var R = sz.R * u;
+        for (var i2 = 0; i2 < ML.recs.length; i2++) {
+          var rec2 = ML.recs[i2], col2 = lineColor(rec2.path);
+          out.push('<circle class="ltr ltrDot" data-train="' + esc(rec2.id) + '" r="' + R.toFixed(2) + '" fill="' + col2 + '" stroke="#fff" stroke-width="' + sw.toFixed(2) + '"/>');
+        }
+        ML.pill = false;
       }
       g.innerHTML = out.join('');
       ML.els = Array.prototype.slice.call(g.children);
-      ML.pill = near;
     }
     var now = Date.now();
     for (var j = 0; j < ML.recs.length; j++) {
@@ -16565,7 +16613,7 @@ var LINES = {
       var xy = PROJ.ll(p.lat, p.lng);
       el.setAttribute('transform', 'translate(' + r1(xy.x) + ' ' + r1(xy.y) + ')');
       if (ML.pill) {
-        var arr = el.firstChild && el.firstChild.nextSibling;
+        var arr = el.lastChild;
         if (arr) arr.setAttribute('transform', 'rotate(' + (p.ang == null ? 0 : Math.round(p.ang)) + ')');
       }
     }
@@ -17716,7 +17764,9 @@ var LINES = {
   function pclDraw() {
     if (!map || !PCL.canvas) return;
     var cv = PCL.canvas, ctx = PCL.ctx;
-    var size = map.getSize(), dpr = Math.min(2, (window.devicePixelRatio || 1));
+    var size = map.getSize(), dpr = Math.min(3, (window.devicePixelRatio || 1));
+    /* Retina(2~3x)에서도 작은 아이콘이 또렷하게 — 픽셀 수 상한(약 14M)으로 메모리를 묶는다 */
+    if (size.x * size.y * dpr * dpr > 14e6) dpr = Math.max(1, Math.sqrt(14e6 / Math.max(1, size.x * size.y)));
     if (cv.width !== Math.round(size.x * dpr) || cv.height !== Math.round(size.y * dpr)) {
       cv.width = Math.round(size.x * dpr); cv.height = Math.round(size.y * dpr);
       cv.style.width = size.x + 'px'; cv.style.height = size.y + 'px';
@@ -17727,8 +17777,14 @@ var LINES = {
     PCL.pts = [];
     if (!PCL.on || !PCL.recs.length) return;
     var now = Date.now(), z = map.getZoom();
-    var R = z < 9 ? 2.2 : z < 11 ? 2.8 : z < 12.5 ? 3.6 : z < 14 ? 4.6 : 6.2;
+    /* 아이콘 크기는 노선(무임 4.9px)·역 원(r 3.4+테두리)·역명(11.4px)에 맞춘 화면 픽셀 기준.
+       축소(z<13.5)는 초소형 점, 확대(z≥13.5)는 소형 캡슐 + 가운데 정렬된 미니 방향 화살표. */
     var pill = z >= 13.5;
+    var tP = pill ? Math.max(0, Math.min(1, (z - 13.5) / 2.5)) : 0;
+    var pw0 = 8.4 + 4.2 * tP, ph0 = pw0 * 0.56;
+    var Ro = z < 8.5 ? 1.45 : z < 10 ? 1.8 : z < 11.5 ? 2.2 : z < 12.5 ? 2.55 : 2.95;   /* 점 외곽 반지름 */
+    var swD = z < 10 ? 0.85 : 1.05;
+    var Rd = Ro - swD / 2;
     PCL.pill = pill;
     for (var i = 0; i < PCL.recs.length; i++) {
       var rec = PCL.recs[i];
@@ -17739,23 +17795,27 @@ var LINES = {
       if (cp.x < -24 || cp.y < -24 || cp.x > size.x + 24 || cp.y > size.y + 24) continue;
       var col = lineColor(rec.path);
       if (pill || hot) {
-        var w = pill ? Math.max(15, R * 3.6) : 20, h = pill ? Math.max(8, R * 1.7) : 11;
+        var w = pill ? pw0 : 11.2, h = pill ? ph0 : 6.3;
+        if (hot) { w *= 1.08; h *= 1.08; }
+        var sw = pill ? (0.95 + 0.1 * tP) : 1.05;
         var x0 = cp.x - w / 2, y0 = cp.y - h / 2, rr = h / 2;
         ctx.beginPath();
         ctx.moveTo(x0 + rr, y0); ctx.lineTo(x0 + w - rr, y0); ctx.arcTo(x0 + w, y0, x0 + w, y0 + rr, rr);
         ctx.lineTo(x0 + w, y0 + h - rr); ctx.arcTo(x0 + w, y0 + h, x0 + w - rr, y0 + h, rr);
         ctx.lineTo(x0 + rr, y0 + h); ctx.arcTo(x0, y0 + h, x0, y0 + h - rr, rr);
         ctx.lineTo(x0, y0 + rr); ctx.arcTo(x0, y0, x0 + rr, y0, rr); ctx.closePath();
-        ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = sw; ctx.strokeStyle = '#ffffff'; ctx.stroke();
         if (p.ang != null) {
+          /* 화살표는 캡슐 중심 기준으로 대칭 배치 — 회전해도 캡슐 밖으로 삐져나가지 않는다 */
+          var iw = w - 2 * sw, ih = h - 2 * sw;
           ctx.save(); ctx.translate(cp.x, cp.y); ctx.rotate((p.ang || 0) * Math.PI / 180);
-          ctx.beginPath(); ctx.moveTo(w * 0.10, -h * 0.26); ctx.lineTo(w * 0.34, 0); ctx.lineTo(w * 0.10, h * 0.26);
+          ctx.beginPath(); ctx.moveTo(-iw * 0.10, -ih * 0.34); ctx.lineTo(iw * 0.21, 0); ctx.lineTo(-iw * 0.10, ih * 0.34);
           ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
         }
       } else {
-        ctx.beginPath(); ctx.arc(cp.x, cp.y, hot ? R + 1.5 : R, 0, Math.PI * 2);
+        ctx.beginPath(); ctx.arc(cp.x, cp.y, Rd, 0, Math.PI * 2);
         ctx.fillStyle = col; ctx.fill();
-        ctx.lineWidth = 1.4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        ctx.lineWidth = swD; ctx.strokeStyle = '#ffffff'; ctx.stroke();
       }
     }
     if (PCL.pinned) { PCL.hoverCP = null; pclTipPlace(); }
