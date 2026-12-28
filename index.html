@@ -634,6 +634,8 @@ b,strong{font-weight:800}
 .lvA em.lvSrc.sch { background: #e9eef7; color: #3f5a86; }
 .lvA em.lvSrc.apx { background: #fff4e0; color: #b1761f; }
 .lvA em.lvSrc.stl { background: #fdecec; color: #b3261e; }
+.lvA em.lvTerm { background: #e8f0fe; color: #1c4f9c; }
+.lvA i.lvAge { font-size: 8.5px; color: #9aa8ba; font-weight: 600; }
 .lvA.lvEnd b { color: #5a6b80; }
 .lvA.lvSchRow { background: #f1f5fb; }
 .lvN { font-weight: 900; color: #14508f; }
@@ -14184,7 +14186,7 @@ var LINES = {
      · barvlDt가 0이어도 '[N]번째 전역'은 내장 시각표의 실제 역간 소요시간(SEGT)으로
        남은 시간을 계산한다. 계산이 안 되는 노선만 역당 약 2분(120초)으로 추정한다. */
   var LIVE_STALE_SEC = 180, LIVE_GONE_SEC = 30, LIVE_PER_STN_SEC = 120;
-  var LIVE_FINE_TEXT = "서울 열린데이터광장 실시간 도착정보(수신 시각 기준 보정·3분 초과 지연 제외)와 정규 시각표를 함께 보여 줍니다. '시각표' 배지는 연착·임시 배차 시 실제와 다를 수 있고, '약'은 실제 역간 소요시간으로 추정한 값입니다.";
+  var LIVE_FINE_TEXT = "서울 열린데이터광장 실시간 도착정보(수신 시각 기준 보정·3분 초과 지연 제외)와 정규 시각표를 함께 보여 줍니다. 이 역에 오지 않는 회차(단거리 종착) 열차는 빼고, '시각표' 배지는 연착·임시 배차 시 실제와 다를 수 있으며, '약'은 barvlDt 없이 실제 역간 소요시간으로 추정한 값입니다.";
   function liveNowMs() {
     if (typeof window !== 'undefined' && typeof window.__MH_NOW__ === 'number' && isFinite(window.__MH_NOW__)) return window.__MH_NOW__;
     return Date.now();
@@ -14232,9 +14234,38 @@ var LINES = {
     for (var i = 0; i < names.length; i++) if (liveNameEq(names[i], t)) return i;
     return -1;
   }
+  var LIVE_SEQ_CACHE = {};
+  /* 실시간 계산용 노선 역 순서 — 앱 노선도(LINES)에 없는 역(예: 3호선 원흥)을
+     시각표(SEGT)에서 찾아 끼워 넣는다. 노선도(ST·LINES)와 지도 좌표는 건드리지 않는다.
+     SEGT 에서 A-X, B-X 두 구간이 있고 A,B 가 노선 순서에서 바로 이웃하면 A,(X),B 로 넣는다. */
   function liveNamesOf(lineKey) {
+    if (LIVE_SEQ_CACHE[lineKey]) return LIVE_SEQ_CACHE[lineKey];
     var L = (typeof LINES !== 'undefined' && LINES) ? LINES[lineKey] : null;
-    return L && L.stations ? L.stations.map(function (s) { return s[0]; }) : null;
+    if (!L || !L.stations) return null;
+    var names = L.stations.map(function (s) { return s[0]; });
+    if (typeof SEGT !== 'undefined' && SEGT) {
+      var prefix = lineKey + '|', extra = {};
+      Object.keys(SEGT).forEach(function (k) {
+        if (k.indexOf(prefix) !== 0) return;
+        var p = k.split('|');
+        if (names.indexOf(p[1]) < 0) extra[p[1]] = 1;
+        if (names.indexOf(p[2]) < 0) extra[p[2]] = 1;
+      });
+      Object.keys(extra).forEach(function (X) {
+        var nb = [];
+        Object.keys(SEGT).forEach(function (k) {
+          if (k.indexOf(prefix) !== 0) return;
+          var p = k.split('|');
+          if (p[1] === X) nb.push(p[2]);
+          else if (p[2] === X) nb.push(p[1]);
+        });
+        for (var i = 0; i < names.length - 1; i++) {
+          if (nb.indexOf(names[i]) > -1 && nb.indexOf(names[i + 1]) > -1) { names.splice(i + 1, 0, X); return; }
+        }
+      });
+    }
+    LIVE_SEQ_CACHE[lineKey] = names;
+    return names;
   }
   function liveKeysForLine(lk) {
     var out = [lk], lbl = lineLabel(lk);
@@ -14250,6 +14281,8 @@ var LINES = {
     if (lk === 'GTX남') return 'GTX북';
     return lk;
   }
+  function liveIsGtxKey(key) { return liveCanonKey(key) === 'GTX북'; }
+  function liveIsLoopLine(key) { return liveCanonKey(key) === '2'; }
   /* 실시간 호선 키(lk)와 앱 역명 → 그 역이 속한 노선 키·역 순서·위치 */
   function liveLineAt(lk, station) {
     if (!lk || !station) return null;
@@ -14299,9 +14332,10 @@ var LINES = {
     return '';
   }
   function liveTermOfRow(a) {
-    var b = a && a.bstatnNm;
+    if (!a) return '';
+    var b = a.bstatnNm || a.destination;
     if (b) return String(b).trim();
-    var lnm = String((a && a.trainLineNm) || '');
+    var lnm = String(a.trainLineNm || '');
     var m = lnm.match(/^\s*(.+?)\s*행/);
     return m ? m[1].trim() : '';
   }
@@ -14326,6 +14360,64 @@ var LINES = {
     var ci = liveStnIdxIn(info.names, a.arvlMsg3);
     if (ci > -1 && ci !== info.idx) return ci < info.idx ? 'toEnd' : 'toStart';
     return null;
+  }
+  /* 회차·단거리 종착 열차가 이 역에 오지 않는데 목록에 섞이는 경우를 거른다.
+     ① 서울 API 역 ID: 종착역(bstatnId)이 진행 방향 직전 역(statnFid)이고 내 역이 아니면 도달 불가.
+     ② 노선 순서: 종착역이 진행 방향의 반대쪽(이미 지나온 쪽)이면 도달 불가.
+     · 우리 역이 종착역(bstatnId === statnId)이면 그대로 둔다.
+     · 2호선 순환선은 종착역이 뒤쪽이어도 한 바퀴 돌아 오므로 거르지 않는다.
+     · 지선·타 노선처럼 종착역을 노선 순서에서 찾을 수 없으면 그대로 둔다. */
+  function liveRowReachable(info, a) {
+    if (!a) return false;
+    var key = info ? liveCanonKey(info.key) : '';
+    if (key === '2') return true;
+    var bId = a.bstatnId != null ? String(a.bstatnId) : '';
+    var sId = a.statnId != null ? String(a.statnId) : '';
+    var fId = a.statnFid != null ? String(a.statnFid) : '';
+    if (bId && sId && bId === sId) return true;
+    if (bId && fId && bId === fId) return false;
+    if (!info || !info.names) return true;
+    if (info.key === '경의서울') return true;         /* 서울역 지선 — 방면·본선 노선 순서가 달라 순서 판정은 생략 */
+    var term = liveTermOfRow(a);
+    if (!term) return true;
+    var ti = liveStnIdxIn(info.names, term);
+    if (ti === info.idx) return true;                 /* 우리 역이 종착역 */
+    var side = liveSideOfRow(info, a);
+    if (!side) return true;
+    /* 방면이 노선 끝(종점)인데 지금 위치(arvlMsg3)도 종착역도 이 노선에 없는 행은 도달 불가
+       (예: 인천역에 뜬 '광운대행 - 인천방면 57번째 전역(동두천)' 같은 서울 API 이상 행) */
+    var curOnLine = a.arvlMsg3 ? (liveStnIdxIn(info.names, a.arvlMsg3) > -1) : false;
+    if (!curOnLine && side === 'toEnd' && info.idx === info.names.length - 1) return false;
+    if (!curOnLine && side === 'toStart' && info.idx === 0) return false;
+    if (ti < 0) return true;                          /* 지선 등 노선 순서에서 못 찾은 종착역은 그대로 둔다 */
+    if (side === 'toEnd' && ti < info.idx) return false;
+    if (side === 'toStart' && ti > info.idx) return false;
+    return true;
+  }
+  /* 같은 열차(호선·방향·열차번호)가 두 번 들어오면 가장 최근 수신(recptnDt) 행만 남긴다 */
+  function liveDedupeRows(arrivals) {
+    var out = [], at = {};
+    (arrivals || []).forEach(function (a) {
+      if (!a) return;
+      var bn = String(a.btrainNo || '').trim();
+      if (!bn) { out.push(a); return; }
+      var k = String(a.subwayId || a.line_id || '') + '|' + String(a.updnLine || a.direction || '') + '|' + bn;
+      if (!(k in at)) { at[k] = out.length; out.push(a); return; }
+      var cur = out[at[k]];
+      var tc = liveParseWhen(cur.recptnDt || cur.observed_at || '') || 0;
+      var tn = liveParseWhen(a.recptnDt || a.observed_at || '') || 0;
+      if (tn > tc) out[at[k]] = a;
+    });
+    return out;
+  }
+  function liveAgeText(sec) {
+    if (sec == null) return '';
+    var t = Math.round(sec);
+    if (t < 1) return '방금 전';
+    if (t < 60) return t + '초 전';
+    var m = Math.floor(t / 60);
+    if (m < 60) return m + '분 전';
+    return Math.floor(m / 60) + '시간 전';
   }
   function liveSegMin(key, a, b) {
     if (typeof SEGT !== 'undefined' && SEGT) {
@@ -14399,6 +14491,7 @@ var LINES = {
     if (!path || path.length < 2) return null;
     var mainKey = liveCanonKey(key);
     var is9 = mainKey === '9';
+    var gtx = liveIsGtxKey(mainKey);
     var sum = 0, found = 0, skipped = 0;
     for (var i = 0; i < path.length - 1; i++) {
       var s = liveSegMin(key, path[i], path[i + 1]);
@@ -14406,15 +14499,19 @@ var LINES = {
       if (s != null) { sum += s; found++; } else sum += 2.0;
     }
     if (!found) return null;
-    for (var j = 1; j < path.length - 1; j++) {
+    /* SEGT(1~9호선 시각표 실측·코레일 적합·추정)는 출발→출발 시간이라
+       중간역 정차 30초와 마지막 역 정차 30초가 이미 들어 있다.
+       도착 시각은 마지막 역 정차 0.5분만 빼면 된다(중간 정차를 또 더하지 않는다).
+       GTX-A 공개 구간 소요시간은 순수 주행시간이라 중간 정차 30초만 더한다. */
+    if (gtx) {
+      for (var j = 1; j < path.length - 1; j++) sum += 0.5;
+    } else {
+      sum -= 0.5;
       if (express && is9) {
-        if (LIVE_EXPRESS9[liveNameCanon(path[j])]) sum += 0.5;
-        else skipped++;
-      } else {
-        sum += 0.5;
+        for (var j2 = 1; j2 < path.length - 1; j2++) if (!LIVE_EXPRESS9[liveNameCanon(path[j2])]) skipped++;
+        sum -= skipped * 1.4;      /* 통과역: 정차 0.5분 + 감속·가속·통과 0.9분 절감 */
       }
     }
-    if (express && is9) sum -= skipped * 0.9;      /* 통과역 감속·가속·정차 생략 보정 */
     if (sum < 0.5) sum = 0.5;
     return Math.round(sum * 60);
   }
@@ -14428,7 +14525,7 @@ var LINES = {
       if (s == null && mainKey !== key) s = liveSegMin(mainKey, names[i], names[i + 1]);
       if (s != null) { sum += s + 0.5; n++; }
     }
-    var v = n >= 3 ? (sum / n) : null;
+    var v = n >= 3 ? (sum / n + (liveIsGtxKey(mainKey) ? 0.5 : -0.5)) : null;
     LIVE_AVG_CACHE[key] = v;
     return v;
   }
@@ -14515,13 +14612,15 @@ var LINES = {
      station 을 넘기면 각 행의 '[N]번째 전역'을 그 역의 내장 역간 소요시간으로 계산한다. */
   function liveBuildGroups(arrivals, nowMs, fallbackWhen, station) {
     var idx = {}, out = [];
-    (arrivals || []).forEach(function (a) {
+    liveDedupeRows(arrivals).forEach(function (a) {
       if (!a) return;
       var lid = String(a.subwayId || a.line_id || '');
       var dir = String(a.updnLine || a.direction || '');
+      var lk = SEOUL_LINE_ID[lid] || '';
+      var info0 = (lk && station) ? liveLineAt(lk, station) : null;
+      if (!liveRowReachable(info0, a)) return;
       var sig = lid + '|' + dir;
       if (!(sig in idx)) { idx[sig] = out.length; out.push({ lid: lid, dir: dir, fresh: [], stale: [] }); }
-      var lk = SEOUL_LINE_ID[lid] || '';
       var e = liveArrivalEta(a, nowMs, fallbackWhen, (station && lk) ? { station: station, lk: lk } : null);
       e.raw = a;
       if (e.gone) return;
@@ -14684,18 +14783,21 @@ var LINES = {
   function liveRowFromEta(e, nowMin) {
     var a = e.raw || {};
     var left = liveLeftText(e.etaSec);
-    var approx = !!e.estimated || e.ageSec >= 5;
-    var main = (approx && left !== '곧 도착') ? ('약 ' + left) : left;
+    /* '약'은 역간 소요시간으로 추정한 값(barvlDt=0 '[N]번째 전역'·'전역 출발' 등)에만 붙인다.
+       barvlDt>0 실시간 카운트다운은 수신 시각만 보정해 '실시간'으로 그대로 보여 준다. */
+    var approx = !!e.estimated && left !== '곧 도착';
+    var main = approx ? ('약 ' + left) : left;
     var at = (e.etaSec == null) ? '' : hmOf((nowMin + e.etaSec / 60) % 1440);
-    var msg = fmtArrvlMsg(e.msg || '');
-    var next = '';
-    if (msg.indexOf('(') > -1) next = msg.replace(/^[^(]*\(/, '').replace(/\)$/, '');
+    var term = liveTermOfRow(a);
     var badges = [{ t: '실시간', c: 'src' }];
     if (approx) badges.push({ t: '약', c: 'apx' });
     return {
       kind: 'live', etaSec: e.etaSec, atMin: (e.etaSec == null) ? null : nowMin + e.etaSec / 60,
       main: main, at: at, badges: badges,
-      loc: a.arvlMsg3 ? fmtArrvlMsg(a.arvlMsg3) : '', next: next, msg: '',
+      term: term, termLabel: term ? term + '행' : '',
+      loc: a.arvlMsg3 ? fmtArrvlMsg(a.arvlMsg3) : '', next: '', msg: '',
+      age: liveAgeText(e.ageSec), ageSec: Math.max(0, Math.round(e.ageSec || 0)),
+      trainNo: String(a.btrainNo || ''), barvl: liveNum(a.barvlDt), estimated: !!e.estimated,
       type: (a.btrainSttus && a.btrainSttus !== '일반') ? a.btrainSttus : ''
     };
   }
@@ -14705,12 +14807,14 @@ var LINES = {
     return {
       kind: 'sched', etaSec: Math.round(sec), atMin: dep.min,
       main: left, at: hmOf(dep.min % 1440),
-      badges: [{ t: '시각표', c: 'sch' }], loc: '', next: '', msg: '', type: ''
+      badges: [{ t: '시각표', c: 'sch' }],
+      term: dep.term || '', termLabel: dep.term ? dep.term + '행' : '',
+      loc: '', next: '', msg: '', age: '', ageSec: null, type: ''
     };
   }
   function liveRowEnded(firstText) {
     return { kind: 'ended', etaSec: null, atMin: null, main: '운행 종료 · 첫차 ' + firstText, at: '',
-      badges: [], loc: '', next: '', msg: '', type: '' };
+      badges: [], term: '', termLabel: '', loc: '', next: '', msg: '', age: '', ageSec: null, type: '' };
   }
   function liveSchedState(sch, side, nowMin) {
     var arr = sch[side] || [];
@@ -14766,19 +14870,24 @@ var LINES = {
   }
 
   /* ── 하이브리드 모델: 실시간 rows + 역 → 화면에 그릴 그룹 목록 ──
-     각 row: { kind:'live'|'sched'|'stale'|'ended', main, at, badges:[{t,c}], loc, next, msg, type }
-     각 group: { lk, dir, dest, source:'live'|'sched', ended, firstText, rows, side } */
+     각 row: { kind, main, at, badges, term, termLabel, loc, age, msg, type, etaSec }
+     각 group: { lk, dir, dest, source:'live'|'sched', ended, firstText, rows, side }
+     · 도달 불가 회차(단거리 종착) 열차는 거른다 (liveRowReachable).
+     · 같은 updnLine 안에 행선지가 섞이면 행마다 'XX행' 배지를 두고,
+       그룹 헤더는 한 종착역으로 덮지 않고 방면(다음 역) 기준으로 쓴다. */
   function liveHybridModel(station, arrivals, nowMs, opts) {
     opts = opts || {};
     if (nowMs == null) nowMs = liveNowMs();
     var clk = liveSvcClock(nowMs);
     var fbWhen = opts.fallbackWhen || '';
-    var raw = (arrivals || []).filter(function (a) { return !!a; });
+    var raw = liveDedupeRows((arrivals || []).filter(function (a) { return !!a; }));
     var idx = {}, out = [];
     raw.forEach(function (a) {
       var lid = String(a.subwayId || a.line_id || '');
       var lk = SEOUL_LINE_ID[lid] || '';
       var dir = String(a.updnLine || a.direction || '');
+      var info0 = (lk && station) ? liveLineAt(lk, station) : null;
+      if (!liveRowReachable(info0, a)) return;        /* 지축의 구파발행처럼 이 역에 오지 않는 회차 열차 제외 */
       var sig = lid + '|' + dir;
       if (!(sig in idx)) { idx[sig] = out.length; out.push({ lid: lid, lk: lk, dir: dir, fresh: [], stale: [] }); }
       var e = liveArrivalEta(a, nowMs, fbWhen, (station && lk) ? { station: station, lk: lk } : null);
@@ -14789,6 +14898,16 @@ var LINES = {
     function byEta(x, y) {
       var ex = (x.etaSec == null) ? 1e9 : x.etaSec, ey = (y.etaSec == null) ? 1e9 : y.etaSec;
       return ex - ey || String(x.raw.btrainNo || '').localeCompare(String(y.raw.btrainNo || ''));
+    }
+    /* 그룹 헤더용 행선지 라벨 — 한 종착역뿐이면 'XX 방면', 섞이면 'YY 방면'(다음 역 기준) */
+    function liveGroupDest(rows, firstRaw) {
+      var terms = [];
+      (rows || []).forEach(function (r) { if (r && r.term && terms.indexOf(r.term) < 0) terms.push(r.term); });
+      if (terms.length === 1) return terms[0] + ' 방면';
+      var lnm = String((firstRaw && firstRaw.trainLineNm) || '');
+      var mm = lnm.match(/[-–]\s*(.+?)\s*방면/);
+      if (mm) return mm[1].replace(/\(급행\)\s*$/, '').trim() + ' 방면';
+      return terms.length ? terms.join('·') + '행' : '';
     }
     var groups = [], cover = {}, added = {};
     function markCover(lk, side) {
@@ -14810,7 +14929,7 @@ var LINES = {
           var sup = liveSchedSupplements(station, lk, side, nowMs, clk, clk.nowMin + etaMin + 2, 2);
           if (sup.length) rows = rows.concat(sup);
         }
-        var dest0 = String((g.fresh[0].raw && g.fresh[0].raw.trainLineNm) || '').replace(/\s*-\s*/, ' · ');
+        var dest0 = liveGroupDest(rows, g.fresh[0].raw);
         groups.push({ lk: lk, lid: g.lid, dir: g.dir, dest: dest0, source: 'live', ended: false, rows: rows, side: side });
         markCover(lk, side);
         return;
@@ -14825,10 +14944,12 @@ var LINES = {
           return;
         }
         var srows = g.stale.slice(0, 2).map(function (e) {
+          var tm = liveTermOfRow(e.raw);
           return { kind: 'stale', etaSec: e.etaSec, atMin: null, main: '수신 지연', at: Math.round(e.ageSec / 60) + '분 전',
-            badges: [{ t: '수신 지연', c: 'stl' }], loc: '', next: '', msg: fmtArrvlMsg(e.msg || ''), type: '' };
+            badges: [{ t: '수신 지연', c: 'stl' }], term: tm, termLabel: tm ? tm + '행' : '',
+            loc: '', next: '', msg: fmtArrvlMsg(e.msg || ''), age: '', ageSec: Math.round(e.ageSec || 0), type: '' };
         });
-        groups.push({ lk: lk, lid: g.lid, dir: g.dir, dest: String((g.stale[0].raw && g.stale[0].raw.trainLineNm) || '').replace(/\s*-\s*/, ' · '),
+        groups.push({ lk: lk, lid: g.lid, dir: g.dir, dest: liveGroupDest(srows, g.stale[0].raw),
           source: 'live', ended: false, rows: srows, side: side2 });
         markCover(lk, side2);
       }
@@ -14891,7 +15012,8 @@ var LINES = {
             btrainSttus: a.train_type || '', bstatnNm: a.destination || '',
             arvlMsg2: (a.arvlMsg2 != null) ? a.arvlMsg2 : a.message, arvlMsg3: a.arvlMsg3 || '',
             barvlDt: a.barvlDt, arvlCd: a.arvlCd, remaining_seconds: a.remaining_seconds,
-            recptnDt: a.recptnDt || a.observed_at || '', btrainNo: a.btrainNo || '' });
+            recptnDt: a.recptnDt || a.observed_at || '', btrainNo: a.btrainNo || '',
+            bstatnId: a.bstatnId, statnId: a.statnId, statnFid: a.statnFid, statnTid: a.statnTid });
         });
       });
     }
@@ -14901,10 +15023,12 @@ var LINES = {
       var rowsHtml = g.rows.map(function (r) {
         if (r.kind === 'ended') return '<span class="lv lvEnd"><b>' + esc(r.main) + '</b></span>';
         return '<span class="lv' + (r.kind === 'sched' ? ' lvSchRow' : '') + '">' +
+          (r.termLabel ? '<em class="lvTerm">' + esc(r.termLabel) + '</em>' : '') +
           '<b>' + esc(r.main) + '</b>' +
           (r.at ? '<i>' + esc(r.at) + '</i>' : '') +
-          (r.next ? '<i class="lvNext">' + esc(r.next) + '</i>' : '') +
+          (r.loc ? '<i class="lvNext">' + esc(r.loc) + '</i>' : '') +
           (r.msg ? '<i class="lvNext">' + esc(r.msg) + '</i>' : '') +
+          (r.age ? '<i class="lvAge">' + esc(r.age) + '</i>' : '') +
           r.badges.map(function (b) { return '<em class="lvSrc ' + b.c + '">' + esc(b.t) + '</em>'; }).join('') +
           (r.type ? '<em>' + esc(r.type) + '</em>' : '') +
           '</span>';
@@ -16061,6 +16185,8 @@ var LINES = {
       liveHybridModel: liveHybridModel, liveNowMs: liveNowMs, liveSvcClock: liveSvcClock,
       liveStationSchedule: liveStationSchedule, liveLineAt: liveLineAt, liveLineRank: liveLineRank,
       liveArrivalEta: liveArrivalEta, liveBuildGroups: liveBuildGroups, liveSegRemainSec: liveSegRemainSec,
+      liveRowReachable: liveRowReachable, liveDedupeRows: liveDedupeRows, liveNamesOf: liveNamesOf, livePathSec: livePathSec,
+      liveTermOfRow: liveTermOfRow, liveAgeText: liveAgeText,
       livePathNames: livePathNames, liveSideOfRow: liveSideOfRow, liveStnIdxIn: liveStnIdxIn,
       liveSideWord: liveSideWord, liveStationLineKeys: liveStationLineKeys,
       LIVE_UP_SIDE: LIVE_UP_SIDE, LIVE_FINE_TEXT: LIVE_FINE_TEXT,
@@ -16885,10 +17011,13 @@ var LINES = {
     return model.groups.map(function (g) {
       var rows = (g.rows || []).map(function (r) {
         if (r.kind === 'ended') return '<span class="lvA lvEnd"><b>' + esc(r.main) + '</b></span>';
-        return '<span class="lvA' + (r.kind === 'sched' ? ' lvSchRow' : '') + '"><b>' + esc(r.main) + '</b>' +
+        return '<span class="lvA' + (r.kind === 'sched' ? ' lvSchRow' : '') + '">' +
+          (r.termLabel ? '<em class="lvTerm">' + esc(r.termLabel) + '</em>' : '') +
+          '<b>' + esc(r.main) + '</b>' +
           (r.at ? '<i>' + esc(r.at) + '</i>' : '') +
-          (r.msg ? '<em>' + esc(r.msg) + '</em>' : '') +
           (r.loc ? '<em>' + esc(r.loc) + '</em>' : '') +
+          (r.age ? '<i class="lvAge">' + esc(r.age) + '</i>' : '') +
+          (r.msg ? '<em>' + esc(r.msg) + '</em>' : '') +
           (r.badges || []).map(function (b) { return '<em class="lvSrc ' + b.c + '">' + esc(b.t) + '</em>'; }).join('') +
           (r.type ? '<em class="ty">' + esc(r.type) + '</em>' : '') +
           '</span>';
