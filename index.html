@@ -1419,6 +1419,43 @@ body{
 #pqsug .rRow b{font-size:12.8px}
 .pqTag{flex:0 0 auto;min-width:34px;padding:3px 6px;border-radius:7px;background:#f2f6fb;color:#5b6b80;font-size:10px;font-weight:800;text-align:center;letter-spacing:-.1px}
 /* @THEME:CLEAN1:PC:END */
+
+/* ===== v4 (2026-12-28): 도착 행 큼직하게 · 첫차·막차 요일 탭 · 실시간 움직이는 열차(PC) ===== */
+.lvRow{padding:9px 11px;border-radius:11px;gap:6px}
+.lvL{font-size:11.5px;padding:2px 6px}
+.lvDir{flex:1 1 auto;font-size:13px}
+.lvH{font-size:12px}
+.lvH em{font-size:10.5px}
+.lvTimes{flex-direction:column;gap:4px;flex:1 1 100%}
+.lvA{display:flex;align-items:baseline;gap:6px;padding:5px 9px;border-radius:8px}
+.lvA b{font-size:15px;font-weight:800;letter-spacing:-.2px}
+.lvA i{font-size:12px}
+.lvA em.lvTerm{font-size:11.5px;padding:1px 6px}
+.lvA em.lvSrc{font-size:10px;padding:1px 6px}
+.lvA em.ty{font-size:10px}
+.lvA em{font-size:11.5px}
+.ppS .ttDays,.shSched .ttDays{display:flex;gap:5px;margin:7px 0 3px;flex-wrap:wrap}
+.ttDays button{flex:0 0 auto;height:28px;padding:0 10px;border:1px solid #e5eaf1;background:#fff;border-radius:999px;font-size:11.5px;font-weight:700;color:#7a8a9e;cursor:pointer;line-height:26px}
+.ttDays button.on{background:#0d1a2b;border-color:#0d1a2b;color:#fff;font-weight:800}
+.ppSWaitT{font-size:11px;font-weight:700;color:#7a8a9e}
+.liveChip{position:absolute;left:12px;top:12px;z-index:1000;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border:1px solid #e2e7ee;border-radius:999px;background:rgba(255,255,255,.97);box-shadow:0 3px 10px rgba(17,24,39,.09);font-size:12px;font-weight:700;color:#33465e;cursor:pointer;backdrop-filter:blur(4px);white-space:nowrap}
+.liveChip b{font-weight:700;color:#0b8a51;font-size:11.5px}
+.liveChip:not(.on){color:#7a8a9e;opacity:.9}
+.liveChip:not(.on) b{color:#9aa8ba}
+.liveTipP{position:absolute;z-index:1100;width:196px;padding:9px 11px;background:rgba(13,26,43,.95);color:#fff;border-radius:12px;box-shadow:0 10px 24px rgba(13,26,43,.3);font-size:11.5px;line-height:1.5;pointer-events:none}
+.liveTipP b{font-size:12.5px;font-weight:700}
+.liveTipP em{font-style:normal;margin-left:6px;color:#c9d6e8;font-weight:600}
+.liveTipP span{display:block;font-weight:600;color:#eaf1fa}
+.liveTipP i{display:block;font-style:normal;color:#9fb0c6;font-size:10.5px}
+.liveTipP .ltDot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle;border:1.5px solid #fff;background:#888}
+.liveTrainCanvas{position:absolute;left:0;top:0;pointer-events:none}
+@media (max-width:768px){.liveChip{top:8px;left:8px;height:28px;font-size:11px;padding:0 9px}.liveChip b{font-size:10.5px}}
+
+.pkDepotAddr{font-style:normal;font-size:9.5px;color:var(--faint,#8a97a8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.pkDepotInfo{margin-top:8px;padding:9px 11px;border:1px solid var(--hair,#e3e8ef);border-radius:11px;background:#f7f9fc;display:flex;flex-direction:column;gap:2px;font-size:11px;line-height:1.5;color:var(--ink2,#33465e)}
+.pkDepotInfo b{font-size:12px;font-weight:800;color:var(--ink,#0d1a2b)}
+.pkDepotInfo span{font-weight:600}
+.pkDepotInfo em{font-style:normal;color:var(--muted,#7a8a9e);font-size:10.5px}
 </style>
 </head>
 <body>
@@ -1498,6 +1535,8 @@ body{
       <div id="mapCard" hidden></div>
       <div id="mapNote" class="mapNote" hidden></div>
       <div id="mapFail" class="mapFail" hidden></div>
+      <button id="liveToggle" class="liveChip" type="button" aria-pressed="true" aria-label="실시간 열차 표시 전환"><span>🚆 실시간 열차</span><b id="liveCount">불러오는 중…</b></button>
+      <div id="liveTipP" class="liveTipP" hidden></div>
     </main>
   </div>
 </div>
@@ -2625,90 +2664,78 @@ var LINES = {
      납품장소 공고)다. 차량사업소는 사원증으로 드나드는(환승 없이 닿는) 역, lat/lng 는 본체 좌표. */
   var DEPOT_KINDS = [
     { kind: 'car', label: '차량사업소', hint: '차량을 관리하는 기지' },
-    { kind: 'crew', label: '승무사업소', hint: '기관사·승무원이 출퇴근하는 사무소' }
+    { kind: 'crew', label: '승무사업소', hint: '기관사·승무원이 출퇴근하는 사무소' },
+    { kind: 'annex', label: '별관', hint: '서울교통공사 별관(본사·사업 사무실)' }
   ];
   var DEPOTS = [
-    { kind: 'car', id: '군자', name: '군자차량사업소(1·2호선)', short: '군자', station: '용답', line: '2',
-      lat: 37.555204, lng: 127.054685, addr: '서울 성동구 천호대로78길 58',
+    { kind: 'car', id: '군자', name: '군자차량사업소(1·2호선)', short: '군자', station: '용답', line: '2', lat: 37.555204, lng: 127.054685, addr: '서울 성동구 천호대로78길 58',
       note: '부지 안에 2호선 성수지선 용답역이 있습니다. 1호선 차량은 신답·동묘앞 연결선으로 드나듭니다.' },
-    { kind: 'car', id: '신정', name: '신정차량사업소(2호선)', short: '신정', station: '양천구청', line: '2',
-      lat: 37.511792, lng: 126.865920, addr: '서울 양천구 목동로3길 41',
+    { kind: 'car', id: '신정', name: '신정차량사업소(2호선)', short: '신정', station: '양천구청', line: '2', lat: 37.511792, lng: 126.865920, addr: '서울 양천구 목동로3길 41',
       note: '2호선 신정지선 양천구청역 바로 옆입니다(도보 3분). 5호선 신정역과는 다른 곳입니다.' },
-    { kind: 'car', id: '지축', name: '지축차량사업소(3호선)', short: '지축', station: '지축', line: '3',
-      lat: 37.649864, lng: 126.910673, addr: '경기 고양시 덕양구 삼송로 300',
+    { kind: 'car', id: '지축', name: '지축차량사업소(3호선)', short: '지축', station: '지축', line: '3', lat: 37.649864, lng: 126.910673, addr: '경기 고양시 덕양구 삼송로 300',
       note: '3호선 지축역 옆입니다.' },
-    { kind: 'car', id: '수서', name: '수서차량사업소(3호선)', short: '수서', station: '수서', line: '3',
-      lat: 37.481499, lng: 127.109412, addr: '서울 강남구 밤고개로5길 46-13',
+    { kind: 'car', id: '수서', name: '수서차량사업소(3호선)', short: '수서', station: '수서', line: '3', lat: 37.481499, lng: 127.109412, addr: '서울 강남구 밤고개로5길 46-13',
       note: '3호선 수서역 연결선. 가락시장역 방향 입고선도 있습니다.' },
-    { kind: 'car', id: '진접', name: '진접차량사업소(4호선)', short: '진접', station: '진접', line: '4',
-      lat: 37.717230, lng: 127.224446, addr: '경기 남양주시 진접읍 금곡리 25',
+    { kind: 'car', id: '진접', name: '진접차량사업소(4호선)', short: '진접', station: '진접', line: '4', lat: 37.717230, lng: 127.224446, addr: '경기 남양주시 진접읍 금곡리 25',
       note: '2026년 8월 창동차량사업소 기능을 넘겨받았습니다(창동기지는 폐쇄). 4호선 진접역이 가장 가깝습니다.' },
-    { kind: 'car', id: '고덕', name: '고덕차량사업소(5호선)', short: '고덕', station: '상일동', line: '5',
-      lat: 37.566385, lng: 127.168685, addr: '서울 강동구 아리수로87길 32',
-      note: '5호선 상일동역에서 하남 방향으로 더 간 곳. 도보로는 상일동역(1.5km)·강일역(1.7km) 순입니다.' },
-    { kind: 'car', id: '방화', name: '방화차량사업소(5호선)', short: '방화', station: '방화', line: '5',
-      lat: 37.587633, lng: 126.808610, addr: '서울 강서구 금낭화로26가길 152-39',
-      note: '5호선 방화역에서 김포 방향. 도보로는 방화역(1.8km)이 개화역(2.4km)보다 가깝습니다.' },
-    { kind: 'car', id: '신내', name: '신내차량사업소(6호선)', short: '신내', station: '신내', line: '6',
-      lat: 37.610948, lng: 127.109262, addr: '서울 중랑구 용마산로136길 33',
-      note: '부지 안에 6호선 신내역이 있습니다(도보 11분).' },
-    { kind: 'car', id: '도봉', name: '도봉차량사업소(7호선)', short: '도봉', station: '장암', line: '7',
-      lat: 37.702577, lng: 127.051511, addr: '경기 의정부시 서계로 42',
+    { kind: 'car', id: '고덕', name: '고덕차량사업소(5호선)', short: '고덕', station: '상일동', line: '5', lat: 37.566385, lng: 127.168685, addr: '서울 강동구 아리수로87길 32',
+      note: '5호선 상일동역에서 하남 방향으로 더 간 곳. 도보로는 상일동역(1.1km)·강일역(1.2km) 순입니다.' },
+    { kind: 'car', id: '방화', name: '방화차량사업소(5호선)', short: '방화', station: '방화', line: '5', lat: 37.587633, lng: 126.808610, addr: '서울 강서구 금낭화로26가길 152-39',
+      note: '5호선 방화역에서 김포 방향. 도보로는 방화역(1.2km)이 개화역(1.4km)보다 가깝습니다.' },
+    { kind: 'car', id: '신내', name: '신내차량사업소(6호선)', short: '신내', station: '신내', line: '6', lat: 37.610948, lng: 127.109262, addr: '서울 중랑구 용마산로136길 33',
+      note: '6호선 신내역과 경춘선 양원역 사이에 있습니다(신내역 약 0.6km).' },
+    { kind: 'car', id: '도봉', name: '도봉차량사업소(7호선)', short: '도봉', station: '장암', line: '7', lat: 37.702577, lng: 127.051511, addr: '경기 의정부시 서계로 42',
       note: '부지 안에 7호선 장암역이 있습니다. 도봉산역이 아니라 장암역 기준입니다.' },
-    { kind: 'car', id: '천왕', name: '천왕차량사업소(7호선)', short: '천왕', station: '천왕', line: '7',
-      lat: 37.476337, lng: 126.844148, addr: '서울 구로구 광남로 54',
-      note: '7호선 천왕역 옆. 광명사거리역도 도보 거리가 비슷합니다.' },
-    { kind: 'car', id: '모란', name: '모란차량사업소(8호선)', short: '모란', station: '모란', line: '8',
-      lat: 37.417778, lng: 127.121515, addr: '경기 성남시 중원구 여수대로 182',
-      note: '8호선 모란역에서 판교 방향. 도보 최단은 야탑역(1.4km)이지만 사원증 무임은 모란역(8호선)입니다.' },
-    { kind: 'car', id: '개화', name: '개화차량기지(9호선·메트로9)', short: '개화', station: '개화', line: '9',
-      lat: 37.579708, lng: 126.795470, addr: '서울 강서구 개화동로8길 38',
+    { kind: 'car', id: '천왕', name: '천왕차량사업소(7호선)', short: '천왕', station: '천왕', line: '7', lat: 37.476337, lng: 126.844148, addr: '서울 구로구 광남로 54',
+      note: '7호선 천왕역과 광명사거리역 사이입니다. 도보로는 광명사거리역(약 1.0km)이 천왕역(약 1.2km)보다 조금 가깝지만, 7호선 사업소 기준역은 천왕역입니다.' },
+    { kind: 'car', id: '모란', name: '모란차량사업소(8호선)', short: '모란', station: '모란', line: '8', lat: 37.417778, lng: 127.121515, addr: '경기 성남시 중원구 여수대로 182',
+      note: '8호선 모란역에서 판교 방향. 도보 최단은 야탑역(약 1.0km)이지만 사원증 무임은 모란역(8호선)입니다.' },
+    { kind: 'car', id: '개화', name: '개화차량기지(9호선·메트로9)', short: '개화', station: '개화', line: '9', lat: 37.579708, lng: 126.795470, addr: '서울 강서구 개화동로8길 38',
       note: '9호선 김포차량기지(서울시메트로9호선 운영). 부지 안에 개화역이 있습니다.' },
-    { kind: 'crew', id: 'sm_sindap', name: '신답승무사업소(1호선)', short: '신답승무', station: '신답', line: '2',
-      lat: 37.570040, lng: 127.046480, addr: '서울 성동구 용답동 127 신답별관', people: 198,
-      note: '기준역은 2호선 신답역(성수지선)입니다. 신답별관을 씁니다.' },
-    { kind: 'crew', id: 'sm_sinjeong', name: '신정승무사업소(2호선)', short: '신정승무', station: '신정', line: '5',
-      lat: 37.525000, lng: 126.856190, addr: '서울 양천구 목동로3길 41 신정차량사업소 관리동', people: 278,
-      note: '기준역은 5호선 신정역입니다.' },
-    { kind: 'crew', id: 'sm_daerim', name: '대림승무사업소(2호선)', short: '대림승무', station: '대림', line: '2',
-      lat: 37.492970, lng: 126.895800, addr: '서울 구로구 도림천로 352 대림별관', people: 252,
-      note: '기준역은 2호선 대림역입니다.' },
-    { kind: 'crew', id: 'sm_dongdaemun', name: '동대문승무사업소(2호선)', short: '동대문승무', station: '동대문', line: '1',
-      lat: 37.571420, lng: 127.009740, addr: '서울 중구 을지로 287 동대문별관', people: 294,
-      note: '기준역은 동대문역(1·4호선)입니다.' },
-    { kind: 'crew', id: 'sm_jichuk', name: '지축승무사업소(3호선)', short: '지축승무', station: '지축', line: '3',
-      lat: 37.648050, lng: 126.913950, addr: '경기 고양시 덕양구 삼송로 300 지축차량사업소 승무동', people: 268,
-      note: '기준역은 3호선 지축역입니다.' },
-    { kind: 'crew', id: 'sm_suseo', name: '수서승무사업소(3호선)', short: '수서승무', station: '수서', line: '3',
-      lat: 37.487370, lng: 127.101880, addr: '서울 강남구 밤고개로5길 46-13 수서차량사업소 관리동', people: 242,
-      note: '기준역은 3호선 수서역입니다.' },
-    { kind: 'crew', id: 'sm_sanggye', name: '상계승무사업소(4호선)', short: '상계승무', station: '상계', line: '4',
-      lat: 37.660880, lng: 127.073570, addr: '서울 노원구 상계로 305', people: 269,
-      note: '기준역은 4호선 상계역입니다.' },
-    { kind: 'crew', id: 'sm_dongjak', name: '동작승무사업소(4호선)', short: '동작승무', station: '동작', line: '4',
-      lat: 37.502970, lng: 126.979310, addr: '서울 동작구 현충로 257', people: 218,
-      note: '기준역은 4호선 동작역입니다.' },
-    { kind: 'crew', id: 'sm_yeongdeungpo', name: '영등포승무사업소(5호선)', short: '영등포승무', station: '영등포', line: '1',
-      lat: 37.515500, lng: 126.907630, addr: '서울 영등포구 당산로 98 세진빌딩', people: 198,
-      note: '기준역은 1호선 영등포역입니다.' },
-    { kind: 'crew', id: 'sm_dapsimni', name: '답십리승무사업소(5호선)', short: '답십리승무', station: '답십리', line: '5',
-      lat: 37.566750, lng: 127.052700, addr: '서울 동대문구 천호대로 295 우창프라자', people: 212,
-      note: '기준역은 5호선 답십리역입니다.' },
-    { kind: 'crew', id: 'sm_susaek', name: '수색승무사업소(6호선)', short: '수색승무', station: '수색', line: '경의',
-      lat: 37.581000, lng: 126.895600, addr: '서울 마포구 성암로 165', people: 110,
-      note: '기준역은 경의중앙선 수색역입니다.' },
-    { kind: 'crew', id: 'sm_sinnae', name: '신내승무사업소(6호선)', short: '신내승무', station: '신내', line: '6',
-      lat: 37.612890, lng: 127.103220, addr: '서울 중랑구 신내로 지하 232', people: 126,
-      note: '기준역은 6호선 신내역입니다.' },
-    { kind: 'crew', id: 'sm_sinpung', name: '신풍승무사업소(7호선)', short: '신풍승무', station: '신풍', line: '7',
-      lat: 37.500080, lng: 126.909930, addr: '서울 영등포구 신풍로 6', people: 198,
-      note: '기준역은 7호선 신풍역입니다.' },
-    { kind: 'crew', id: 'sm_daegongwon', name: '대공원승무사업소(7호선)', short: '대공원승무', station: '대공원', line: '4',
-      lat: 37.435680, lng: 127.006520, addr: '서울 광진구 능동로 247-1', people: 194,
-      note: '기준역은 4호선 대공원역입니다.' },
-    { kind: 'crew', id: 'sm_jamsil', name: '잠실승무사업소(8호선)', short: '잠실승무', station: '잠실', line: '8',
-      lat: 37.513950, lng: 127.102230, addr: '서울 송파구 올림픽로 305', people: 187,
-      note: '기준역은 8호선 잠실역입니다.' },
+    { kind: 'crew', id: 'sm_sindap', name: '신답승무사업소(1호선)', short: '신답승무', station: '신답', line: '2', lat: 37.569862, lng: 127.047254, addr: '서울 성동구 천호대로78길 58 신답별관 6층', people: 198,
+      note: '1호선 승무사업소이지만 자리(신답별관)는 2호선 성수지선 신답역 바로 옆(약 70m)입니다.' },
+    { kind: 'crew', id: 'sm_sinjeong', name: '신정승무사업소(2호선)', short: '신정승무', station: '양천구청', line: '2', lat: 37.511951, lng: 126.866058, addr: '서울 양천구 목동로3길 41 신정차량사업소', people: 278,
+      note: '2호선 신정차량사업소 안에 있습니다. 기준역은 2호선 양천구청역(약 50m). 5호선 신정역이 아닙니다.' },
+    { kind: 'crew', id: 'sm_daerim', name: '대림승무사업소(2호선)', short: '대림승무', station: '대림', line: '2', lat: 37.493392, lng: 126.894225, addr: '서울 구로구 도림천로 352 대림별관 3층', people: 252,
+      note: '2호선·7호선 대림역(약 150m) 앞 대림별관 3층입니다.' },
+    { kind: 'crew', id: 'sm_dongdaemun', name: '동대문승무사업소(2호선)', short: '동대문승무', station: '동대문역사문화공원', line: '2', lat: 37.565573, lng: 127.010291, addr: '서울 중구 을지로 287 서울교통공사 동대문별관', people: 294,
+      note: '2호선 동대문역사문화공원역(약 220m) 앞 동대문별관입니다. 1·4호선 동대문역이 아닙니다.' },
+    { kind: 'crew', id: 'sm_jichuk', name: '지축승무사업소(3호선)', short: '지축승무', station: '지축', line: '3', lat: 37.649864, lng: 126.910673, addr: '경기 고양시 덕양구 삼송로 300 지축차량사업소 승무동 1층', people: 268,
+      note: '3호선 지축차량사업소 승무동(1층)입니다. 기준역은 3호선 지축역(약 350m).' },
+    { kind: 'crew', id: 'sm_suseo', name: '수서승무사업소(3호선)', short: '수서승무', station: '수서', line: '3', lat: 37.478594, lng: 127.111407, addr: '서울 강남구 밤고개로5길 46-13 수서차량사업소', people: 242,
+      note: '3호선 수서차량사업소 안입니다. 기준역은 3호선·수인분당선 수서역(약 0.9km).' },
+    { kind: 'crew', id: 'sm_sanggye', name: '상계승무사업소(4호선)', short: '상계승무', station: '불암산', line: '4', lat: 37.670218, lng: 127.079067, addr: '서울 노원구 상계로 305 (4호선 불암산역)', people: 269,
+      note: '4호선 불암산역(옛 당고개역) 안에 있습니다. 상계역(1.2km)이 아닙니다.' },
+    { kind: 'crew', id: 'sm_dongjak', name: '동작승무사업소(4호선)', short: '동작승무', station: '동작', line: '4', lat: 37.502862, lng: 126.980265, addr: '서울 동작구 현충로 257', people: 218,
+      note: '4호선 동작역 옆(약 90m)입니다.' },
+    { kind: 'crew', id: 'sm_yeongdeungpo', name: '영등포승무사업소(5호선)', short: '영등포승무', station: '영등포구청', line: '5', lat: 37.523253, lng: 126.896344, addr: '서울 영등포구 당산로 98 세진빌딩 5층', people: 198,
+      note: '5호선 영등포구청역(약 190m) 앞 세진빌딩 5층입니다. 1호선 영등포역이 아닙니다.' },
+    { kind: 'crew', id: 'sm_dapsimni', name: '답십리승무사업소(5호선)', short: '답십리승무', station: '답십리', line: '5', lat: 37.566340, lng: 127.053930, addr: '서울 동대문구 천호대로 295 우창프라자 5층', people: 212,
+      note: '5호선 답십리역 옆(약 120m) 우창프라자 5층입니다.' },
+    { kind: 'crew', id: 'sm_susaek', name: '수색승무사업소(6호선)', short: '수색승무', station: '디지털미디어시티', line: '6', lat: 37.575358, lng: 126.900187, addr: '서울 마포구 성암로 165', people: 110,
+      note: '6호선 디지털미디어시티(DMC)역 2번 출구 옆(약 160m)입니다. 경의중앙선 수색역(0.75km)이 아닙니다.' },
+    { kind: 'crew', id: 'sm_sinnae', name: '신내승무사업소(6호선)', short: '신내승무', station: '봉화산', line: '6', lat: 37.617351, lng: 127.091360, addr: '서울 중랑구 신내로 지하 232 (6호선 봉화산역)', people: 126,
+      note: '6호선 봉화산역 기관사대기실입니다. 6호선 신내역(1.2km)이 아닙니다.' },
+    { kind: 'crew', id: 'sm_sinpung', name: '신풍승무사업소(7호선)', short: '신풍승무', station: '신풍', line: '7', lat: 37.500005, lng: 126.906543, addr: '서울 영등포구 신풍로 6', people: 198,
+      note: '7호선 신풍역 3번 출구에서 약 300m입니다.' },
+    { kind: 'crew', id: 'sm_daegongwon', name: '대공원승무사업소(7호선)', short: '대공원승무', station: '어린이대공원', line: '7', lat: 37.552304, lng: 127.076253, addr: '서울 광진구 능동로 247-1', people: 194,
+      note: '7호선 어린이대공원역(약 500m) 북쪽 능동로입니다. 4호선 대공원역(과천)과는 다른 곳입니다.' },
+    { kind: 'crew', id: 'sm_jamsil', name: '잠실승무사업소(8호선)', short: '잠실승무', station: '잠실', line: '8', lat: 37.514973, lng: 127.104210, addr: '서울 송파구 올림픽로 305 잠실승무사업소 3층', people: 187,
+      note: '2호선·8호선 잠실역 9번 출구 옆(약 210m)입니다.' },
+    { kind: 'annex', id: 'an_main', name: '서울교통공사별관', short: '별관', station: '용답', line: '2', lat: 37.561992, lng: 127.056999, addr: '서울 성동구 천호대로78길 15-48',
+      note: '서울교통공사 본사(천호대로 346) 옆 별관입니다. 가장 가까운 역은 2호선 용답역(약 540m).' },
+    { kind: 'annex', id: 'an_hangangjin', name: '서울교통공사 한강진별관', short: '한강진별관', station: '한강진', line: '6', lat: 37.540012, lng: 127.002105, addr: '서울 용산구 이태원로 286',
+      note: '6호선 한강진역 바로 옆(약 50m)입니다. 예전 서울도시철도공사 한강진기술관리소 자리입니다.' },
+    { kind: 'annex', id: 'an_dongdaemun', name: '서울교통공사 동대문별관', short: '동대문별관', station: '동대문역사문화공원', line: '2', lat: 37.565573, lng: 127.010291, addr: '서울 중구 을지로 287',
+      note: '동대문역사문화공원역(약 220m) 앞입니다. 동대문승무사업소가 이 건물에 있습니다.' },
+    { kind: 'annex', id: 'an_sindap', name: '서울교통공사 신답별관', short: '신답별관', station: '신답', line: '2', lat: 37.569862, lng: 127.047254, addr: '서울 성동구 천호대로78길 58',
+      note: '2호선 성수지선 신답역 바로 옆(약 70m)입니다. 신답승무사업소가 6층에 있습니다.' },
+    { kind: 'annex', id: 'an_sadang', name: '서울교통공사 사당별관', short: '사당별관', station: '사당', line: '4', lat: 37.476301, lng: 126.985484, addr: '서울 서초구 효령로 5',
+      note: '2호선·4호선 사당역(약 340m) 앞입니다. 제1관제센터가 3층에 있습니다.' },
+    { kind: 'annex', id: 'an_seongsan', name: '서울교통공사 성산별관', short: '성산별관', station: '마포구청', line: '6', lat: 37.565119, lng: 126.902364, addr: '서울 마포구 월드컵로 202',
+      note: '6호선 마포구청역(약 200m) 앞입니다.' },
+    { kind: 'annex', id: 'an_daerim', name: '서울교통공사 대림별관', short: '대림별관', station: '대림', line: '2', lat: 37.493392, lng: 126.894225, addr: '서울 구로구 도림천로 352',
+      note: '2호선·7호선 대림역(약 150m) 앞입니다. 대림승무사업소가 3층에 있습니다.' },
   ];
 
   function depotKindOf(d) { return d.kind || 'car'; }
@@ -2746,7 +2773,7 @@ var LINES = {
         '<div class="depotList">' + arr.map(function (d) {
           return '<button class="depotItem' + (d.id === state.depot ? ' on' : '') + '" data-depot="' + d.id + '">' +
             '<b>' + esc(depotLabelOf(d)) + '</b>' +
-            '<span>' + lineLabel(d.line) + ' ' + d.station + '역 기준' + (d.people ? ' · ' + group(d.people) + '명' : '') + '</span>' +
+            '<span>' + (d.kind === 'annex' ? '가장 가까운 역 ' : '') + lineLabel(d.line) + ' ' + d.station + '역' + (d.kind === 'annex' ? '' : ' 기준') + (d.people ? ' · ' + group(d.people) + '명' : '') + '</span>' +
             (d.addr ? '<em>' + d.addr + '</em>' : '') +
             (d.note && d.id === state.depot ? '<u>' + d.note + '</u>' : '') + '</button>';
         }).join('') + '</div>';
@@ -10659,7 +10686,7 @@ var LINES = {
       var d = new Date();
       return { base: 'dep', day: dayKind(d), hh: d.getHours(), mm: d.getMinutes(), flag: null };
     })(),
-    tDraft: null, favOnly: false, area: null
+    tDraft: null, favOnly: false, area: null, ttDay: null
   };
 
   function $(s, root) { return (root || document).querySelector(s); }
@@ -11764,7 +11791,8 @@ var LINES = {
             '<div class="mapPan" id="mapPan">' +
               '<svg class="mapSvg" id="mapSvg" width="' + r1(PROJ.w) + '" height="' + r1(PROJ.h) + '" viewBox="0 0 ' +
                 r1(PROJ.w) + ' ' + r1(PROJ.h) + '">' +
-                '<g id="mapLayer">' + buildMapSvg() + '<g id="routeHl" class="routeHl"></g></g></svg>' +
+                '<g id="mapLayer">' + buildMapSvg() + '<g id="routeHl" class="routeHl"></g></g>' +
+                '<g id="liveTrains" class="liveTrains"></g></svg>' +
             '</div>' +
             (state.from && state.to ? '' :
               '<div class="mapHint">출발역과 도착역을 지도에서 선택해 보세요</div>') +
@@ -11781,6 +11809,8 @@ var LINES = {
               '<span>' + esc(depotLabelOf(depotObj())) + '</span>' +
             '</div>' +
             '<div class="mapLegend"><i class="lgl lglFree"></i>사원증 무임<i class="lgl lglPaid"></i>타사(유료)</div>' +
+            '<button class="liveChip" id="liveChip" type="button" data-livetoggle="1" aria-pressed="true" aria-label="실시간 열차 표시 전환">🚆 실시간 열차 <b>불러오는 중…</b></button>' +
+            '<div class="liveTip" id="liveTip" hidden></div>' +
           '</div>' +
         '</div>';
       mapReady = true;
@@ -13972,7 +14002,7 @@ var LINES = {
     } else if (state.panel === 'depot') {
       head.innerHTML = '<button class="panelCancel" data-panelclose="1">닫기</button>' +
         '<div class="panelTitle">근무지 선택</div>';
-      body.innerHTML = '<p class="depotIntro">승무사업소는 사업소 이름과 같은 역, 차량사업소는 실제 주소에서 가까운 역을 기준으로 통근 시간을 계산합니다. 차량사업소(기지)와 승무사업소(기관사·승무원 사무소) 중 내 근무지를 고르세요.</p>' +
+      body.innerHTML = '<p class="depotIntro">승무사업소·별관은 가장 가까운 역, 차량사업소는 실제 주소에서 가까운 역을 기준으로 통근 시간을 계산합니다. 차량사업소(기지)·승무사업소(기관사·승무원 사무소)·별관(서울교통공사 별관) 중 내 근무지를 고르세요.</p>' +
         depotListHtml();
     }
   }
@@ -14139,31 +14169,65 @@ var LINES = {
     $('#scrim').classList.remove('soft');
   }
 
+  /* 첫차·막차 시각표 — 오늘 요일(평일/토요일/휴일)로 시작하고 탭으로 바꿔 볼 수 있다.
+     실제 토·휴일 값은 TT(서울교통공사 OA-22522)·TRAINS(코레일 KRIC)에 들어 있다.
+     자료가 없는 노선(신분당·공항·우이·서해·신림·GTX 등)은 '토·휴일 시각표 준비 중'으로 표시한다. */
+  var TT_DAY_CACHE = {};
+  function ttHasDay(lk, day) {
+    if (day === 'wd') return true;
+    var key = lk + '|' + day;
+    if (key in TT_DAY_CACHE) return TT_DAY_CACHE[key];
+    var ok = false;
+    if (typeof TT !== 'undefined' && TT) {
+      for (var k in TT) { if (k.indexOf(lk + '|') === 0 && TT[k] && TT[k][day]) { ok = true; break; } }
+    }
+    if (!ok) {
+      try { var ts = trainSet(lk, day); if (ts && ts.list && ts.list.length) ok = true; } catch (e) {}
+    }
+    TT_DAY_CACHE[key] = ok;
+    return ok;
+  }
+  var TT_DAY_CHIPS = [['wd', '평일'], ['sat', '토요일'], ['hol', '휴일(일·공휴일)']];
+  function ttDayChipsHTML(day) {
+    return '<div class="ttDays" role="tablist" aria-label="요일 선택">' + TT_DAY_CHIPS.map(function (c) {
+      return '<button type="button" role="tab" data-ttday="' + c[0] + '" aria-selected="' + (day === c[0]) + '"' +
+        (day === c[0] ? ' class="on"' : '') + '>' + c[1] + '</button>';
+    }).join('') + '</div>';
+  }
   function schedRowsHTML(name) {
     var s = ST[name];
     if (!s) return '';
-    var day = (state.time && state.time.day) || 'wd';
-    var rows = [], seen = [], realN = 0, estN = 0;
+    var day = state.ttDay || dayKind(new Date());
+    var rows = [], seen = [], realN = 0, estN = 0, waitN = 0;
     s.lines.forEach(function (x) {
       var lbl = lineLabel(x.line);
       if (seen.indexOf(lbl) > -1) return;
       seen.push(lbl);
+      if (!ttHasDay(x.line, day)) {
+        waitN++;
+        rows.push('<div class="schedRow schedWait"><span class="lpill" style="--lc:' + lineColor(x.line) + '">' + lbl + '</span>' +
+          '<span class="ttWait">' + (DAY_LABEL[day] || '토·휴일') + ' 시각표 준비 중</span></div>');
+        return;
+      }
       var fl = firstLastAt(name, x.line, day);
       if (!fl) return;
       if (fl.real) realN++; else estN++;
-      function dirRow(d) {
+      var dg = dirAtStation(name, x.line);
+      function dirRow(d, atThis) {
+        if (atThis) return '';
         if (!d || d.first == null) return '<dt>—</dt><dd>운행 없음</dd>';
         return '<dt>' + esc(d.term) + ' 방면</dt><dd>첫차 ' + hmOf(d.first) + ' · 막차 ' + hmOf(d.last) + '</dd>';
       }
       rows.push('<div class="schedRow"><span class="lpill" style="--lc:' + lineColor(x.line) + '">' + lbl + '</span>' +
         '<span class="ttTag ' + (fl.real ? 'real' : 'est') + '">' + (fl.real ? '실데이터' : '추정') + '</span>' +
-        '<dl>' + dirRow(fl.toEnd) + dirRow(fl.toStart) + '</dl></div>');
+        '<dl>' + dirRow(fl.toEnd, dg.atEnd) + dirRow(fl.toStart, dg.atStart) + '</dl></div>');
     });
     if (!rows.length) return '';
-    var tagTxt = (realN && !estN) ? '실제 시각표' : (realN ? '일부 실제 시각표' : '추정치');
-    return '<div class="shSched"><div class="shSchedHead">운행 시각<em>' + (DAY_LABEL[day] || '평일') + ' · ' + tagTxt + '</em></div>' + rows.join('') +
+    var tagTxt = (waitN && !realN) ? '토·휴일 준비 중' : ((realN && !estN) ? '실제 시각표' : (realN ? '일부 실제 시각표' : '추정치'));
+    return '<div class="shSched"><div class="shSchedHead">운행 시각<em>' + (DAY_LABEL[day] || '평일') + ' · ' + tagTxt + '</em></div>' +
+      ttDayChipsHTML(day) + rows.join('') +
       '<p class="shFine">' + (realN ? '서울교통공사 역별 시각표(2025-09-30) 기준이에요. ' : '') +
-      '역·방향·요일·운행 상황에 따라 달라지고, 토요일·공휴일은 제공 자료가 같은 경우가 많아요.</p></div>';
+      '역·방향·요일·운행 상황에 따라 달라지고, 토요일·휴일 시각표는 제공 자료가 같은 경우가 많아요.</p></div>';
   }
 
   /* ---------- 실시간 도착 (미니앱 백엔드 api/arrivals) ---------- */
@@ -14186,7 +14250,6 @@ var LINES = {
      · barvlDt가 0이어도 '[N]번째 전역'은 내장 시각표의 실제 역간 소요시간(SEGT)으로
        남은 시간을 계산한다. 계산이 안 되는 노선만 역당 약 2분(120초)으로 추정한다. */
   var LIVE_STALE_SEC = 180, LIVE_GONE_SEC = 30, LIVE_PER_STN_SEC = 120;
-  var LIVE_FINE_TEXT = "서울 열린데이터광장 실시간 도착정보(수신 시각 기준 보정·3분 초과 지연 제외)와 정규 시각표를 함께 보여 줍니다. 이 역에 오지 않는 회차(단거리 종착) 열차는 빼고, '시각표' 배지는 연착·임시 배차 시 실제와 다를 수 있으며, '추정' 배지는 열차 위치만 실시간으로 받고 도착 시간은 실제 역간 소요시간으로 추정한 값(약)입니다.";
   function liveNowMs() {
     if (typeof window !== 'undefined' && typeof window.__MH_NOW__ === 'number' && isFinite(window.__MH_NOW__)) return window.__MH_NOW__;
     return Date.now();
@@ -14783,20 +14846,18 @@ var LINES = {
   function liveRowFromEta(e, nowMin) {
     var a = e.raw || {};
     var left = liveLeftText(e.etaSec);
-    /* 출처 배지는 행당 딱 1개 — '실시간'과 '약'을 나란히 붙이지 않는다.
-       · barvlDt>0 실시간 카운트다운 → '실시간'
-       · barvlDt=0 로 도착 시간을 역간 소요시간(SEGT)으로 추정한 행 → '추정'(앞 문구의 '약 ' 유지) */
-    var approx = !!e.estimated && left !== '곧 도착';
-    var main = approx ? ('약 ' + left) : left;
+    /* 2026-12-28 요청 — 도착 행에서 '~초 전'·'실시간'·'추정'(약) 표시를 모두 뺀다.
+       남는 것은 행선지(대화행) · 남은 시간(5분 16초 후) · 도착 시각(16:11) · 현재 위치 역.
+       정적 시각표 보충 행('시각표')과 '수신 지연' 행에만 배지를 남긴다. */
+    var main = left;
     var at = (e.etaSec == null) ? '' : hmOf((nowMin + e.etaSec / 60) % 1440);
     var term = liveTermOfRow(a);
-    var badges = e.estimated ? [{ t: '추정', c: 'apx' }] : [{ t: '실시간', c: 'src' }];
     return {
       kind: 'live', etaSec: e.etaSec, atMin: (e.etaSec == null) ? null : nowMin + e.etaSec / 60,
-      main: main, at: at, badges: badges,
+      main: main, at: at, badges: [],
       term: term, termLabel: term ? term + '행' : '',
       loc: a.arvlMsg3 ? fmtArrvlMsg(a.arvlMsg3) : '', next: '', msg: '',
-      age: liveAgeText(e.ageSec), ageSec: Math.max(0, Math.round(e.ageSec || 0)),
+      age: '', ageSec: Math.max(0, Math.round(e.ageSec || 0)),
       trainNo: String(a.btrainNo || ''), barvl: liveNum(a.barvlDt), estimated: !!e.estimated,
       type: (a.btrainSttus && a.btrainSttus !== '일반') ? a.btrainSttus : ''
     };
@@ -15041,7 +15102,6 @@ var LINES = {
           (r.at ? '<i>' + esc(r.at) + '</i>' : '') +
           (r.loc ? '<i class="lvNext">' + esc(r.loc) + '</i>' : '') +
           (r.msg ? '<i class="lvNext">' + esc(r.msg) + '</i>' : '') +
-          (r.age ? '<i class="lvAge">' + esc(r.age) + '</i>' : '') +
           r.badges.map(function (b) { return '<em class="lvSrc ' + b.c + '">' + esc(b.t) + '</em>'; }).join('') +
           (r.type ? '<em>' + esc(r.type) + '</em>' : '') +
           '</span>';
@@ -15073,8 +15133,7 @@ var LINES = {
       var note = okData ? ((d && d.fetched_label) || '') : '실시간 연결 실패 · 시각표 기준';
       host.innerHTML = '<div class="liveHead2">실시간 도착' +
         '<button class="liveRefresh" data-live="' + esc(name) + '">새로고침</button>' +
-        '<em>' + esc(note) + '</em></div>' + body +
-        '<p class="liveFine">' + esc(LIVE_FINE_TEXT) + '</p>';
+        '<em>' + esc(note) + '</em></div>' + body;
       if (shEl && keepTop) shEl.scrollTop = keepTop;    /* 보던 자리 그대로 */
     }
     fetch('api/arrivals?station=' + encodeURIComponent(name), ctl ? { signal: ctl.signal } : undefined)
@@ -15238,9 +15297,12 @@ var LINES = {
   }
 
 
+  var sheetStation = null;
   function openStation(name) {
     var s = ST[name];
     if (!s) return;
+    sheetStation = name;
+    if (typeof mlTipHide === 'function') mlTipHide();
     var note = NOTES[name];
     var tType = null;
     if (s.lines.length > 1) {
@@ -15412,12 +15474,12 @@ var LINES = {
       '</div>');
   }
 
-  function toast(msg) {
+  function toast(msg, ms) {
     var t = $('#toast');
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toast._t);
-    toast._t = setTimeout(function () { t.classList.remove('show'); }, 2000);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, ms || 2000);
   }
 
   /* ================= 흐름 ================= */
@@ -15559,6 +15621,18 @@ var LINES = {
     document.addEventListener('click', function (e) {
       var t = e.target;
       if (!t || !t.closest) return;
+
+      if (t.closest('[data-livetoggle]')) { mlSetOn(!ML.on); return; }
+      var ttd = t.closest('[data-ttday]');
+      if (ttd) {
+        state.ttDay = ttd.getAttribute('data-ttday') || 'wd';
+        var scEl = $('#sheetBody .shSched') || $('#sheet .shSched');
+        if (scEl && sheetStation) {
+          var tmp = document.createElement('div'); tmp.innerHTML = schedRowsHTML(sheetStation);
+          if (tmp.firstChild) scEl.parentNode.replaceChild(tmp.firstChild, scEl);
+        }
+        return;
+      }
 
       if (t.closest('[data-nfclose]')) { closeNf(); return; }
       var nfOpen = t.closest('[data-nfopen]');
@@ -15852,7 +15926,9 @@ var LINES = {
           }
         }
         state.centerDepot = false;
-        toast('근무지를 ' + depotLabelOf(depotObj()) + ' 사업소로 바꿨어요');
+        var dv0 = depotObj();
+        toast('근무지: ' + (dv0.kind === 'annex' ? dv0.name : depotLabelOf(dv0) + ' 사업소') +
+          (dv0.addr ? ' · ' + dv0.addr : '') + ' · ' + lineLabel(dv0.line) + ' ' + dv0.station + '역', 4200);
         return;
       }
 
@@ -15993,6 +16069,9 @@ var LINES = {
         else focusItem(pin.id);
       }
     } else {
+      var ltr = mlNearestTrain(sx, sy, 16);
+      if (ltr) { mlShowTip(ltr, sx, sy); return; }
+      if (ML.sel) mlTipHide();
       var hit = nearestStation(sx, sy, 26, mid);
       if (hit) openStation(hit);
       else if (state.spot) {              /* 지도 빈 공간을 누르면 강조 링을 즉시 지운다 */
@@ -16021,7 +16100,7 @@ var LINES = {
       return { x: t.clientX - r.left, y: t.clientY - r.top };
     }
     function isUI(t) {
-      return !!(t && t.closest && t.closest('.mapBtns,.depotChip,.mapHint,.propHint,.mapSwitch,.realMapBar'));
+      return !!(t && t.closest && t.closest('.mapBtns,.depotChip,.mapHint,.propHint,.mapSwitch,.realMapBar,.liveChip,.liveTip'));
     }
     function startDrag(p) { drag = { x: p.x, y: p.y, tx: v.tx, ty: v.ty }; pinch = null; moved = false; }
     function startPinch(a, b) {
@@ -16141,9 +16220,438 @@ var LINES = {
     booted = true;
     bind();
     showTab('map');
+    mlStart();
   }
   document.addEventListener('DOMContentLoaded', boot);
   if (document.readyState === 'complete' || document.readyState === 'interactive') boot();
+
+  /* ================= 실시간 움직이는 열차 (서울 열린데이터광장 realtimePosition) =================
+     Worker(/api/positions?all=1)가 19개 노선 열차의 '현재 역 · 상태 · 방향 · 행선지 · 수신 시각'을 준다.
+     역 단위 위치라서 앱의 노선 순서 · 역 좌표 · 역간 소요시간(SEGT)으로 역과 역 사이를 보간한다.
+       · 도착(1): 역에 정차(40초 지나면 출발로 이어 달림)
+       · 출발(2): 현재 역 → 다음 역 (수신 후 경과 / 구간 소요시간, 현재 구간 92%에서 멈춤)
+       · 진입(0): 직전 역 → 현재 역 80~94% 지점
+       · 전역출발(3): 직전 역을 떠나 현재 역으로 오는 중 (12~88% 지점)
+     스냅샷이 오래되면(서버 캐시 간격이 길어질 때) 같은 규칙으로 다음 구간까지 이어 달린다. */
+  var POS_LINE_DEF = {
+    '1호선': { paths: ['1', '1인천', '1서동탄', '1광명'], branches: ['1인천', '1서동탄', '1광명'] },
+    '2호선': { paths: ['2', '2성수', '2신정'], branches: ['2성수', '2신정'] },
+    '3호선': { paths: ['3'], branches: [] },
+    '4호선': { paths: ['4'], branches: [] },
+    '5호선': { paths: ['5', '5마천'], branches: ['5마천'] },
+    '6호선': { paths: ['6'], branches: [] },
+    '7호선': { paths: ['7'], branches: [] },
+    '8호선': { paths: ['8'], branches: [] },
+    '9호선': { paths: ['9'], branches: [] },
+    '경의중앙선': { paths: ['경의', '경의서울'], branches: ['경의서울'] },
+    '수인분당선': { paths: ['분당'], branches: [] },
+    '경춘선': { paths: ['경춘'], branches: [] },
+    '신분당선': { paths: ['신분당'], branches: [] },
+    '우이신설선': { paths: ['우이'], branches: [] },
+    '경강선': { paths: ['경강'], branches: [] },
+    '서해선': { paths: ['서해'], branches: [] },
+    '신림선': { paths: ['신림'], branches: [] },
+    '공항철도': { paths: ['공항'], branches: [] },
+    'GTX-A': { paths: ['GTX북', 'GTX남'], branches: [] }
+  };
+  var POS_BRANCH_KEYS = ['1인천', '1서동탄', '1광명', '2성수', '2신정', '5마천', '경의서울'];
+  var POS_SEG_CANON = { '1인천': '1', '1서동탄': '1', '1광명': '1', '2성수': '2', '2신정': '2', '5마천': '5' };
+  /* 서울 API 역 이름과 앱 역 이름이 다른 것(괄호·'역' 떼기로 자동 해결되지 않는 것) */
+  var POS_NAME_ALIAS = {
+    '1호선|서울': '서울역', '공항철도|서울': '서울역',
+    '7호선|뚝섬유원지': '자양', '7호선|춘의역': '춘의',
+    '경춘선|용산': '청량리',
+    '신분당선|광교중앙': '광교',
+    '경강선|세종왕릉': '세종대왕릉'
+  };
+  var POS_TERM_ALIAS = { '성수종착': '성수', '성수지선': '성수', '신도림지선': '신도림', '응암순환(상선)': '응암' };
+  /* 방향 코드(updnLine 0)가 노선 순서에서 어느 쪽인지 — 대부분 0=뒤(상행), 아래만 0=앞 */
+  var POS_FLIP = { '2': 1, '2신정': 1, '우이': 1, '경의서울': 1 };
+  var POS_SEQ_CACHE = {}, POS_LL_CACHE = {};
+  /* 앱 노선도에 없는 역(2024년 이후 개통) — 좌표가 있는 역만 노선 순서에 끼워 넣는다 */
+  var POS_EXTRA_AFTER = { '신림': [['샛강', '대방']], '경강': [['판교', '성남']] };
+  function posBaseName(n) { return String(n == null ? '' : n).replace(/\(.*?\)/g, '').replace(/\s+/g, '').replace(/역$/, ''); }
+  /* 실시간 열차 위치용 노선 순서 — 앱 노선도(LINES) 순서에, 어느 노선에도 없는 SEGT 역(원흥·탕정)을 끼워 넣는다.
+     지선에 있는 역(둔촌동)은 본선 순서에 끼우지 않는다. */
+  function posSeq(path) {
+    if (POS_SEQ_CACHE[path]) return POS_SEQ_CACHE[path];
+    var L = LINES[path];
+    if (!L) return null;
+    var names = L.stations.map(function (s) { return s[0]; });
+    (POS_EXTRA_AFTER[path] || []).forEach(function (pr) {
+      var at = names.indexOf(pr[0]);
+      if (at > -1 && names.indexOf(pr[1]) < 0 && COORD[pr[1]]) names.splice(at + 1, 0, pr[1]);
+    });
+    var branchNames = {};
+    POS_BRANCH_KEYS.forEach(function (bk) { if (bk !== path && LINES[bk]) LINES[bk].stations.forEach(function (s) { branchNames[s[0]] = 1; }); });
+    if (typeof SEGT !== 'undefined' && SEGT) {
+      var prefix = path + '|', cand = {};
+      Object.keys(SEGT).forEach(function (k) {
+        if (k.indexOf(prefix) !== 0) return;
+        var p = k.split('|');
+        [p[1], p[2]].forEach(function (x) { if (names.indexOf(x) < 0 && !branchNames[x]) cand[x] = 1; });
+      });
+      Object.keys(cand).forEach(function (X) {
+        var nb = [];
+        Object.keys(SEGT).forEach(function (k) {
+          if (k.indexOf(prefix) !== 0) return;
+          var p = k.split('|');
+          if (p[1] === X) nb.push(p[2]); else if (p[2] === X) nb.push(p[1]);
+        });
+        for (var i = 0; i < names.length - 1; i++) {
+          if (nb.indexOf(names[i]) > -1 && nb.indexOf(names[i + 1]) > -1) { names.splice(i + 1, 0, X); return; }
+        }
+      });
+    }
+    POS_SEQ_CACHE[path] = names;
+    return names;
+  }
+  function posResolve(apiLine, rawName, path) {
+    var seq = posSeq(path);
+    if (!seq || !rawName) return null;
+    var nm = POS_NAME_ALIAS[apiLine + '|' + rawName] || rawName;
+    if (seq.indexOf(nm) > -1) return nm;
+    var b = posBaseName(nm);
+    var hits = seq.filter(function (x) { return x === b || posBaseName(x) === b; });
+    return hits.length === 1 ? hits[0] : null;
+  }
+  /* 역 좌표 — COORD 에 없는 역(원흥·탕정)은 노선 순서상 이웃 역 좌표의 중간점 */
+  function posStationLL(path, name) {
+    var key = path + '|' + name;
+    if (POS_LL_CACHE[key]) return POS_LL_CACHE[key];
+    var ll = COORD[name] ? COORD[name] : null;
+    if (!ll) {
+      var seq = posSeq(path) || [], i = seq.indexOf(name);
+      var a = i > 0 ? COORD[seq[i - 1]] : null, b = i > -1 && i < seq.length - 1 ? COORD[seq[i + 1]] : null;
+      if (a && b) ll = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      else if (a) ll = a; else if (b) ll = b;
+    }
+    POS_LL_CACHE[key] = ll;
+    return ll;
+  }
+  function posSegSec(path, a, b) {
+    var k = POS_SEG_CANON[path] || path;
+    var v = SEGT ? SEGT[k + '|' + a + '|' + b] : null;
+    if (v == null && SEGT) v = SEGT[k + '|' + b + '|' + a];
+    if (v == null && k !== path && SEGT) { v = SEGT[path + '|' + a + '|' + b]; if (v == null) v = SEGT[path + '|' + b + '|' + a]; }
+    return v != null ? v * 60 : 120;
+  }
+  function posParseWhen(s) {
+    if (!s) return 0;
+    var t = Date.parse(String(s).replace(' ', 'T') + '+09:00');
+    if (isFinite(t)) return t;
+    t = Date.parse(String(s).replace(' ', 'T'));
+    return isFinite(t) ? t : 0;
+  }
+  function posStepIdx(path, i, dir) {
+    var n = posSeq(path).length;
+    if (path === '2') return (i + dir + n) % n;
+    var j = i + dir;
+    return (j >= 0 && j < n) ? j : -1;
+  }
+  /* 출발 상태에서 시간 t(초) 뒤 위치 — 구간(SEGT−30초) 주행 → 30초 정차 → 다음 구간 …
+     현재 구간에서는 92%를 넘지 않게 하고, 스냅샷이 오래되면 다음 구간으로 이어 간다. */
+  function posSimFrom(path, startIdx, dir, destIdx, t) {
+    var seq = posSeq(path), cur = startIdx, rest = t, guard = 0;
+    while (guard++ < 80) {
+      if (destIdx >= 0 && cur === destIdx) return { at: cur };
+      var nx = posStepIdx(path, cur, dir);
+      if (nx < 0 || nx === cur) return { at: cur };
+      var travel = Math.max(25, posSegSec(path, seq[cur], seq[nx]) - 30);
+      if (rest < travel) return { from: cur, to: nx, frac: Math.min(0.92, Math.max(0, rest / travel)) };
+      rest -= travel; cur = nx;
+      if (rest < 30) return { at: cur };
+      rest -= 30;
+    }
+    return { at: cur };
+  }
+  /* 한 열차 행 → 정적 배치 정보(경로·현재 역·방향·행선지·수신 시각). 배치할 수 없으면 null */
+  function posPlaceRow(apiLine, row) {
+    var def = POS_LINE_DEF[apiLine];
+    if (!def || !row || !row.st) return null;
+    var stRaw = POS_TERM_ALIAS[row.st] || row.st;
+    var cands = [];
+    def.paths.forEach(function (p) {
+      var nm = posResolve(apiLine, stRaw, p);
+      if (!nm) return;
+      var seq = posSeq(p);
+      var dRaw = POS_TERM_ALIAS[row.dest] || row.dest;
+      var dn = posResolve(apiLine, dRaw, p);
+      cands.push({ path: p, cur: seq.indexOf(nm), di: dn ? seq.indexOf(dn) : -1 });
+    });
+    if (!cands.length) return null;
+    var pick = cands[0];
+    if (cands.length > 1) {
+      var withDest = cands.filter(function (c) { return c.di >= 0; });
+      if (withDest.length) {
+        var br = withDest.filter(function (c) { return def.branches.indexOf(c.path) > -1; });
+        pick = br.length ? br[0] : withDest[0];
+      } else {
+        var mainC = cands.filter(function (c) { return def.branches.indexOf(c.path) < 0; });
+        pick = mainC.length ? mainC[0] : cands[0];
+      }
+    }
+    var path = pick.path, cur = pick.cur, destIdx = pick.di;
+    var seq = posSeq(path);
+    var updn = String(row.updn == null ? '' : row.updn);
+    var orient = POS_FLIP[path] || -1;
+    var dir = (updn === '0') ? (orient > 0 ? 1 : -1) : (orient > 0 ? -1 : 1);
+    if (updn !== '0' && updn !== '1') dir = orient > 0 ? 1 : -1;
+    return {
+      id: apiLine + '|' + (row.no || ''), apiLine: apiLine, path: path, line: path,
+      no: String(row.no || ''), st: seq[cur], status: String(row.status == null ? '1' : row.status),
+      updn: updn, dir: dir, cur: cur, destIdx: destIdx, seq: seq,
+      dest: (destIdx >= 0 ? seq[destIdx] : (POS_TERM_ALIAS[row.dest] || row.dest || '')),
+      destRaw: row.dest || '', express: String(row.express || '0'),
+      recptnDt: row.recptnDt || '', recv: posParseWhen(row.recptnDt)
+    };
+  }
+  function posPrepare(data) {
+    var out = [], lines = (data && data.lines) || {};
+    Object.keys(lines).forEach(function (apiLine) {
+      if (!POS_LINE_DEF[apiLine]) return;
+      (lines[apiLine] || []).forEach(function (row) {
+        var rec = posPlaceRow(apiLine, row);
+        if (rec) out.push(rec);
+      });
+    });
+    return out;
+  }
+  /* 현재 시각의 위치 — 위도·경도, 노선 순서 위 소수 위치(posIdx), 이동 중이면 화살표 각도(ang) */
+  function posAt(rec, nowMs) {
+    if (nowMs == null) nowMs = Date.now();
+    var seq = rec.seq, path = rec.path, cur = rec.cur, dir = rec.dir, destIdx = rec.destIdx;
+    var elapsed = rec.recv ? Math.max(0, (nowMs - rec.recv) / 1000) : 0;
+    if (elapsed > 6 * 3600) elapsed = 0;          /* 하루 넘게 지난 스냅샷은 출발 시각으로 되돌려 멈춤 */
+    var status = rec.status, res;
+    if (status === '1') {
+      res = elapsed < 40 ? { at: cur } : posSimFrom(path, cur, dir, destIdx, elapsed - 40);
+    } else if (status === '2') {
+      res = posSimFrom(path, cur, dir, destIdx, elapsed);
+    } else if (status === '0') {
+      var prev0 = posStepIdx(path, cur, -dir);
+      if (prev0 < 0 || prev0 === cur) res = { at: cur };
+      else if (elapsed < 45) res = { from: prev0, to: cur, frac: 0.80 + 0.14 * Math.min(1, elapsed / 20) };
+      else res = posSimFrom(path, cur, dir, destIdx, elapsed - 75);
+    } else if (status === '3') {
+      var prev3 = posStepIdx(path, cur, -dir);
+      if (prev3 < 0 || prev3 === cur) res = { at: cur };
+      else {
+        var trav3 = Math.max(25, posSegSec(path, seq[prev3], seq[cur]) - 30);
+        if (elapsed < trav3) res = { from: prev3, to: cur, frac: 0.12 + 0.76 * Math.min(1, elapsed / Math.max(20, trav3 * 0.7)) };
+        else res = posSimFrom(path, cur, dir, destIdx, elapsed - trav3 - 30);
+      }
+    } else res = { at: cur };
+    var ll, posIdx, ang = null;
+    if (res.from != null) {
+      var la = posStationLL(path, seq[res.from]), lb = posStationLL(path, seq[res.to]);
+      if (!la || !lb) { ll = posStationLL(path, seq[cur]) || [37.55, 126.98]; posIdx = cur; res = { at: cur }; }
+      else {
+        ll = [la[0] + (lb[0] - la[0]) * res.frac, la[1] + (lb[1] - la[1]) * res.frac];
+        posIdx = res.from + dir * res.frac;
+        var pa = PROJ.ll(la[0], la[1]), pb = PROJ.ll(lb[0], lb[1]);
+        ang = Math.atan2(pb.y - pa.y, pb.x - pa.x) * 180 / Math.PI;
+      }
+    } else {
+      ll = posStationLL(path, seq[res.at]) || [37.55, 126.98];
+      posIdx = res.at;
+    }
+    return {
+      lat: ll[0], lng: ll[1], posIdx: posIdx, moving: res.from != null,
+      fromName: res.from != null ? seq[res.from] : '', toName: res.from != null ? seq[res.to] : seq[res.at],
+      ang: ang, ageSec: Math.round(elapsed)
+    };
+  }
+  function posBuildTrains(data, nowMs) {
+    if (nowMs == null) nowMs = Date.now();
+    return posPrepare(data).map(function (rec) {
+      var p = posAt(rec, nowMs);
+      return {
+        id: rec.id, apiLine: rec.apiLine, path: rec.path, line: rec.line, no: rec.no, st: rec.st, status: rec.status,
+        updn: rec.updn, dir: rec.dir, dest: rec.dest, destRaw: rec.destRaw, express: rec.express, recptnDt: rec.recptnDt,
+        lat: p.lat, lng: p.lng, posIdx: p.posIdx, moving: p.moving, fromName: p.fromName, toName: p.toName, ang: p.ang, ageSec: p.ageSec
+      };
+    });
+  }
+  function posStateText(t) {
+    var st = t.status;
+    if (st === '1') return t.st + ' 정차';
+    if (st === '2') return t.st + ' 출발 → ' + (t.toName || t.st);
+    if (st === '0') return t.st + ' 진입';
+    if (st === '3') return t.st + ' 진입 중';
+    return t.st;
+  }
+
+  /* ---------- 지도 위 실시간 움직이는 열차 — 미니앱(SVG) 레이어 ---------- */
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var ML = { on: true, data: null, recs: [], trains: [], updatedAt: 0, ttl: 120, err: '', fetchT: null, tickT: null,
+    busy: false, tier: '', els: [], sel: null, tipX: 0, tipY: 0 };
+  function mlPx() { return 1 / (MAPS.main.k0 || LBL_K0); }
+  function mlTier() { var w = $('#mapWrap'); return (w && w.getAttribute('data-lbltier')) || 'mid'; }
+  function mlChipUpdate() {
+    var b = $('#liveChip'); if (!b) return;
+    b.classList.toggle('on', !!ML.on);
+    b.setAttribute('aria-pressed', ML.on ? 'true' : 'false');
+    var bb = b.querySelector('b'); if (!bb) return;
+    if (!ML.on) { bb.textContent = '꺼짐'; return; }
+    if (ML.err) { bb.textContent = ML.err; return; }
+    if (!ML.updatedAt) { bb.textContent = '불러오는 중…'; return; }
+    var d = new Date(ML.updatedAt), hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    bb.textContent = ML.recs.length + '대 · ' + hm + ' 갱신';
+  }
+  function mlScheduleNext(sec) {
+    clearTimeout(ML.fetchT);
+    ML.fetchT = setTimeout(function () { mlFetch(); }, Math.max(30, Number(sec) || 120) * 1000);
+  }
+  function mlFetch() {
+    if (!ML.on || ML.busy) return;
+    if (typeof document !== 'undefined' && document.hidden) { mlScheduleNext(60); return; }
+    if (typeof fetch !== 'function') return;
+    ML.busy = true;
+    fetch('api/positions?all=1').then(function (r) { return r.json(); }).then(function (d) {
+      ML.busy = false;
+      if (!d || d.ok === false) { ML.err = '연결 실패'; mlChipUpdate(); mlScheduleNext(90); return; }
+      ML.err = '';
+      ML.data = d;
+      ML.updatedAt = Date.parse(d.updatedAt) || Date.now();
+      ML.ttl = Number(d.ttlSec || d.retryAfterSec || 120);
+      ML.recs = posPrepare(d);
+      ML.tier = '';
+      mlPaint(true);
+      mlChipUpdate();
+      mlScheduleNext(Number(d.retryAfterSec || d.ttlSec || 120));
+    }).catch(function () {
+      ML.busy = false; ML.err = '연결 실패'; mlChipUpdate(); mlScheduleNext(90);
+    });
+  }
+  /* 데이터가 바뀌거나 확대 단계(tier)가 바뀔 때만 SVG 노드를 만들고, 매 초 위치만 옮긴다 */
+  function mlPaint(force) {
+    var svg = $('#mapSvg');
+    if (!svg) return;
+    var g = svg.querySelector('#liveTrains');
+    if (!g) {
+      g = document.createElementNS(SVGNS, 'g');
+      g.setAttribute('id', 'liveTrains'); g.setAttribute('class', 'liveTrains');
+      svg.appendChild(g);
+      force = true;
+    }
+    if (!ML.on) { g.style.display = 'none'; return; }
+    g.style.display = '';
+    var tier = mlTier(), px = mlPx();
+    if (force || ML.tier !== tier || ML.els.length !== ML.recs.length) {
+      ML.tier = tier;
+      var near = tier === 'near', mid = tier === 'mid';
+      var R = (near ? 8.2 : (mid ? 7.6 : 6.6)) * px, SW = 1.5 * px;
+      var W = 21 * px, H = 10.5 * px;
+      var out = [];
+      for (var i = 0; i < ML.recs.length; i++) {
+        var rec = ML.recs[i], col = lineColor(rec.path);
+        if (near) {
+          out.push('<g class="ltr ltrPill" data-train="' + esc(rec.id) + '"><rect x="' + (-W / 2).toFixed(1) + '" y="' + (-H / 2).toFixed(1) +
+            '" width="' + W.toFixed(1) + '" height="' + H.toFixed(1) + '" rx="' + (H / 2).toFixed(1) + '" fill="' + col + '" stroke="#fff" stroke-width="' + SW.toFixed(1) + '"/>' +
+            '<path class="ltrArr" d="M' + (W * 0.14).toFixed(1) + ' ' + (-H * 0.28).toFixed(1) + 'L' + (W * 0.42).toFixed(1) + ' 0L' + (W * 0.14).toFixed(1) + ' ' + (H * 0.28).toFixed(1) + 'Z" fill="#fff"/></g>');
+        } else {
+          out.push('<circle class="ltr ltrDot" data-train="' + esc(rec.id) + '" r="' + R.toFixed(1) + '" fill="' + col + '" stroke="#fff" stroke-width="' + SW.toFixed(1) + '"/>');
+        }
+      }
+      g.innerHTML = out.join('');
+      ML.els = Array.prototype.slice.call(g.children);
+      ML.pill = near;
+    }
+    var now = Date.now();
+    for (var j = 0; j < ML.recs.length; j++) {
+      var el = ML.els[j]; if (!el) continue;
+      var p = posAt(ML.recs[j], now);
+      var xy = PROJ.ll(p.lat, p.lng);
+      el.setAttribute('transform', 'translate(' + r1(xy.x) + ' ' + r1(xy.y) + ')');
+      if (ML.pill) {
+        var arr = el.firstChild && el.firstChild.nextSibling;
+        if (arr) arr.setAttribute('transform', 'rotate(' + (p.ang == null ? 0 : Math.round(p.ang)) + ')');
+      }
+    }
+  }
+  function mlTick() {
+    if (!ML.on || !ML.data) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    mlPaint(false);
+    if (ML.sel) mlTipRefresh();
+  }
+  function mlNearestTrain(sx, sy, maxPx) {
+    if (!ML.on || !ML.recs.length) return null;
+    var v = MAPS.main.view, best = null, bi = -1, bd = Infinity;
+    var mx = (sx - v.tx) / v.k, my = (sy - v.ty) / v.k;
+    var now = Date.now();
+    for (var i = 0; i < ML.recs.length; i++) {
+      var p = posAt(ML.recs[i], now);
+      var xy = PROJ.ll(p.lat, p.lng);
+      var d = Math.hypot(xy.x - mx, xy.y - my) * v.k;
+      if (d < bd) { bd = d; best = ML.recs[i]; bi = i; }
+    }
+    if (!best || bd > (maxPx || 16)) return null;
+    var pt = posAt(best, now);
+    return Object.assign({}, best, pt);
+  }
+  function mlTipHTML(t) {
+    return '<span class="ltDot" style="background:' + lineColor(t.path) + '"></span>' +
+      '<b>' + esc(lineLabel(t.path)) + ' ' + esc(t.no) + '</b>' +
+      (t.dest ? '<em>' + esc(t.dest + '행') + (t.express && t.express !== '0' ? ' · 급행' : '') + '</em>' : '') +
+      '<span>' + esc(posStateText(t)) + '</span>' +
+      '<i>' + esc('수신 ' + String(t.recptnDt || '').slice(11, 19)) + '</i>';
+  }
+  function mlTipRefresh() {
+    var tip = $('#liveTip'), t = ML.curTrain; if (!tip || !t) return;
+    tip.innerHTML = mlTipHTML(t);
+  }
+  function mlShowTip(t, sx, sy) {
+    if (!t) return;
+    ML.sel = t.id; ML.curTrain = t;
+    var wrap = $('#mapWrap'), tip = $('#liveTip');
+    if (!wrap || !tip) return;
+    var w = wrap.clientWidth || 390, h = wrap.clientHeight || 520;
+    var tw = 172, th = 78;
+    var x = Math.max(6, Math.min(w - tw - 6, (sx == null ? w / 2 : sx) - tw / 2));
+    var y = (sy == null ? h / 2 : sy) - th - 12;
+    if (y < 6) y = Math.min(h - th - 6, (sy == null ? 0 : sy) + 16);
+    tip.style.left = Math.round(x) + 'px'; tip.style.top = Math.round(y) + 'px';
+    tip.hidden = false;
+    tip.innerHTML = mlTipHTML(t);
+  }
+  function mlTipHide() { ML.sel = null; ML.curTrain = null; var tip = $('#liveTip'); if (tip) tip.hidden = true; }
+  function mlSetOn(on) {
+    ML.on = !!on;
+    if (!ML.on) {
+      clearTimeout(ML.fetchT); clearTimeout(ML.tickT); ML.fetchT = null; ML.tickT = null;
+      mlTipHide();
+      var g = document.querySelector('#liveTrains'); if (g) g.style.display = 'none';
+    } else {
+      mlChipUpdate();
+      mlFetch();
+      if (!ML.tickT) ML.tickT = setInterval(mlTick, 1000);
+    }
+    mlChipUpdate();
+  }
+  function mlStart() {
+    if (!ML.tickT) ML.tickT = setInterval(mlTick, 1000);
+    mlChipUpdate();
+    if (ML.on) mlFetch();
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', function () {
+        if (!ML.on) return;
+        if (!document.hidden) {
+          if (!ML.data || Date.now() - ML.updatedAt > (ML.ttl + 15) * 1000) mlFetch();
+          mlPaint(true);
+        }
+      });
+    }
+  }
+  /* 테스트·검증용 */
+  function liveTrainsApi() {
+    return {
+      on: ML.on, count: ML.recs.length, updatedAt: ML.updatedAt, ttl: ML.ttl, err: ML.err,
+      trains: ML.recs.map(function (rec) { var p = posAt(rec, Date.now()); return Object.assign({}, rec, p); }),
+      setOn: mlSetOn, fetch: mlFetch, state: ML
+    };
+  }
 
   if (typeof window !== 'undefined') {
     window.__METRO__ = {
@@ -16202,7 +16710,10 @@ var LINES = {
       liveTermOfRow: liveTermOfRow, liveAgeText: liveAgeText,
       livePathNames: livePathNames, liveSideOfRow: liveSideOfRow, liveStnIdxIn: liveStnIdxIn,
       liveSideWord: liveSideWord, liveStationLineKeys: liveStationLineKeys,
-      LIVE_UP_SIDE: LIVE_UP_SIDE, LIVE_FINE_TEXT: LIVE_FINE_TEXT,
+      LIVE_UP_SIDE: LIVE_UP_SIDE,
+      ttHasDay: ttHasDay, ttDayChipsHTML: ttDayChipsHTML,
+      posBuildTrains: posBuildTrains, posPrepare: posPrepare, posAt: posAt, posStationLL: posStationLL, posSeq: posSeq, posStateText: posStateText,
+      liveTrainsApi: liveTrainsApi, mlFetch: mlFetch, mlSetOn: mlSetOn, mlShowTip: mlShowTip, mlNearestTrain: mlNearestTrain,
       SEGT: (typeof SEGT !== 'undefined' ? SEGT : null),
       TRAINS: (typeof TRAINS !== 'undefined' ? TRAINS : null),
       HV: (typeof HV !== 'undefined' ? HV : null)
@@ -16323,12 +16834,12 @@ var LINES = {
     var pv = String(it.price == null ? '' : it.price);
     return '<b>' + esc(pv) + '</b>' + (pv.indexOf('억') > -1 ? '' : '<span>만원</span>');
   }
-  function toast(msg) {
+  function toast(msg, ms) {
     var t = $('#toast');
     t.textContent = msg;
     t.classList.add('on');
     clearTimeout(toast._t);
-    toast._t = setTimeout(function () { t.classList.remove('on'); }, 1900);
+    toast._t = setTimeout(function () { t.classList.remove('on'); }, ms || 1900);
   }
 
   /* ================= 상태 ================= */
@@ -16736,15 +17247,23 @@ var LINES = {
   }
 
   /* ---------- 역 팝업 ---------- */
+  /* 첫차·막차 시각표 — PC도 평일/토요일/휴일(일·공휴일) 탭으로 골라 본다(기본: 오늘 요일) */
   function ppSchedule(name) {
     var st = M.ST[name];
     if (!st) return '';
-    var seen = [], rows = [], realN = 0, estN = 0;
+    var day = S.ttDay || M.dayKind(new Date());
+    var seen = [], rows = [], realN = 0, estN = 0, waitN = 0;
     st.lines.forEach(function (x) {
       var lbl = lineLabel(x.line);
       if (seen.indexOf(lbl) > -1) return;
       seen.push(lbl);
-      var fl = M.firstLastAt(name, x.line, S.day);
+      if (!M.ttHasDay(x.line, day)) {
+        waitN++;
+        rows.push('<div class="ppSRow ppSWait"><b class="ppSL" style="--c:' + lineColor(x.line) + '">' + esc(lbl) + '</b>' +
+          '<span class="ppSWaitT">' + (M.DAY_LABEL[day] || '토·휴일') + ' 시각표 준비 중</span></div>');
+        return;
+      }
+      var fl = M.firstLastAt(name, x.line, day);
       if (!fl) return;
       if (fl.real) realN++; else estN++;
       var dg = M.dirAtStation(name, x.line);
@@ -16755,9 +17274,14 @@ var LINES = {
         (dg.atStart || dg.atEnd ? '<span class="ppSEnd">종점 역이라 이 방면 열차는 없어요</span>' : '') + '</div>');
     });
     if (!rows.length) return '';
-    var tag = (realN && !estN) ? '실제 시각표' : (realN ? '일부 실제' : '추정치');
-    return '<div class="ppS"><div class="ppSH">운행 시각 <em>' + (M.DAY_LABEL[S.day] || '평일') + ' · ' + tag + '</em></div>' +
-      rows.join('') + '</div>';
+    var tag = (waitN && !realN) ? '토·휴일 준비 중' : ((realN && !estN) ? '실제 시각표' : (realN ? '일부 실제' : '추정치'));
+    var chips = '<div class="ttDays" role="tablist" aria-label="요일 선택">' +
+      [['wd', '평일'], ['sat', '토요일'], ['hol', '휴일(일·공휴일)']].map(function (c) {
+        return '<button type="button" role="tab" data-ttday="' + c[0] + '" aria-selected="' + (day === c[0]) + '"' +
+          (day === c[0] ? ' class="on"' : '') + '>' + c[1] + '</button>';
+      }).join('') + '</div>';
+    return '<div class="ppS"><div class="ppSH">운행 시각 <em>' + (M.DAY_LABEL[day] || '평일') + ' · ' + tag + '</em></div>' +
+      chips + rows.join('') + '</div>';
   }
 
   /* 즐겨찾기 — 모바일과 같은 저장소(mh.fav)를 쓴다 */
@@ -16886,6 +17410,7 @@ var LINES = {
     var host = document.getElementById('stInfo');
     if (!host) return;
     if (popup && popup._open) { popup.remove(); popup = null; }
+    window.__pcSheetName = name;
     host.innerHTML = popupHTML(name);
     host.hidden = false;
     host.scrollTop = 0;
@@ -17029,7 +17554,6 @@ var LINES = {
           '<b>' + esc(r.main) + '</b>' +
           (r.at ? '<i>' + esc(r.at) + '</i>' : '') +
           (r.loc ? '<em>' + esc(r.loc) + '</em>' : '') +
-          (r.age ? '<i class="lvAge">' + esc(r.age) + '</i>' : '') +
           (r.msg ? '<em>' + esc(r.msg) + '</em>' : '') +
           (r.badges || []).map(function (b) { return '<em class="lvSrc ' + b.c + '">' + esc(b.t) + '</em>'; }).join('') +
           (r.type ? '<em class="ty">' + esc(r.type) + '</em>' : '') +
@@ -17063,8 +17587,7 @@ var LINES = {
       var body = liveGroupsHTML(model);
       var scEl = liveScrollHost(), keepTop = scEl ? scEl.scrollTop : 0;
       h2.innerHTML = '<div class="lvH">실시간 도착<button class="lvKeyBtn" data-act="lvrefresh">새로고침</button><em>' + esc(headEm) + '</em></div>' +
-        (extraHtml || '') + (body || '<p class="lvFine">지금은 표시할 열차가 없어요.</p>') +
-        '<p class="lvFine">' + esc(M.LIVE_FINE_TEXT) + '</p>';
+        (extraHtml || '') + (body || '<p class="lvFine">지금은 표시할 열차가 없어요.</p>');
       if (scEl && keepTop) scEl.scrollTop = keepTop;
       keepPopupInView();
     }
@@ -17104,14 +17627,186 @@ var LINES = {
         return;
       }
       var scEl = liveScrollHost(), keepTop = scEl ? scEl.scrollTop : 0;
-      h2.innerHTML = '<div class="lvH">실시간 도착<button class="lvKeyBtn" data-act="lvrefresh">새로고침</button><em>30초마다 자동</em></div>' + body +
-        '<p class="lvFine">' + esc(M.LIVE_FINE_TEXT) + '</p>';
+      h2.innerHTML = '<div class="lvH">실시간 도착<button class="lvKeyBtn" data-act="lvrefresh">새로고침</button><em>30초마다 자동</em></div>' + body;
       if (scEl && keepTop) scEl.scrollTop = keepTop;      /* 보던 자리 그대로 */
       keepPopupInView();
     }).catch(function () {
       paintSched('연결 실패 · 시각표 기준', '');
     });
   }
+
+
+  /* ---------- 지도 위 실시간 움직이는 열차 (PC · Leaflet 캔버스 레이어) ----------
+     데이터·역 배치·보간은 app.js의 posPrepare / posAt 을 그대로 쓰고, 여기서는 캔버스에 찍기만 한다.
+     기본 ON(처음부터 전 노선) · Worker 120초 캐시 → 그 사이에는 매초 보간으로 움직인다. */
+  var PCL = { on: true, data: null, recs: [], updatedAt: 0, ttl: 120, err: '', busy: false,
+    fetchT: null, tickT: null, canvas: null, ctx: null, pts: [], hover: null, hoverCP: null, pinned: null, tip: null, pill: false };
+  function pclChipUpdate() {
+    var b = document.getElementById('liveToggle'); if (!b) return;
+    b.classList.toggle('on', !!PCL.on);
+    b.setAttribute('aria-pressed', PCL.on ? 'true' : 'false');
+    var c = document.getElementById('liveCount'); if (!c) return;
+    if (!PCL.on) { c.textContent = '꺼짐'; return; }
+    if (PCL.err) { c.textContent = PCL.err; return; }
+    if (!PCL.updatedAt) { c.textContent = '불러오는 중…'; return; }
+    var d = new Date(PCL.updatedAt), hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    c.textContent = PCL.recs.length + '대 · ' + hm + ' 갱신';
+  }
+  function pclScheduleNext(sec) { clearTimeout(PCL.fetchT); PCL.fetchT = setTimeout(pclFetch, Math.max(30, Number(sec) || 120) * 1000); }
+  function pclInit() {
+    if (!map || PCL.canvas) return;
+    map.createPane('trainPane');
+    var pane = map.getPane('trainPane');
+    pane.style.zIndex = 460; pane.style.pointerEvents = 'none';
+    var cv = document.createElement('canvas');
+    cv.id = 'liveTrainCanvas'; cv.className = 'liveTrainCanvas';
+    pane.appendChild(cv);
+    PCL.canvas = cv; PCL.ctx = cv.getContext('2d');
+    PCL.tip = document.getElementById('liveTipP');
+    map.on('move zoom resize viewreset zoomend moveend', pclDraw);
+    map.on('mousemove', pclMouse);
+    map.on('mouseout', function () { PCL.hover = null; if (!PCL.pinned) pclTipHide(); pclDraw(); });
+    map.on('click', function (e) {
+      var hit = (PCL.on && PCL.recs.length) ? pclHit(e.containerPoint) : null;
+      if (hit) { PCL.pinned = hit.rec.id; PCL.hoverCP = e.containerPoint; pclTipPlace(); pclDraw(); }
+      else if (PCL.pinned) { PCL.pinned = null; pclTipHide(); pclDraw(); }
+    });
+    PCL.tickT = setInterval(function () {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (PCL.on && PCL.recs.length) pclDraw();
+    }, 1000);
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', function () {
+        if (!PCL.on || document.hidden) return;
+        if (!PCL.data || Date.now() - PCL.updatedAt > (PCL.ttl + 15) * 1000) pclFetch();
+        pclDraw();
+      });
+    }
+    pclChipUpdate();
+    if (PCL.on) pclFetch();
+  }
+  function pclFetch() {
+    if (!PCL.on || PCL.busy) return;
+    if (typeof document !== 'undefined' && document.hidden) { pclScheduleNext(60); return; }
+    if (typeof fetch !== 'function') return;
+    var base = relayBase();
+    PCL.busy = true;
+    fetch(base + '/api/positions?all=1').then(function (r) { return r.json(); }).then(function (d) {
+      PCL.busy = false;
+      if (!d || d.ok === false) { PCL.err = '연결 실패'; pclChipUpdate(); pclScheduleNext(90); return; }
+      PCL.err = ''; PCL.data = d;
+      PCL.updatedAt = Date.parse(d.updatedAt) || Date.now();
+      PCL.ttl = Number(d.ttlSec || d.retryAfterSec || 120);
+      PCL.recs = M.posPrepare(d);
+      pclChipUpdate(); pclDraw();
+      pclScheduleNext(Number(d.retryAfterSec || d.ttlSec || 120));
+    }).catch(function () { PCL.busy = false; PCL.err = '연결 실패'; pclChipUpdate(); pclScheduleNext(90); });
+  }
+  function pclSetOn(on) {
+    PCL.on = !!on;
+    if (!PCL.on) {
+      clearTimeout(PCL.fetchT); PCL.fetchT = null;
+      PCL.pinned = null; PCL.hover = null; pclTipHide();
+      if (PCL.ctx && PCL.canvas) PCL.ctx.clearRect(0, 0, PCL.canvas.width, PCL.canvas.height);
+    } else {
+      pclChipUpdate(); pclFetch(); pclDraw();
+    }
+    pclChipUpdate();
+  }
+  function pclDraw() {
+    if (!map || !PCL.canvas) return;
+    var cv = PCL.canvas, ctx = PCL.ctx;
+    var size = map.getSize(), dpr = Math.min(2, (window.devicePixelRatio || 1));
+    if (cv.width !== Math.round(size.x * dpr) || cv.height !== Math.round(size.y * dpr)) {
+      cv.width = Math.round(size.x * dpr); cv.height = Math.round(size.y * dpr);
+      cv.style.width = size.x + 'px'; cv.style.height = size.y + 'px';
+    }
+    L.DomUtil.setPosition(cv, map.containerPointToLayerPoint([0, 0]));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size.x, size.y);
+    PCL.pts = [];
+    if (!PCL.on || !PCL.recs.length) return;
+    var now = Date.now(), z = map.getZoom();
+    var R = z < 9 ? 2.2 : z < 11 ? 2.8 : z < 12.5 ? 3.6 : z < 14 ? 4.6 : 6.2;
+    var pill = z >= 13.5;
+    PCL.pill = pill;
+    for (var i = 0; i < PCL.recs.length; i++) {
+      var rec = PCL.recs[i];
+      var p = M.posAt(rec, now);
+      var cp = map.latLngToContainerPoint([p.lat, p.lng]);
+      PCL.pts.push({ i: i, x: cp.x, y: cp.y, rec: rec, p: p });
+      var hot = (PCL.pinned === rec.id) || (PCL.hover && PCL.hover.id === rec.id);
+      if (cp.x < -24 || cp.y < -24 || cp.x > size.x + 24 || cp.y > size.y + 24) continue;
+      var col = lineColor(rec.path);
+      if (pill || hot) {
+        var w = pill ? Math.max(15, R * 3.6) : 20, h = pill ? Math.max(8, R * 1.7) : 11;
+        var x0 = cp.x - w / 2, y0 = cp.y - h / 2, rr = h / 2;
+        ctx.beginPath();
+        ctx.moveTo(x0 + rr, y0); ctx.lineTo(x0 + w - rr, y0); ctx.arcTo(x0 + w, y0, x0 + w, y0 + rr, rr);
+        ctx.lineTo(x0 + w, y0 + h - rr); ctx.arcTo(x0 + w, y0 + h, x0 + w - rr, y0 + h, rr);
+        ctx.lineTo(x0 + rr, y0 + h); ctx.arcTo(x0, y0 + h, x0, y0 + h - rr, rr);
+        ctx.lineTo(x0, y0 + rr); ctx.arcTo(x0, y0, x0 + rr, y0, rr); ctx.closePath();
+        ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        if (p.ang != null) {
+          ctx.save(); ctx.translate(cp.x, cp.y); ctx.rotate((p.ang || 0) * Math.PI / 180);
+          ctx.beginPath(); ctx.moveTo(w * 0.10, -h * 0.26); ctx.lineTo(w * 0.34, 0); ctx.lineTo(w * 0.10, h * 0.26);
+          ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+        }
+      } else {
+        ctx.beginPath(); ctx.arc(cp.x, cp.y, hot ? R + 1.5 : R, 0, Math.PI * 2);
+        ctx.fillStyle = col; ctx.fill();
+        ctx.lineWidth = 1.4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+      }
+    }
+    if (PCL.pinned) { PCL.hoverCP = null; pclTipPlace(); }
+  }
+  function pclHit(cp) {
+    if (!cp) return null;
+    var best = null, bd = PCL.pill ? 12 : 10;
+    for (var i = 0; i < PCL.pts.length; i++) {
+      var q = PCL.pts[i], d = Math.hypot(q.x - cp.x, q.y - cp.y);
+      if (d <= bd) { bd = d; best = q; }
+    }
+    return best;
+  }
+  function pclMouse(e) {
+    if (!PCL.on || !PCL.recs.length) { if (PCL.hover) { PCL.hover = null; pclDraw(); } return; }
+    var hit = pclHit(e.containerPoint);
+    var rec = hit ? hit.rec : null;
+    if (rec) {
+      PCL.hover = rec; PCL.hoverCP = { x: hit.x, y: hit.y };
+      if (!PCL.pinned) pclTipPlace();
+    } else if (PCL.hover) {
+      PCL.hover = null; if (!PCL.pinned) pclTipHide();
+    }
+    pclDraw();
+  }
+  function pclTipTrain() {
+    for (var i = 0; i < PCL.pts.length; i++) {
+      var q = PCL.pts[i];
+      if ((PCL.pinned && q.rec.id === PCL.pinned) || (!PCL.pinned && PCL.hover && q.rec.id === PCL.hover.id)) return q;
+    }
+    return null;
+  }
+  function pclTipPlace() {
+    var tip = PCL.tip || (PCL.tip = document.getElementById('liveTipP'));
+    var q = pclTipTrain();
+    if (!tip || !q) { if (tip) tip.hidden = true; return; }
+    var t = Object.assign({}, q.rec, q.p);
+    var col = lineColor(t.path);
+    tip.innerHTML = '<span class="ltDot" style="background:' + col + '"></span>' +
+      '<b>' + esc(lineLabel(t.path)) + ' ' + esc(t.no) + '</b>' +
+      (t.dest ? '<em>' + esc(t.dest + '행') + (t.express && t.express !== '0' ? ' · 급행' : '') + '</em>' : '') +
+      '<span>' + esc(M.posStateText(t)) + '</span>' +
+      '<i>' + esc('수신 ' + String(t.recptnDt || '').slice(11, 19)) + '</i>';
+    var wrap = document.getElementById('mapwrap');
+    var w = (wrap && wrap.clientWidth) || 800, h = (wrap && wrap.clientHeight) || 600;
+    var x = Math.max(6, Math.min(w - 202, q.x - 98));
+    var y = q.y - 92; if (y < 6) y = Math.min(h - 92, q.y + 16);
+    tip.style.left = Math.round(x) + 'px'; tip.style.top = Math.round(y) + 'px';
+    tip.hidden = false;
+  }
+  function pclTipHide() { var tip = PCL.tip || document.getElementById('liveTipP'); if (tip) tip.hidden = true; }
 
 
   /* ---------- 경로 지도 표시 ---------- */
@@ -18556,9 +19251,18 @@ var LINES = {
           return '<button class="pkTab' + (k.kind === g.kind ? ' on' : '') + '" data-act="depotKind" data-v="' + k.kind + '">' + k.label + ' <i>' + n + '</i></button>';
         }).join('') + '</div>' +
         '<div class="pkDepotGrid">' + arr.map(function (d) {
-          return '<button class="pkDepot' + (d.id === S.depot ? ' on' : '') + '" data-act="depot" data-v="' + d.id + '" title="' + esc(d.name) + ' · ' + esc(d.station) + '역 기준">' +
-            '<b>' + esc(M.depotLabelOf(d)) + '</b><span>' + esc(lineLabel(d.line)) + ' ' + esc(d.station) + '역</span></button>';
-        }).join('') + '</div>';
+          return '<button class="pkDepot' + (d.id === S.depot ? ' on' : '') + '" data-act="depot" data-v="' + d.id + '" title="' + esc(d.name) + ' · ' + esc(d.addr || '') + ' · ' + (d.kind === 'annex' ? '가장 가까운 역 ' : '') + esc(d.station) + '역">' +
+            '<b>' + esc(M.depotLabelOf(d)) + '</b><span>' + (d.kind === 'annex' ? '가장 가까운 역 ' : '') + esc(lineLabel(d.line)) + ' ' + esc(d.station) + '역</span>' +
+            (d.addr ? '<em class="pkDepotAddr">' + esc(d.addr) + '</em>' : '') + '</button>';
+        }).join('') + '</div>' +
+        (function () {
+          var sd = M.DEPOTS.filter(function (x) { return x.id === S.depot; })[0];
+          if (!sd) return '';
+          return '<div class="pkDepotInfo" id="pkDepotInfo"><b>' + esc(sd.name) + '</b>' +
+            '<span class="pkDIAddr">주소 ' + esc(sd.addr || '-') + '</span>' +
+            '<span class="pkDIStn">' + (sd.kind === 'annex' ? '가장 가까운 역' : '기준 역') + ' ' + esc(lineLabel(sd.line)) + ' ' + esc(sd.station) + '역</span>' +
+            (sd.note ? '<em>' + esc(sd.note) + '</em>' : '') + '</div>';
+        })();
       return;
     }
     var favs = M.favorites();
@@ -18829,7 +19533,8 @@ var LINES = {
     S.depot = id;
     M.state.depot = id;
     $('#depotName').textContent = M.depotLabelOf(d);
-    toast('근무지: ' + M.depotLabelOf(d) + ' · ' + d.station + '역 기준');
+    toast('근무지: ' + (d.kind === 'annex' ? d.name : M.depotLabelOf(d) + ' 사업소') +
+      (d.addr ? ' · ' + d.addr : '') + ' · ' + lineLabel(d.line) + ' ' + d.station + '역', 4200);
     if (S.tab === 'prop') {
       renderPane(); renderPins(pfVisibleList());
       flyDepot(d);
@@ -18977,6 +19682,19 @@ var LINES = {
         handleAction(el.getAttribute('data-act'), el.getAttribute('data-v'), el, e);
         return;
       }
+      var ttdPc = e.target.closest ? e.target.closest('[data-ttday]') : null;
+      if (ttdPc) {
+        e.preventDefault();
+        S.ttDay = ttdPc.getAttribute('data-ttday') || 'wd';
+        var hostPc = (popup && popup.getElement && popup.getElement()) || document.getElementById('stInfo');
+        var oldS = hostPc ? hostPc.querySelector('.ppS') : null;
+        var nm = popup && popup._name ? popup._name : (window.__pcSheetName || '');
+        if (oldS && nm) {
+          var tmp = document.createElement('div'); tmp.innerHTML = ppSchedule(nm);
+          if (tmp.firstChild) oldS.parentNode.replaceChild(tmp.firstChild, oldS);
+        }
+        return;
+      }
       var tb = e.target.closest ? e.target.closest('#tabs .tab') : null;
       if (tb) { setTab(tb.getAttribute('data-tab')); return; }
       var sb = e.target.closest ? e.target.closest('#styleBar .sBtn') : null;
@@ -18998,6 +19716,8 @@ var LINES = {
       if (map) setTimeout(function () { map.invalidateSize(); }, 220);
     });
     $('#btnDepotGo').addEventListener('click', flyDepot);
+    var ltBtn = $('#liveToggle');
+    if (ltBtn) ltBtn.addEventListener('click', function () { pclSetOn(!PCL.on); });
 
     $('#pane').addEventListener('input', function (e) {
       var pr = e.target.getAttribute ? e.target.getAttribute('data-pfr') : null;
@@ -19106,6 +19826,7 @@ var LINES = {
     $('#app').hidden = false;
     $('#boot').remove();
     initMap();
+    pclInit();
     bind();
     renderPane();
     refreshClock();
@@ -19144,6 +19865,17 @@ var LINES = {
       };
     },
     propertyList: propList, xferRows: xferRows,
+    trains: function () {
+      return PCL.recs.map(function (rec) {
+        var p = M.posAt(rec, Date.now());
+        return { id: rec.id, path: rec.path, no: rec.no, st: rec.st, status: rec.status, dest: rec.dest,
+          recptnDt: rec.recptnDt, lat: p.lat, lng: p.lng, posIdx: p.posIdx, moving: p.moving,
+          fromName: p.fromName, toName: p.toName };
+      });
+    },
+    liveToggle: pclSetOn,
+    liveState: function () { return { on: PCL.on, count: PCL.recs.length, updatedAt: PCL.updatedAt, ttl: PCL.ttl, err: PCL.err, pinned: PCL.pinned }; },
+    liveRefresh: pclFetch,
     map: function () { return map; },
     routeText: function () { syncState(); return M.routeSummaryText(); }
   };
