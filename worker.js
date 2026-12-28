@@ -12,8 +12,12 @@
  *      wrangler secret put SEOUL_KEY
  *
  * 쓰는 법 (페이지에서)
- *   GET https://<이름>.<계정>.workers.dev/?station=강남
+ *   GET https://<이름>.<계정>.workers.dev/?station=<서울 열린데이터광장 역명>
  *   → swopenapi 의 realtimeStationArrival 응답(JSON)을 그대로 돌려줍니다(15초 캐시).
+ *   역명은 보낸 그대로 넘깁니다(예: '서울', '총신대입구(이수)', '신촌(경의중앙선)', '4.19 민주묘지').
+ *   API가 역명을 정확히 일치시켜 찾기 때문에 괄호 부기나 띄어쓰기를 떼지 않습니다.
+ *   행 수는 0/100 으로 넉넉히 받아 서울역(20행 이상)·청량리·김포공항처럼 붐비는 역에서
+ *   노선·방향이 잘려 나가지 않게 합니다.
  *
  * 하루 호출 한도
  *   서울 열린데이터광장 실시간 키는 하루 1,000회입니다. 역별 15초 캐시 + 엣지 캐시로
@@ -22,6 +26,7 @@
 
 const TTL = 15;              // 초 — 같은 역은 15초에 한 번만 서울 API를 부릅니다
 const UPSTREAM = 'http://swopenapi.seoul.go.kr/api/subway';
+const ROWS = 100;            // 한 역에서 받을 최대 행 수(서울 API 최대 허용 범위 안)
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -50,11 +55,11 @@ export default {
       return r;
     }
 
-    const q = encodeURIComponent(station.replace(/\(.*?\)/g, '').replace(/역$/, ''));
-    const up = `${UPSTREAM}/${encodeURIComponent(key)}/json/realtimeStationArrival/0/12/${q}`;
+    const q = encodeURIComponent(station);
+    const up = `${UPSTREAM}/${encodeURIComponent(key)}/json/realtimeStationArrival/0/${ROWS}/${q}`;
     let body = '';
     try {
-      const res = await fetch(up, { headers: { 'User-Agent': 'metrohome-live/1.0' } });
+      const res = await fetch(up, { headers: { 'User-Agent': 'metrohome-live/1.1' } });
       body = await res.text();
     } catch (e) {
       return json({ ok: false, reason: 'upstream_error', detail: String(e).slice(0, 120) }, 502);
