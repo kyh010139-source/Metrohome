@@ -16300,12 +16300,48 @@ var LINES = {
   /* 방향 코드(updnLine 0)가 노선 순서에서 어느 쪽인지 — 대부분 0=뒤(상행), 아래만 0=앞 */
   var POS_FLIP = { '2': 1, '2신정': 1, '우이': 1, '경의서울': 1 };
   var POS_SEQ_CACHE = {}, POS_LL_CACHE = {};
+  /* 6호선 응암순환은 일방통행 고리다 — 응암 → 역촌 → 불광 → 독바위 → 연신내 → 구산 → 응암 뿐이고
+     응암 → 구산(역주행)은 없다. 본선(응암~신내)과 이어 열차가 한 방향으로만 도는 순환 순서로 편다:
+       신내 → … → 새절 → 응암(33) → 역촌 → 불광 → 독바위 → 연신내 → 구산 → 응암(39) → 새절 → … → 신내
+     인덱스가 커지는 쪽이 언제나 열차의 진행 방향이라, 구산 다음은 새절이 아니라 응암이다. */
+  var POS_ROUTE6 = null;
+  function posRoute6() {
+    if (POS_ROUTE6) return POS_ROUTE6;
+    var names = LINES['6'].stations.map(function (s) { return s[0]; });
+    var iSeol = names.indexOf('새절');          /* 0 응암, 1~5 역촌…구산, 6~ 새절…신내 */
+    var stem = names.slice(iSeol);
+    var loop = names.slice(1, iSeol);
+    POS_ROUTE6 = stem.slice().reverse().concat(['응암'], loop, ['응암'], stem);
+    return POS_ROUTE6;
+  }
+  function posNorm6(n) {
+    if (n == null) return '';
+    var s = String(n);
+    return posBaseName(POS_NAME_ALIAS['6호선|' + s] || s);
+  }
+  function posMatch6(n) {
+    var seq = posRoute6(), k = posNorm6(n);
+    if (!k) return null;
+    for (var i = 0; i < seq.length; i++) if (posBaseName(seq[i]) === k) return seq[i];
+    return null;
+  }
+  /* 6호선 순환 순서에서 이 역의 위치 — 응암·새절처럼 두 번 나오는 역은 방향(updn)으로 고른다.
+     updn 0(상행)은 신내→…→응암(33), updn 1(하행)은 응암(39)→새절→…→신내 쪽. 역촌~구산은 한 곳뿐. */
+  function posIdx6(nm, updn, after) {
+    var seq = posRoute6(), hits = [];
+    for (var i = 0; i < seq.length; i++) if (seq[i] === nm) hits.push(i);
+    if (!hits.length) return -1;
+    if (after != null && after >= 0) { for (var j = 0; j < hits.length; j++) if (hits[j] > after) return hits[j]; return -1; }
+    if (hits.length === 1) return hits[0];
+    return updn === '1' ? hits[hits.length - 1] : hits[0];
+  }
   /* 앱 노선도에 없는 역(2024년 이후 개통) — 좌표가 있는 역만 노선 순서에 끼워 넣는다 */
   var POS_EXTRA_AFTER = { '신림': [['샛강', '대방']], '경강': [['판교', '성남']] };
   function posBaseName(n) { return String(n == null ? '' : n).replace(/\(.*?\)/g, '').replace(/\s+/g, '').replace(/역$/, ''); }
   /* 실시간 열차 위치용 노선 순서 — 앱 노선도(LINES) 순서에, 어느 노선에도 없는 SEGT 역(원흥·탕정)을 끼워 넣는다.
      지선에 있는 역(둔촌동)은 본선 순서에 끼우지 않는다. */
   function posSeq(path) {
+    if (path === '6') return posRoute6();           /* 응암순환 일방통행 순환 순서 */
     if (POS_SEQ_CACHE[path]) return POS_SEQ_CACHE[path];
     var L = LINES[path];
     if (!L) return null;
@@ -16378,6 +16414,12 @@ var LINES = {
   function posStepIdx(path, i, dir) {
     var n = posSeq(path).length;
     if (path === '2') return (i + dir + n) % n;
+    if (path === '6') {
+      /* 일방통행 고리 — 앞으로(+1)만 간다. 구산(38) 다음은 응암(39)이지 새절(40)이 아니다.
+         신내(72)는 종착이라 더 가지 않는다(회차는 다음 스냅샷의 상행 행이 이어 간다). */
+      if (dir > 0) return i >= n - 1 ? -1 : i + 1;
+      return i <= 0 ? -1 : i - 1;
+    }
     var j = i + dir;
     return (j >= 0 && j < n) ? j : -1;
   }
@@ -16397,10 +16439,35 @@ var LINES = {
     }
     return { at: cur };
   }
+  /* 6호선 한 행 → 배치 정보. 응암순환은 일방통행이라 updn 과 무관하게 순환 순서의 +1 방향으로만 간다.
+     '응암(하선-종착)'·'응암순환(상선)'처럼 괄호가 붙은 역명·행선지는 괄호를 뗀 이름으로 찾는다. */
+  function posPlaceRow6(row) {
+    var seq = posRoute6();
+    var nm = posMatch6(row.st);
+    if (!nm) return null;
+    var updn = String(row.updn == null ? '' : row.updn);
+    var cur = posIdx6(nm, updn, -1);
+    if (cur < 0) return null;
+    var destRaw = row.dest || '';
+    var dn = posMatch6(destRaw);
+    var destIdx = -1;
+    /* 응암순환(상선) = 응암에서 고리를 도는 행선지, 신내 = 종착 — 둘 다 순환 순서를 따라 계속 간다.
+       그 밖의 행선지(봉화산·독바위·대흥 …)는 그 역에 닿으면 멈춘다. */
+    if (dn && !(dn === '응암' && /응암순환/.test(destRaw)) && dn !== '신내') destIdx = posIdx6(dn, updn, cur);
+    return {
+      id: '6호선|' + (row.no || ''), apiLine: '6호선', path: '6', line: '6',
+      no: String(row.no || ''), st: seq[cur], status: String(row.status == null ? '1' : row.status),
+      updn: updn, dir: 1, cur: cur, destIdx: destIdx, seq: seq,
+      dest: (destIdx >= 0 ? seq[destIdx] : (dn || POS_TERM_ALIAS[row.dest] || row.dest || '')),
+      destRaw: destRaw, express: String(row.express || '0'),
+      recptnDt: row.recptnDt || '', recv: posParseWhen(row.recptnDt)
+    };
+  }
   /* 한 열차 행 → 정적 배치 정보(경로·현재 역·방향·행선지·수신 시각). 배치할 수 없으면 null */
   function posPlaceRow(apiLine, row) {
     var def = POS_LINE_DEF[apiLine];
     if (!def || !row || !row.st) return null;
+    if (apiLine === '6호선') return posPlaceRow6(row);
     var stRaw = POS_TERM_ALIAS[row.st] || row.st;
     var cands = [];
     def.paths.forEach(function (p) {
@@ -16488,6 +16555,21 @@ var LINES = {
       ll = posStationLL(path, seq[res.at]) || [37.55, 126.98];
       posIdx = res.at;
     }
+    /* 정차 중에도 차선·방향이 보이게 — 다음에 출발할 역 쪽을 바라본다(종착이면 들어온 쪽). */
+    if (ang == null) {
+      var at0 = Math.max(0, Math.min(seq.length - 1, Math.round(posIdx)));
+      var an0 = posStepIdx(path, at0, dir), hFrom = -1, hTo = -1;
+      if (an0 >= 0 && an0 !== at0) { hFrom = at0; hTo = an0; }
+      else { var ap0 = posStepIdx(path, at0, -dir); if (ap0 >= 0 && ap0 !== at0) { hFrom = ap0; hTo = at0; } }
+      if (hFrom >= 0) {
+        var ha0 = posStationLL(path, seq[hFrom]), hb0 = posStationLL(path, seq[hTo]);
+        if (ha0 && hb0) {
+          var pa0 = PROJ.ll(ha0[0], ha0[1]), pb0 = PROJ.ll(hb0[0], hb0[1]);
+          ang = Math.atan2(pb0.y - pa0.y, pb0.x - pa0.x) * 180 / Math.PI;
+        }
+      }
+      if (ang == null) ang = 0;
+    }
     return {
       lat: ll[0], lng: ll[1], posIdx: posIdx, moving: res.from != null,
       fromName: res.from != null ? seq[res.from] : '', toName: res.from != null ? seq[res.to] : seq[res.at],
@@ -16573,7 +16655,9 @@ var LINES = {
     var s = k / MAIN_K0;                     /* 기준 배율(0.443) 대비 — 점 크기는 예전 그대로 */
     if (s >= 0.75) {
       var t = Math.max(0, Math.min(1, (k - 0.33) / (MAIN_KMAX - 0.33)));
-      return { pill: true, W: 15.0 + 6.0 * t, H: 8.1 + 1.9 * t, sw: 1.10 + 0.15 * t };
+      var hh = 8.1 + 1.9 * t;
+      /* 차선 반폭 = 차체 반폭 + 1px → 반대 방향 열차와 사이가 2px 남아 두 줄로 또렷이 갈라진다 */
+      return { pill: true, W: 15.0 + 6.0 * t, H: hh, sw: 1.10 + 0.15 * t, lane: hh * 0.5 + 1.0 };
     }
     var Ro, sw;
     if (s < 0.42) {
@@ -16583,7 +16667,8 @@ var LINES = {
       var v = (s - 0.42) / 0.33;
       Ro = 1.9 + 0.7 * v; sw = 0.85 + 0.15 * v;
     }
-    return { pill: false, R: Ro - sw / 2, sw: sw };
+    /* 축소(점) 때는 노선에서 벗어나 보이지 않게 배율에 비례해 줄인다 */
+    return { pill: false, R: Ro - sw / 2, sw: sw, lane: Ro * 0.85 * Math.min(1, Math.max(0, s) / 0.75) };
   }
   var mlResizeT = null;
   function mlScheduleResize() {
@@ -16621,7 +16706,11 @@ var LINES = {
       }
     }
     if (dt > 0) { var dec = Math.exp(-dt / ML.TAU_SNAP); st.ox *= dec; st.oy *= dec; }
-    st.x = st.tx + st.ox; st.y = st.ty + st.oy;
+    /* 차선 분리 — 진행 방향의 오른쪽 수직벡터(-sin, cos) 쪽으로 화면 px 만큼 비킨다.
+       상행(내선)과 하행(외선)은 진행 방향이 반대라 저마다 오른쪽 차선을 쓰면 자연히 반대 차선이 된다. */
+    var arL = (st.ang || 0) * Math.PI / 180, lw = ML.laneW || 0;
+    st.x = st.tx + st.ox - Math.sin(arL) * lw;
+    st.y = st.ty + st.oy + Math.cos(arL) * lw;
     st.p = p;
     return p;
   }
@@ -16700,26 +16789,39 @@ var LINES = {
       ML.tier = tier; ML.kBuilt = k;
       var sz = mlSize(k), out = [], sw = sz.sw * u;
       ML.pill = sz.pill;
+      ML.laneW = (sz.lane || 0) * u;             /* 차선 반폭(지도 단위) */
       if (sz.pill) {
-        /* 작은 전동차 — +x(진행 방향) 쪽에 앞유리, 가운데 호선 색 띠, 흰 차체 + 호선 색 테두리 + 살짝 그림자 */
+        /* 작은 전동차 — +x(진행 방향)가 뾰족한 전두부(호선 색 코) + 그 뒤 어두운 앞유리, 뒤쪽에 호선 색 띠,
+           흰 차체 + 호선 색 테두리 + 살짝 그림자. 앞머리를 뾰족하게 해 반대 방향과 한눈에 구분된다. */
         var L = sz.W * u, Wd = sz.H * u, swpp = sz.sw * u;
-        var bx = -L / 2 + swpp / 2, by = -Wd / 2 + swpp / 2;
-        var bw = L - swpp, bh = Wd - swpp, brx = bh / 2;
-        var li = L - 2 * swpp, wi = Wd - 2 * swpp;      /* 테두리 안쪽 길이·폭 */
-        var bandW = li * 0.40, bandH = wi * 0.52, bandX = -li * 0.34, bandY = -bandH / 2;
-        var winW = li * 0.24, winH = wi * 0.60, winX = li * 0.17, winY = -winH / 2, winR = winH * 0.24;
+        var xr = -L / 2 + swpp / 2, xf = L / 2 - swpp / 2;      /* 뒤 끝·앞 끝(테두리 중심선) */
+        var yt = -Wd / 2 + swpp / 2, yb = Wd / 2 - swpp / 2;
+        var bh = yb - yt, rr = bh / 2;
+        var nose = Wd * 0.62, nx = xf - nose;                   /* 뾰족한 앞머리 길이·시작점 */
+        var li = L - 2 * swpp, wi = Wd - 2 * swpp;              /* 테두리 안쪽 길이·폭 */
+        var bodyD = 'M' + (xr + rr).toFixed(2) + ' ' + yt.toFixed(2) +
+          ' L' + nx.toFixed(2) + ' ' + yt.toFixed(2) +
+          ' L' + xf.toFixed(2) + ' 0' +
+          ' L' + nx.toFixed(2) + ' ' + yb.toFixed(2) +
+          ' L' + (xr + rr).toFixed(2) + ' ' + yb.toFixed(2) +
+          ' A' + rr.toFixed(2) + ' ' + rr.toFixed(2) + ' 0 0 1 ' + (xr + rr).toFixed(2) + ' ' + yt.toFixed(2) + ' Z';
+        var noseD = 'M' + nx.toFixed(2) + ' ' + yt.toFixed(2) +
+          ' L' + xf.toFixed(2) + ' 0' +
+          ' L' + nx.toFixed(2) + ' ' + yb.toFixed(2) + ' Z';
+        var bandW = li * 0.26, bandH = wi * 0.50, bandX = -L / 2 + swpp + li * 0.10, bandY = -bandH / 2;
+        var winW = li * 0.26, winH = wi * 0.64, winX = nx - winW - swpp * 0.35, winY = -winH / 2, winR = winH * 0.30;
         var shx = 0.55 * u, shy = 0.85 * u;
         for (var i = 0; i < ML.recs.length; i++) {
           var rec = ML.recs[i], col = lineColor(rec.path);
           out.push('<g class="ltr ltrTrain" data-train="' + esc(rec.id) + '">' +
-            '<rect class="ltrSh" x="' + (bx + shx).toFixed(2) + '" y="' + (by + shy).toFixed(2) + '" width="' + (bw - swpp).toFixed(2) +
-              '" height="' + (bh - swpp).toFixed(2) + '" rx="' + ((bh - swpp) / 2).toFixed(2) + '" fill="rgba(13,26,43,.20)"/>' +
-            '<rect class="ltrBody" x="' + bx.toFixed(2) + '" y="' + by.toFixed(2) + '" width="' + bw.toFixed(2) + '" height="' + bh.toFixed(2) +
-              '" rx="' + brx.toFixed(2) + '" fill="#fff" stroke="' + col + '" stroke-width="' + swpp.toFixed(2) + '"/>' +
+            '<path class="ltrSh" d="' + bodyD + '" transform="translate(' + shx.toFixed(2) + ' ' + shy.toFixed(2) + ')" fill="rgba(13,26,43,.20)"/>' +
+            '<path class="ltrBody" d="' + bodyD + '" fill="#fff"/>' +
+            '<path class="ltrNose" d="' + noseD + '" fill="' + col + '"/>' +
             '<rect class="ltrBand" x="' + bandX.toFixed(2) + '" y="' + bandY.toFixed(2) + '" width="' + bandW.toFixed(2) + '" height="' + bandH.toFixed(2) +
-              '" rx="' + (bandH / 2).toFixed(2) + '" fill="' + col + '"/>' +
+              '" rx="' + (bandH * 0.45).toFixed(2) + '" fill="' + col + '"/>' +
             '<rect class="ltrWin" x="' + winX.toFixed(2) + '" y="' + winY.toFixed(2) + '" width="' + winW.toFixed(2) + '" height="' + winH.toFixed(2) +
-              '" rx="' + winR.toFixed(2) + '" fill="#1f2a3a"/></g>');
+              '" rx="' + winR.toFixed(2) + '" fill="#1f2a3a"/>' +
+            '<path class="ltrEdge" d="' + bodyD + '" fill="none" stroke="' + col + '" stroke-width="' + swpp.toFixed(2) + '" stroke-linejoin="round"/></g>');
         }
       } else {
         var R = sz.R * u;
@@ -17885,6 +17987,13 @@ var LINES = {
     }
     pclChipUpdate();
   }
+  /* 뾰족한 전두부 차체 경로 — 뒤는 반원, +x 앞은 뾰족한 코 */
+  function pclBodyPath(ctx, xr, xf, yt, yb, rr, nx) {
+    ctx.beginPath();
+    ctx.moveTo(xr + rr, yt); ctx.lineTo(nx, yt); ctx.lineTo(xf, 0); ctx.lineTo(nx, yb); ctx.lineTo(xr + rr, yb);
+    ctx.arc(xr + rr, 0, rr, Math.PI / 2, Math.PI * 1.5, false);
+    ctx.closePath();
+  }
   /* 둥근 사각형 경로 (구형 Safari 호환용 직접 그리기) */
   function pclRR(ctx, x, y, w, h, r) {
     r = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -17993,29 +18102,38 @@ var LINES = {
       var rec = PCL.recs[j], st = sts[j];
       var p = pclStep(rec, st, now, dt);
       var cp = pclCP(st.lat, st.lng);      /* 소수점까지 — 정수로 반올림하면 느린 이동이 1px 씩 툭툭 끊긴다 */
-      PCL.pts.push({ i: j, x: cp.x, y: cp.y, rec: rec, p: p });
+      var arP = (st.ang || 0) * Math.PI / 180;
+      /* 차선 분리 — 진행 방향의 오른쪽 수직벡터(-sin, cos) 쪽으로 비켜 그린다. 방향이 반대면 반대 차선. */
+      var laneP = pill ? (pw0 * 0.5 + 1.0) : (Ro * 0.85 * Math.max(0.2, Math.min(1, (z - 8) / 5.5)));
+      var sxP = cp.x - Math.sin(arP) * laneP, syP = cp.y + Math.cos(arP) * laneP;
+      PCL.pts.push({ i: j, x: sxP, y: syP, rec: rec, p: p });
       var hot = (PCL.pinned === rec.id) || (PCL.hover && PCL.hover.id === rec.id);
-      if (cp.x < -24 || cp.y < -24 || cp.x > size.x + 24 || cp.y > size.y + 24) continue;
+      if (sxP < -24 || syP < -24 || sxP > size.x + 24 || syP > size.y + 24) continue;
       drawn++;
       var col = lineColor(rec.path);
       if (pill || hot) {
         var Lx = pill ? pl0 : 11.8, Wy = pill ? pw0 : 6.6;
         if (hot) { Lx *= 1.08; Wy *= 1.08; }
         var sw = pill ? swP : 1.05;
-        ctx.save(); ctx.translate(cp.x, cp.y); ctx.rotate((st.ang || 0) * Math.PI / 180);
-        /* 살짝 그림자 → 흰 차체(호선 색 테두리) → 가운데 호선 색 띠 → 앞쪽(+x) 어두운 앞유리 */
-        ctx.fillStyle = 'rgba(13,26,43,.20)';
-        pclRR(ctx, -Lx / 2 + sw / 2 + 0.55, -Wy / 2 + sw / 2 + 0.85, Lx - sw, Wy - sw, (Wy - sw) / 2); ctx.fill();
-        pclRR(ctx, -Lx / 2 + sw / 2, -Wy / 2 + sw / 2, Lx - sw, Wy - sw, (Wy - sw) / 2);
-        ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = sw; ctx.strokeStyle = col; ctx.stroke();
-        var li = Lx - 2 * sw, wi = Wy - 2 * sw;
+        ctx.save(); ctx.translate(sxP, syP); ctx.rotate(arP);
+        /* 살짝 그림자 → 뾰족한 흰 차체(호선 색 테두리) → 호선 색 앞머리 → 뒤쪽 띠 → 앞유리 */
+        var xr = -Lx / 2 + sw / 2, xf = Lx / 2 - sw / 2, yt = -Wy / 2 + sw / 2, yb = Wy / 2 - sw / 2;
+        var rr = (yb - yt) / 2, nose = Wy * 0.62, nx = xf - nose;
+        ctx.save(); ctx.translate(0.55, 0.85); ctx.fillStyle = 'rgba(13,26,43,.20)';
+        pclBodyPath(ctx, xr, xf, yt, yb, rr, nx); ctx.fill(); ctx.restore();
+        pclBodyPath(ctx, xr, xf, yt, yb, rr, nx);
+        ctx.fillStyle = '#fff'; ctx.fill();
+        var bhP = yb - yt, li = Lx - 2 * sw, wi = Wy - 2 * sw;
         ctx.fillStyle = col;
-        pclRR(ctx, -li * 0.34, -wi * 0.26, li * 0.40, wi * 0.52, wi * 0.26); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(nx, yt); ctx.lineTo(xf, 0); ctx.lineTo(nx, yb); ctx.closePath(); ctx.fill();
+        pclRR(ctx, -Lx / 2 + sw + li * 0.10, -wi * 0.25, li * 0.26, wi * 0.50, wi * 0.50 * 0.45); ctx.fill();
         ctx.fillStyle = '#1f2a3a';
-        pclRR(ctx, li * 0.17, -wi * 0.30, li * 0.24, wi * 0.60, wi * 0.60 * 0.24); ctx.fill();
+        pclRR(ctx, nx - li * 0.26 - sw * 0.35, -wi * 0.32, li * 0.26, wi * 0.64, wi * 0.64 * 0.30); ctx.fill();
+        pclBodyPath(ctx, xr, xf, yt, yb, rr, nx);
+        ctx.lineWidth = sw; ctx.strokeStyle = col; ctx.stroke();
         ctx.restore();
       } else {
-        ctx.beginPath(); ctx.arc(cp.x, cp.y, Rd, 0, Math.PI * 2);
+        ctx.beginPath(); ctx.arc(sxP, syP, Rd, 0, Math.PI * 2);
         ctx.fillStyle = col; ctx.fill();
         ctx.lineWidth = swD; ctx.strokeStyle = '#ffffff'; ctx.stroke();
       }
@@ -20138,7 +20256,7 @@ var LINES = {
     liveToggle: pclSetOn,
     liveState: function () { return { on: PCL.on, count: PCL.recs.length, updatedAt: PCL.updatedAt, ttl: PCL.ttl, err: PCL.err, pinned: PCL.pinned,
       running: !!PCL.raf, frames: PCL.frames, drawn: PCL.drawn, pill: PCL.pill }; },
-    livePts: function () { return PCL.pts.map(function (q) { return { id: q.rec.id, x: q.x, y: q.y }; }); },
+    livePts: function () { return PCL.pts.map(function (q) { return { id: q.rec.id, x: q.x, y: q.y, ang: q.p.ang, from: q.p.fromName, to: q.p.toName, path: q.rec.path, dir: q.rec.dir }; }); },
     liveRefresh: pclFetch,
     map: function () { return map; },
     routeText: function () { syncState(); return M.routeSummaryText(); }
