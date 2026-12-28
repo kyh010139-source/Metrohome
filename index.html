@@ -14186,7 +14186,7 @@ var LINES = {
      · barvlDt가 0이어도 '[N]번째 전역'은 내장 시각표의 실제 역간 소요시간(SEGT)으로
        남은 시간을 계산한다. 계산이 안 되는 노선만 역당 약 2분(120초)으로 추정한다. */
   var LIVE_STALE_SEC = 180, LIVE_GONE_SEC = 30, LIVE_PER_STN_SEC = 120;
-  var LIVE_FINE_TEXT = "서울 열린데이터광장 실시간 도착정보(수신 시각 기준 보정·3분 초과 지연 제외)와 정규 시각표를 함께 보여 줍니다. 이 역에 오지 않는 회차(단거리 종착) 열차는 빼고, '시각표' 배지는 연착·임시 배차 시 실제와 다를 수 있으며, '약'은 barvlDt 없이 실제 역간 소요시간으로 추정한 값입니다.";
+  var LIVE_FINE_TEXT = "서울 열린데이터광장 실시간 도착정보(수신 시각 기준 보정·3분 초과 지연 제외)와 정규 시각표를 함께 보여 줍니다. 이 역에 오지 않는 회차(단거리 종착) 열차는 빼고, '시각표' 배지는 연착·임시 배차 시 실제와 다를 수 있으며, '추정' 배지는 열차 위치만 실시간으로 받고 도착 시간은 실제 역간 소요시간으로 추정한 값(약)입니다.";
   function liveNowMs() {
     if (typeof window !== 'undefined' && typeof window.__MH_NOW__ === 'number' && isFinite(window.__MH_NOW__)) return window.__MH_NOW__;
     return Date.now();
@@ -14783,14 +14783,14 @@ var LINES = {
   function liveRowFromEta(e, nowMin) {
     var a = e.raw || {};
     var left = liveLeftText(e.etaSec);
-    /* '약'은 역간 소요시간으로 추정한 값(barvlDt=0 '[N]번째 전역'·'전역 출발' 등)에만 붙인다.
-       barvlDt>0 실시간 카운트다운은 수신 시각만 보정해 '실시간'으로 그대로 보여 준다. */
+    /* 출처 배지는 행당 딱 1개 — '실시간'과 '약'을 나란히 붙이지 않는다.
+       · barvlDt>0 실시간 카운트다운 → '실시간'
+       · barvlDt=0 로 도착 시간을 역간 소요시간(SEGT)으로 추정한 행 → '추정'(앞 문구의 '약 ' 유지) */
     var approx = !!e.estimated && left !== '곧 도착';
     var main = approx ? ('약 ' + left) : left;
     var at = (e.etaSec == null) ? '' : hmOf((nowMin + e.etaSec / 60) % 1440);
     var term = liveTermOfRow(a);
-    var badges = [{ t: '실시간', c: 'src' }];
-    if (approx) badges.push({ t: '약', c: 'apx' });
+    var badges = e.estimated ? [{ t: '추정', c: 'apx' }] : [{ t: '실시간', c: 'src' }];
     return {
       kind: 'live', etaSec: e.etaSec, atMin: (e.etaSec == null) ? null : nowMin + e.etaSec / 60,
       main: main, at: at, badges: badges,
@@ -14969,12 +14969,25 @@ var LINES = {
         });
       });
     }
+    /* 방향 그룹 순서 고정 — 새로고침마다 응답 순서·도착 임박 순으로 상행↔하행(내선↔외선)이 바뀌지 않게
+       ① 노선 순서 → ② 상행·내선=0 · 하행·외선=1 · 그 외=2 → ③ 방향·방면명 가나다순 보조 */
+    function liveDirRank(dir) {
+      var d = String(dir || '').replace(/\s+/g, '');
+      if (d === '상행' || d === '내선') return 0;
+      if (d === '하행' || d === '외선') return 1;
+      return 2;
+    }
     groups.sort(function (a, b) {
       var ra = liveLineRank(a.lk), rb = liveLineRank(b.lk);
       if (ra !== rb) return ra - rb;
-      var ea = (a.rows && a.rows[0] && a.rows[0].etaSec != null) ? a.rows[0].etaSec : 1e9;
-      var eb = (b.rows && b.rows[0] && b.rows[0].etaSec != null) ? b.rows[0].etaSec : 1e9;
-      return ea - eb || String(a.dir || '').localeCompare(String(b.dir || ''), 'ko');
+      var ka = liveCanonKey(a.lk || ''), kb = liveCanonKey(b.lk || '');
+      if (ka !== kb) return ka.localeCompare(kb, 'ko');
+      var da = liveDirRank(a.dir), db = liveDirRank(b.dir);
+      if (da !== db) return da - db;
+      return String(a.dir || '').localeCompare(String(b.dir || ''), 'ko') ||
+        String(a.dest || '').localeCompare(String(b.dest || ''), 'ko') ||
+        String(a.lid || '').localeCompare(String(b.lid || ''), 'ko') ||
+        String(a.side || '').localeCompare(String(b.side || ''), 'ko');
     });
     var cut = Math.min(12, groups.length);
     while (cut < groups.length && groups[cut].lk === groups[cut - 1].lk) cut++;
