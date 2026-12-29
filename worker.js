@@ -38,6 +38,7 @@ const POS_ALIAS = {
   '경강': '경강선', '서해': '서해선', '신림': '신림선', '공항': '공항철도', 'GTX북': 'GTX-A', 'GTX남': 'GTX-A', 'GTX-A': 'GTX-A',
 };
 const POS_ROWS = 200;        // 노선 하나에서 받을 최대 행 수(가장 긴 1호선이 70여 행)
+const POS_STALE_SEC = 180;   // 초 — 이보다 오래된 스냅샷(ageSec)은 stale:true 로 표시한다(클라이언트는 recptnDt 180초 초과 열차를 숨긴다)
 const POS_TTL_MIN = 60;      // 초 — 기본 새로고침 간격 (2026-12-29: 120→60. 예산 절반(300회=15.8스캔)까지 이 간격)
 const POS_TTL_MAX = 900;     // 초 — 예산이 빠듯할 때 늘려 쓰는 최대 간격
 const DAY_LIMIT = 1000;      // 서울 실시간 지하철 키 하루 한도
@@ -141,6 +142,10 @@ async function positions(request, env, ctx, url) {
       const age = Math.max(0, Math.round((nowMs - Date.parse(d.updatedAt)) / 1000));
       d.cached = true;
       d.ageSec = age;
+      /* 오래된 캐시를 신선한 것처럼 돌려주지 않는다 — 180초를 넘으면 stale:true (가장 오래된 열차 recptnDt 도 180초 이상)
+         오프아워 빈 응답(offHours)은 stale 을 붙이지 않는다 */
+      d.stale = age > POS_STALE_SEC || !!d.stale;
+      d.staleAfterSec = POS_STALE_SEC;
       d.retryAfterSec = Math.max(20, Math.min(d.ttlSec, d.ttlSec - age));
       return jsonWith(d, 200, 'HIT');
     } catch (e) { /* 깨진 캐시는 무시하고 새로 받는다 */ }
@@ -184,7 +189,8 @@ async function positions(request, env, ctx, url) {
       reqLines.forEach(l => { if (lastD.lines[l]) lines[l] = lastD.lines[l]; });
       return jsonWith({
         ok: true, updatedAt: lastD.updatedAt, ttlSec: toMidnight, retryAfterSec: toMidnight,
-        cached: true, stale: true, quotaLimited: true, lines: lines, errors: {},
+        cached: true, stale: true, staleAfterSec: POS_STALE_SEC, ageSec: Math.max(0, Math.round((nowMs - Date.parse(lastD.updatedAt)) / 1000)),
+        quotaLimited: true, lines: lines, errors: {},
         count: Object.keys(lines).reduce((s, k) => s + lines[k].length, 0),
         quota: { used: posUsed, arrUsed: arrUsed, budget: budget, limited: true },
       }, 200, 'QUOTA');
@@ -230,6 +236,9 @@ async function positions(request, env, ctx, url) {
       ttlSec: ttlSec,
       retryAfterSec: ttlSec,
       cached: false,
+      ageSec: 0,
+      stale: false,
+      staleAfterSec: POS_STALE_SEC,
       offHours: false,
       lines: lines,
       errors: errors,
