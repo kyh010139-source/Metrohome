@@ -16455,6 +16455,7 @@ var LINES = {
         POS_CLOCK[rec.id] = { key: k, start: t0, lastSeen: snapMs };
       }
       rec.clock = t0;
+      rec.snap = snapMs;
     });
     Object.keys(POS_CLOCK).forEach(function (id) { if (!keep[id] && snapMs - POS_CLOCK[id].lastSeen > 3600000) delete POS_CLOCK[id]; });
   }
@@ -16566,8 +16567,11 @@ var LINES = {
     if (elapsed > POS_MAX_ELAPSED) elapsed = POS_MAX_ELAPSED;
     var status = rec.status, res;
     if (status === '1') {
-      /* 도착 — 정차. 정차(POS_DWELL_SEC 60초, 실측)가 끝나면 출발한 것으로 이어 달린다. */
+      /* 도착 — 정차. 정차(POS_DWELL_SEC 60초, 실측)가 끝나면 출발한 것으로 이어 달린다.
+         스냅샷이 '아직 도착'이라고 말하는 시각(rec.snap) 전에는 절대 떠나지 않는다 —
+         정차가 60초를 넘긴 열차를 앞질러 보내지 않도록 dwell1 = max(60, 스냅샷 시각 − 상태 시작). */
       var dwell1 = POS_DWELL_SEC;
+      if (rec.snap) dwell1 = Math.max(dwell1, (rec.snap - t0) / 1000);
       res = elapsed < dwell1 ? { at: cur } : posSimFrom(path, cur, dir, destIdx, elapsed - dwell1);
     } else if (status === '2') {
       /* 출발 — 출발한 시각부터 경과한 시간으로 구간 주행 */
