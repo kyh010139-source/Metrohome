@@ -9,13 +9,14 @@
  *   1) GET /?station=<서울 열린데이터광장 역명>   (또는 /api/arrivals?station=...)
  *      → realtimeStationArrival 응답(JSON)을 그대로 돌려줍니다(역별 15초 캐시).
  *   2) GET /api/positions?all=1                   (또는 /api/positions)
- *      → realtimePosition(실시간 열차 위치) 19개 노선을 한 번에 묶어 반환(120초 캐시).
+ *      → realtimePosition(실시간 열차 위치) 19개 노선을 한 번에 묶어 반환(60초 캐시).
  *   3) GET /api/positions?line=3호선              (또는 ?lines=3호선,경의중앙선)
  *      → 지정한 노선만 반환(노선별 캐시).
  *
  * 하루 호출 한도 (서울 열린데이터광장 실시간 지하철 키 = 하루 1,000회, 도착·위치 API가 한도를 같이 씀)
  *   · 실시간 도착(?station=)을 위해 최소 250회는 남겨 둔다 → 위치 API 예산은 기본 600회/일.
- *   · 위치 스캔 1회 = 19호출. 예산 절반까지는 120초 TTL, 그 뒤로는 남은 시간·예산에 맞춰
+ *   · 위치 스캔 1회 = 19호출. 예산 절반까지는 60초 TTL(2026-12-29 120→60: 실시간 도착 타이밍을
+ *     절반 더 촘촘히 맞추려고), 그 뒤로는 남은 시간·예산에 맞춰
  *     TTL을 늘려(최대 900초) 하루 예산을 넘기지 않는다. 예산이 바닥나면 마지막 스냅샷을
  *     stale 표시로 내려 주고 다음 자정(KST)까지 새 호출을 멈춘다.
  *   · 새벽 01:00~05:00 (KST) 운행 종료 시간대에는 호출 0회 · 빈 목록을 돌려준다.
@@ -37,7 +38,7 @@ const POS_ALIAS = {
   '경강': '경강선', '서해': '서해선', '신림': '신림선', '공항': '공항철도', 'GTX북': 'GTX-A', 'GTX남': 'GTX-A', 'GTX-A': 'GTX-A',
 };
 const POS_ROWS = 200;        // 노선 하나에서 받을 최대 행 수(가장 긴 1호선이 70여 행)
-const POS_TTL_MIN = 120;     // 초 — 기본 새로고침 간격
+const POS_TTL_MIN = 60;      // 초 — 기본 새로고침 간격 (2026-12-29: 120→60. 예산 절반(300회=15.8스캔)까지 이 간격)
 const POS_TTL_MAX = 900;     // 초 — 예산이 빠듯할 때 늘려 쓰는 최대 간격
 const DAY_LIMIT = 1000;      // 서울 실시간 지하철 키 하루 한도
 const ARRIVALS_RESERVE = 250;// 도착 API를 위해 남겨 둘 몫
@@ -278,7 +279,7 @@ function compactRows(list) {
   return order;
 }
 
-/* 예산이 넉넉하면 120초, 절반을 넘겨 쓰면 남은 시간·예산에 맞춰 최대 900초까지 늘린다 */
+/* 예산이 넉넉하면 60초, 절반을 넘겨 쓰면 남은 시간·예산에 맞춰 최대 900초까지 늘린다 */
 function computeTtl(kst, budget, used, arrUsed, n) {
   if (used < budget * 0.5) return POS_TTL_MIN;
   const secLeftDay = Math.max(60, (1440 - kst.min) * 60 - kst.sec);

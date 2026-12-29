@@ -16260,10 +16260,11 @@ var LINES = {
   /* ================= 실시간 움직이는 열차 (서울 열린데이터광장 realtimePosition) =================
      Worker(/api/positions?all=1)가 19개 노선 열차의 '현재 역 · 상태 · 방향 · 행선지 · 수신 시각'을 준다.
      역 단위 위치라서 앱의 노선 순서 · 역 좌표 · 역간 소요시간(SEGT)으로 역과 역 사이를 보간한다.
-       · 도착(1): 역에 정차(40초 지나면 출발로 이어 달림)
-       · 출발(2): 현재 역 → 다음 역 (수신 후 경과 / 구간 소요시간, 현재 구간 92%에서 멈춤)
-       · 진입(0): 직전 역 → 현재 역 80~94% 지점
-       · 전역출발(3): 직전 역을 떠나 현재 역으로 오는 중 (12~88% 지점)
+       · 기준 시각은 recptnDt 가 아니라 '그 상태가 시작된 시각'(상태 시계, posClockUpdate)이다.
+       · 도착(1): 역에 정차 — 약 60초(실측, SEGT와 무관하게 거의 일정). 끝나면 출발로 이어 달림
+       · 출발(2): 현재 역 → 다음 역 — SEGT의 42% 주행(가속·감속 곡선 posEase)
+       · 진입(0): 직전 역 → 현재 역의 86~98% 지점 — SEGT의 15% 뒤 도착
+       · 전역출발(3): 직전 역을 떠나 현재 역으로 오는 중 (출발과 같은 주행)
      스냅샷이 오래되면(서버 캐시 간격이 길어질 때) 같은 규칙으로 다음 구간까지 이어 달린다. */
   var POS_LINE_DEF = {
     '1호선': { paths: ['1', '1인천', '1서동탄', '1광명'], branches: ['1인천', '1서동탄', '1광명'] },
@@ -16423,19 +16424,57 @@ var LINES = {
     var j = i + dir;
     return (j >= 0 && j < n) ? j : -1;
   }
-  /* 출발 상태에서 시간 t(초) 뒤 위치 — 구간(SEGT−30초) 주행 → 30초 정차 → 다음 구간 …
-     현재 구간에서는 92%를 넘지 않게 하고, 스냅샷이 오래되면 다음 구간으로 이어 간다. */
+  /* ── 상태 시계 + 실측 상태 시간 모델 (2026-12-29) ─────────────────────────────
+     realtimePosition 의 recptnDt 는 '그 상태가 시작된 시각'이 아니라 '마지막 수신 시각'이다.
+     같은 (역, 상태)가 이어지는 동안에도 10~30초마다 새로 찍히므로, elapsed = now − recptnDt 로
+     진행률을 계산하면 열차가 출발역 근처에서 갔다가 매번 되돌아가고(실제보다 느림),
+     상태가 바뀔 때 다음 역으로 순간이동한 것처럼 튀었다.
+     → 열차별로 '그 상태가 시작된 시각(stateStart)을 기억해 elapsed 를 거기서부터 잰다.
+     상태별 소요시간은 2026-12-29 3·5호선 10초 폴링 실측(SEGT 는 출발→출발 시간):
+       출발→도착 = SEGT × 0.42 · 진입→도착 = SEGT × 0.15 · 도착→출발(정차) = 약 60초(SEGT와 무관하게 거의 일정). */
+  var POS_CLOCK = {};
+  var POS_CLOCK_MAX_GAP = 5 * 60000;   /* 이보다 오래 끊겼다 같은 상태가 다시 보이면 상태 시계를 새로 시작 */
+  var POS_TRAVEL_FRAC = 0.42;          /* 출발 → 도착 / SEGT (실측 중앙값 0.42) */
+  var POS_ENTRY_FRAC = 0.15;           /* 진입 → 도착 / SEGT (실측 중앙값 0.15) */
+  var POS_DWELL_SEC = 60;              /* 도착→출발 정차(초) — 실측 중앙값 63.5·평균 65.6, SEGT와 무관하게 거의 일정 */
+  var POS_MAX_ELAPSED = 1800;          /* 스냅샷이 아주 오래돼도 이 이상은 이어 달리지 않는다(초) */
+  function posEase(u) { u = u < 0 ? 0 : (u > 1 ? 1 : u); return 1 - (1 - u) * (1 - u); }   /* 가속 후 감속 — 주행 64% 지점에서 구간의 87% */
+  /* 스냅샷 한 벌에서 열차별 상태 시작 시각을 갱신해 rec.clock 에 넣는다. */
+  function posClockUpdate(recs, snapMs) {
+    var keep = {};
+    recs.forEach(function (rec) {
+      var k = rec.st + '|' + rec.status, e = POS_CLOCK[rec.id], t0;
+      keep[rec.id] = 1;
+      if (e && e.key === k && snapMs - e.lastSeen <= POS_CLOCK_MAX_GAP) {
+        t0 = e.start;                 /* 같은 상태가 이어짐 — recptnDt 하트비트 갱신으로 되돌리지 않는다 */
+        e.lastSeen = snapMs;
+      } else {
+        t0 = rec.recv || snapMs;      /* 새 상태 — 그 순간의 recptnDt 가 이벤트 시각 */
+        if (e && e.lastSeen && snapMs - e.lastSeen <= POS_CLOCK_MAX_GAP && t0 < e.lastSeen) t0 = e.lastSeen;
+        if (t0 > snapMs) t0 = snapMs;
+        POS_CLOCK[rec.id] = { key: k, start: t0, lastSeen: snapMs };
+      }
+      rec.clock = t0;
+    });
+    Object.keys(POS_CLOCK).forEach(function (id) { if (!keep[id] && snapMs - POS_CLOCK[id].lastSeen > 3600000) delete POS_CLOCK[id]; });
+  }
+  function posClockReset() { POS_CLOCK = {}; }
+  /* 출발한 역 startIdx 에서 t(초) 뒤 위치 — 구간마다 주행(SEGT×0.42) → 정차(SEGT×0.58) → 다음 구간 …
+     주행 구간에도 가속·감속 곡선(posEase)을 써서 진입(구간의 86%)과 끊김 없이 이어진다. */
   function posSimFrom(path, startIdx, dir, destIdx, t) {
     var seq = posSeq(path), cur = startIdx, rest = t, guard = 0;
     while (guard++ < 80) {
       if (destIdx >= 0 && cur === destIdx) return { at: cur };
       var nx = posStepIdx(path, cur, dir);
       if (nx < 0 || nx === cur) return { at: cur };
-      var travel = Math.max(25, posSegSec(path, seq[cur], seq[nx]) - 30);
-      if (rest < travel) return { from: cur, to: nx, frac: Math.min(0.92, Math.max(0, rest / travel)) };
+      var seg = posSegSec(path, seq[cur], seq[nx]);
+      var travel = Math.max(20, seg * POS_TRAVEL_FRAC);
+      var dwell = Math.max(15, seg - travel);
+      if (rest < travel) return { from: cur, to: nx, frac: Math.min(0.995, posEase(rest / travel)) };
       rest -= travel; cur = nx;
-      if (rest < 30) return { at: cur };
-      rest -= 30;
+      if (destIdx >= 0 && cur === destIdx) return { at: cur };
+      if (rest < dwell) return { at: cur };
+      rest -= dwell;
     }
     return { at: cur };
   }
@@ -16514,32 +16553,42 @@ var LINES = {
         if (rec) out.push(rec);
       });
     });
+    if (out.length) posClockUpdate(out, Date.parse(data && data.updatedAt) || Date.now());
     return out;
   }
   /* 현재 시각의 위치 — 위도·경도, 노선 순서 위 소수 위치(posIdx), 이동 중이면 화살표 각도(ang) */
   function posAt(rec, nowMs) {
     if (nowMs == null) nowMs = Date.now();
     var seq = rec.seq, path = rec.path, cur = rec.cur, dir = rec.dir, destIdx = rec.destIdx;
-    var elapsed = rec.recv ? Math.max(0, (nowMs - rec.recv) / 1000) : 0;
+    var t0 = rec.clock != null ? rec.clock : rec.recv;   /* 상태가 시작된 시각(상태 시계) — 없으면 recptnDt */
+    var elapsed = t0 ? Math.max(0, (nowMs - t0) / 1000) : 0;
     if (elapsed > 6 * 3600) elapsed = 0;          /* 하루 넘게 지난 스냅샷은 출발 시각으로 되돌려 멈춤 */
+    if (elapsed > POS_MAX_ELAPSED) elapsed = POS_MAX_ELAPSED;
     var status = rec.status, res;
     if (status === '1') {
-      res = elapsed < 40 ? { at: cur } : posSimFrom(path, cur, dir, destIdx, elapsed - 40);
+      /* 도착 — 정차. 정차(POS_DWELL_SEC 60초, 실측)가 끝나면 출발한 것으로 이어 달린다. */
+      var dwell1 = POS_DWELL_SEC;
+      res = elapsed < dwell1 ? { at: cur } : posSimFrom(path, cur, dir, destIdx, elapsed - dwell1);
     } else if (status === '2') {
+      /* 출발 — 출발한 시각부터 경과한 시간으로 구간 주행 */
       res = posSimFrom(path, cur, dir, destIdx, elapsed);
     } else if (status === '0') {
+      /* 진입 — 직전 역에서 현재 역으로 들어오는 중. 진입→도착 = SEGT의 15%. */
       var prev0 = posStepIdx(path, cur, -dir);
       if (prev0 < 0 || prev0 === cur) res = { at: cur };
-      else if (elapsed < 45) res = { from: prev0, to: cur, frac: 0.80 + 0.14 * Math.min(1, elapsed / 20) };
-      else res = posSimFrom(path, cur, dir, destIdx, elapsed - 75);
+      else {
+        var seg0 = posSegSec(path, seq[prev0], seq[cur]);
+        var entry0 = Math.max(8, seg0 * POS_ENTRY_FRAC);
+        var dwell0 = POS_DWELL_SEC;
+        if (elapsed < entry0) res = { from: prev0, to: cur, frac: 0.86 + 0.12 * Math.min(1, elapsed / entry0) };
+        else if (elapsed < entry0 + dwell0) res = { at: cur };
+        else res = posSimFrom(path, cur, dir, destIdx, elapsed - entry0 - dwell0);
+      }
     } else if (status === '3') {
+      /* 전역출발 — 직전 역을 떠나 현재 역으로 오는 중(출발 상태와 같은 구간 주행) */
       var prev3 = posStepIdx(path, cur, -dir);
       if (prev3 < 0 || prev3 === cur) res = { at: cur };
-      else {
-        var trav3 = Math.max(25, posSegSec(path, seq[prev3], seq[cur]) - 30);
-        if (elapsed < trav3) res = { from: prev3, to: cur, frac: 0.12 + 0.76 * Math.min(1, elapsed / Math.max(20, trav3 * 0.7)) };
-        else res = posSimFrom(path, cur, dir, destIdx, elapsed - trav3 - 30);
-      }
+      else res = posSimFrom(path, prev3, dir, destIdx, elapsed);
     } else res = { at: cur };
     var ll, posIdx, ang = null;
     if (res.from != null) {
@@ -16608,7 +16657,7 @@ var LINES = {
   var ML = { on: true, data: null, recs: [], updatedAt: 0, ttl: 120, err: '', fetchT: null,
     busy: false, tier: '', kBuilt: 0, els: [], st: [], stById: {}, pill: false, drawn: 0, frames: 0,
     sel: null, tipX: 0, tipY: 0, curTrain: null, raf: 0, lastT: 0,
-    TAU_SNAP: 0.9, TAU_ANG: 0.22, JUMP_RATE: 8, BIG_JUMP: 80 };
+    TAU_SNAP: 0.9, TAU_MIN: 3, TAU_MAX: 12, TAU_PER_U: 0.05, TAU_ANG: 0.42, JUMP_RATE: 8, BIG_JUMP: 350 };
   function mlPx() { return 1 / (MAPS.main.k0 || LBL_K0); }
   function mlTier() { var w = $('#mapWrap'); return (w && w.getAttribute('data-lbltier')) || 'mid'; }
   function mlChipUpdate() {
@@ -16680,8 +16729,8 @@ var LINES = {
   }
   /* 한 열차의 목표 위치를 갱신하고 표시 위치(st.x, st.y)를 계산한다.
      목표가 순간이동하면(한 프레임에 JUMP_RATE 이상 빠르게 움직이면) 그 차이를 offset 으로 흡수해
-     표시 위치가 끊기지 않게 하고, exp(-dt/TAU_SNAP) 로 감쇠시켜 천천히 따라잡는다.
-     BIG_JUMP(800m) 넘는 점프(회차·종착·노선 이탈)는 offset 을 버리고 즉시 재배치한다. */
+     거리 비례 시간상수(3~12초)로 감쇠시켜 부드럽게 따라잡는다(1~2역 차이 보정은 순간이동하지 않음).
+     BIG_JUMP(3.5km — 역 수 칸 점프·회차·노선 이탈)만 offset 을 버리고 즉시 재배치한다. */
   function mlStepTrain(rec, st, now, dt) {
     var p = posAt(rec, now);
     var xy = PROJ.ll(p.lat, p.lng);
@@ -16692,8 +16741,12 @@ var LINES = {
       var ddx = xy.x - st.tx, ddy = xy.y - st.ty;
       var dist = Math.sqrt(ddx * ddx + ddy * ddy);
       if (dist > 0.0005) {
-        if (dist > ML.BIG_JUMP) { st.ox = 0; st.oy = 0; }
-        else if (dt <= 0 || dist / dt > ML.JUMP_RATE) { st.ox -= ddx; st.oy -= ddy; }
+        if (dist > ML.BIG_JUMP) { st.ox = 0; st.oy = 0; st.tau = 0; }
+        else if (dt <= 0 || dist / dt > ML.JUMP_RATE) {
+          /* 보정량이 큰 만큼 더 오래(거리 비례 3~12초)에 걸쳐 따라잡는다 */
+          st.ox -= ddx; st.oy -= ddy;
+          st.tau = Math.max(ML.TAU_MIN, Math.min(ML.TAU_MAX, dist * ML.TAU_PER_U));
+        }
         st.tx = xy.x; st.ty = xy.y;
       }
       if (p.ang != null) {
@@ -16701,11 +16754,15 @@ var LINES = {
         else {
           var da = p.ang - st.ang;
           while (da > 180) da -= 360; while (da < -180) da += 360;
-          st.ang += dt > 0 ? da * (1 - Math.exp(-dt / ML.TAU_ANG)) : da;
+          /* dt=0(새 스냅샷 직후 mlPaint→mlRender(now,0))에는 각도를 순간에 꺾지 않는다 — 차선 오프셋이 같이 튀었다 */
+          if (dt > 0) st.ang += da * (1 - Math.exp(-dt / ML.TAU_ANG));
         }
       }
     }
-    if (dt > 0) { var dec = Math.exp(-dt / ML.TAU_SNAP); st.ox *= dec; st.oy *= dec; }
+    if (dt > 0 && (st.ox || st.oy)) {
+      var decS = Math.exp(-dt / (st.tau || ML.TAU_SNAP)); st.ox *= decS; st.oy *= decS;
+      if (Math.abs(st.ox) < 0.004 && Math.abs(st.oy) < 0.004) { st.ox = 0; st.oy = 0; st.tau = 0; }
+    }
     /* 차선 분리 — 진행 방향의 오른쪽 수직벡터(-sin, cos) 쪽으로 화면 px 만큼 비킨다.
        상행(내선)과 하행(외선)은 진행 방향이 반대라 저마다 오른쪽 차선을 쓰면 자연히 반대 차선이 된다. */
     var arL = (st.ang || 0) * Math.PI / 180, lw = ML.laneW || 0;
@@ -16985,6 +17042,7 @@ var LINES = {
       LIVE_UP_SIDE: LIVE_UP_SIDE,
       ttHasDay: ttHasDay, ttDayChipsHTML: ttDayChipsHTML,
       posBuildTrains: posBuildTrains, posPrepare: posPrepare, posAt: posAt, posStationLL: posStationLL, posSeq: posSeq, posStateText: posStateText,
+      posSimFrom: posSimFrom, posClockReset: posClockReset, posEase: posEase,
       liveTrainsApi: liveTrainsApi, mlFetch: mlFetch, mlSetOn: mlSetOn, mlShowTip: mlShowTip, mlNearestTrain: mlNearestTrain,
       SEGT: (typeof SEGT !== 'undefined' ? SEGT : null),
       TRAINS: (typeof TRAINS !== 'undefined' ? TRAINS : null),
@@ -17915,7 +17973,7 @@ var LINES = {
   var PCL = { on: true, data: null, recs: [], updatedAt: 0, ttl: 120, err: '', busy: false,
     fetchT: null, canvas: null, ctx: null, pts: [], hover: null, hoverCP: null, pinned: null, tip: null, tipHTML: '', pill: false,
     raf: 0, lastT: 0, st: [], stById: {}, frames: 0, drawn: 0,
-    TAU_SNAP: 0.9, TAU_ANG: 0.22, JUMP_RATE: 120, BIG_JUMP: 800 };   /* PC 거리 단위: m, m/s */
+    TAU_SNAP: 0.9, TAU_MIN: 3, TAU_MAX: 12, TAU_PER_M: 0.005, TAU_ANG: 0.42, JUMP_RATE: 120, BIG_JUMP: 3500 };   /* PC 거리 단위: m, m/s · 보정 감쇠 3~12초(거리 비례), 3.5km 넘는 점프만 즉시 재배치 */
   function pclChipUpdate() {
     var b = document.getElementById('liveToggle'); if (!b) return;
     b.classList.toggle('on', !!PCL.on);
@@ -18003,8 +18061,8 @@ var LINES = {
     ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
     ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.closePath();
   }
-  /* 한 열차의 목표 위치(위·경도)를 갱신 — 순간이동은 offset(도 단위)에 흡수해 exp(-dt/TAU_SNAP)로 감쇠,
-     800m 넘는 점프(회차·종착·노선 이탈)는 즉시 재배치한다. */
+  /* 한 열차의 목표 위치(위·경도)를 갱신 — 순간이동은 offset(도 단위)에 흡수해 거리 비례 3~12초 감쇠,
+     3.5km 넘는 점프(회차·종착·노선 이탈)만 즉시 재배치한다. */
   function pclStep(rec, st, now, dt) {
     var p = M.posAt(rec, now);
     if (!st.init) {
@@ -18015,8 +18073,12 @@ var LINES = {
       var dxm = dLng * 88000, dym = dLat * 111000;
       var dist = Math.sqrt(dxm * dxm + dym * dym);
       if (dist > 0.05) {
-        if (dist > PCL.BIG_JUMP) { st.ox = 0; st.oy = 0; }
-        else if (dt <= 0 || dist / dt > PCL.JUMP_RATE) { st.ox -= dLng; st.oy -= dLat; }
+        if (dist > PCL.BIG_JUMP) { st.ox = 0; st.oy = 0; st.tau = 0; }
+        else if (dt <= 0 || dist / dt > PCL.JUMP_RATE) {
+          /* 보정량이 큰 만큼 더 오래(거리 비례 3~12초)에 걸쳐 따라잡는다 */
+          st.ox -= dLng; st.oy -= dLat;
+          st.tau = Math.max(PCL.TAU_MIN, Math.min(PCL.TAU_MAX, dist * PCL.TAU_PER_M));
+        }
         st.tlat = p.lat; st.tlng = p.lng;
       }
       if (p.ang != null) {
@@ -18024,11 +18086,14 @@ var LINES = {
         else {
           var da = p.ang - st.ang;
           while (da > 180) da -= 360; while (da < -180) da += 360;
-          st.ang += dt > 0 ? da * (1 - Math.exp(-dt / PCL.TAU_ANG)) : da;
+          if (dt > 0) st.ang += da * (1 - Math.exp(-dt / PCL.TAU_ANG));
         }
       }
     }
-    if (dt > 0) { var dec = Math.exp(-dt / PCL.TAU_SNAP); st.ox *= dec; st.oy *= dec; }
+    if (dt > 0 && (st.ox || st.oy)) {
+      var decP = Math.exp(-dt / (st.tau || PCL.TAU_SNAP)); st.ox *= decP; st.oy *= decP;
+      if (Math.abs(st.ox) < 4e-7 && Math.abs(st.oy) < 4e-7) { st.ox = 0; st.oy = 0; st.tau = 0; }
+    }
     st.lat = st.tlat + st.oy; st.lng = st.tlng + st.ox;
     st.p = p;
     return p;
@@ -18092,7 +18157,10 @@ var LINES = {
        최대 확대(z 21)까지도 화면에서 같은 크기로 또렷하게 유지된다. */
     var pill = z >= 13.5;
     var tP = pill ? Math.max(0, Math.min(1, (z - 13.5) / 6)) : 0;
-    var pl0 = 15.0 + 6.0 * tP, pw0 = 8.1 + 1.9 * tP, swP = 1.10 + 0.15 * tP;
+    /* PC 캔버스 전동차는 모바일 SVG(15.0→21.0 × 8.1→10.0px)보다 한 단계 크게 ×1.35
+       (20.25→28.35 × 10.94→13.50px) — 큰 화면에서 모양이 또렷이 읽히도록. 줌이 커질수록 조금씩 더 커진다. */
+    var PCL_SCALE = 1.35;
+    var pl0 = (15.0 + 6.0 * tP) * PCL_SCALE, pw0 = (8.1 + 1.9 * tP) * PCL_SCALE, swP = (1.10 + 0.15 * tP) * PCL_SCALE;
     var Ro = z < 8.5 ? 1.45 : z < 10 ? 1.8 : z < 11.5 ? 2.2 : z < 12.5 ? 2.55 : 2.95;   /* 점 외곽 반지름 */
     var swD = z < 10 ? 0.85 : 1.05;
     var Rd = Ro - swD / 2;
@@ -18104,7 +18172,7 @@ var LINES = {
       var cp = pclCP(st.lat, st.lng);      /* 소수점까지 — 정수로 반올림하면 느린 이동이 1px 씩 툭툭 끊긴다 */
       var arP = (st.ang || 0) * Math.PI / 180;
       /* 차선 분리 — 진행 방향의 오른쪽 수직벡터(-sin, cos) 쪽으로 비켜 그린다. 방향이 반대면 반대 차선. */
-      var laneP = pill ? (pw0 * 0.5 + 1.0) : (Ro * 0.85 * Math.max(0.2, Math.min(1, (z - 8) / 5.5)));
+      var laneP = pill ? (pw0 * 0.5 + 1.4) : (Ro * 0.85 * Math.max(0.2, Math.min(1, (z - 8) / 5.5)));
       var sxP = cp.x - Math.sin(arP) * laneP, syP = cp.y + Math.cos(arP) * laneP;
       PCL.pts.push({ i: j, x: sxP, y: syP, rec: rec, p: p });
       var hot = (PCL.pinned === rec.id) || (PCL.hover && PCL.hover.id === rec.id);
@@ -18143,7 +18211,7 @@ var LINES = {
   }
   function pclHit(cp) {
     if (!cp) return null;
-    var best = null, bd = PCL.pill ? 12 : 10;
+    var best = null, bd = PCL.pill ? 15 : 10;
     for (var i = 0; i < PCL.pts.length; i++) {
       var q = PCL.pts[i], d = Math.hypot(q.x - cp.x, q.y - cp.y);
       if (d <= bd) { bd = d; best = q; }
