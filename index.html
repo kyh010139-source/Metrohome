@@ -655,7 +655,6 @@ b,strong{font-weight:800}
 .keyHint a { color: var(--brand); font-weight: 700; }
 
 /* ---------- 폰 세로 화면 (카톡 인앱 브라우저 포함) ---------- */
-#mapBigBtn { display: none; }
 @media (max-width: 768px) {
   #app { height: 100dvh; }
   #top { height: auto; min-height: 50px; flex-wrap: wrap; gap: 6px; padding: 6px 9px; }
@@ -688,13 +687,6 @@ b,strong{font-weight:800}
   #styleBar { top: 8px; right: 8px; left: auto; padding: 3px; gap: 2px; }
   #btnDepotGo { display: none; }
   #styleBar .sBtn { height: 28px; padding: 0 8px; font-size: 11px; }
-  #mapBigBtn {
-    display: flex; align-items: center; gap: 4px; position: absolute; left: 8px; bottom: 10px; z-index: 1001;
-    height: 30px; padding: 0 9px; border-radius: 9px; background: rgba(255,255,255,.94);
-    border: 1px solid var(--hair); font-size: 11px; font-weight: 800; color: var(--ink2); cursor: pointer;
-    box-shadow: 0 3px 10px rgba(13,26,43,.12);
-  }
-  #mapBigBtn.on { background: var(--brand); color: #fff; border-color: var(--brand); }
   .mhPopup .leaflet-popup-content { width: min(84vw, 300px); }
   .pp { padding: 11px 11px 10px; }
   .ppBtns { flex-wrap: wrap; gap: 5px; }
@@ -1167,9 +1159,6 @@ body{
   box-shadow:0 4px 14px rgba(17,24,39,.06);font-size:11px;color:var(--ink2);padding:11px 13px}
 .lgRow{height:22px;gap:8px}
 .lgRow em{color:var(--faint)}
-#mapBigBtn{background:rgba(255,255,255,.97);border:1px solid var(--hair);border-radius:11px;
-  font-weight:600;color:var(--ink2);box-shadow:0 3px 10px rgba(17,24,39,.07);font-size:11.5px}
-#mapBigBtn.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .mapNote{background:rgba(25,31,40,.92);border-radius:12px;font-size:11.5px;font-weight:500;box-shadow:0 6px 18px rgba(17,24,39,.18)}
 .mapNote b{color:#fff;font-weight:700}
 .mapFail{border:1px solid var(--hair);border-radius:16px;box-shadow:var(--shadow)}
@@ -1456,6 +1445,36 @@ body{
 .pkDepotInfo b{font-size:12px;font-weight:800;color:var(--ink,#0d1a2b)}
 .pkDepotInfo span{font-weight:600}
 .pkDepotInfo em{font-style:normal;color:var(--muted,#7a8a9e);font-size:10.5px}
+
+/* ===== 2026-12-29 모바일 드래그 바텀시트 — 불변 규칙 =====
+   폰 폭(≤768px)에서는 지도가 화면 전체를 채우고 #side 가 아래에서 올라온 바텀시트로 겹친다.
+   손잡이·탭 헤더를 아래로 드래그(또는 손잡이 탭)하면 패널이 슬림 바(손잡이+탭)만 남기고 내려가
+   지도가 풀화면이 된다. `지도 크게` 버튼은 없다 — 다른 수정이 있어도 되돌리지 말 것. */
+#sheetHandle{display:none}
+@media (max-width:768px){
+  #top{height:auto;min-height:50px;padding:6px 9px;gap:6px}
+  #tabs{padding:0 4px;gap:0;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+  #tabs::-webkit-scrollbar{display:none}
+  #tabs .tab,#tabs .tab[data-tab="prop"]{flex:1 1 0;height:42px;margin:0;padding:0 8px;font-size:12.5px;white-space:nowrap;border-radius:0}
+  #pane{padding:11px 11px calc(20px + env(safe-area-inset-bottom));flex:1 1 auto;min-height:0;overflow-y:auto}
+  #body{position:relative;display:block;flex-direction:column}
+  #mapwrap{position:absolute;left:0;right:0;top:0;height:46%;min-height:180px;border-bottom:0;z-index:1;overflow:hidden}
+  #side{position:absolute;left:0;right:0;bottom:0;width:auto;max-width:100vw;height:54%;min-height:0;
+    display:flex;flex-direction:column;border-right:0;background:#fff;border-radius:18px 18px 0 0;overflow:hidden;
+    box-shadow:0 -10px 28px rgba(13,26,43,.16);z-index:1100;
+    transform:translate3d(0,var(--mh-sheet-y,0px),0);will-change:transform}
+  #sheetHandle{display:flex;flex:0 0 auto;align-items:center;justify-content:center;height:26px;background:#fff;
+    cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+  #sheetHandle:active{cursor:grabbing}
+  #sheetHandle .shPill{display:block;width:42px;height:5px;border-radius:999px;background:#c7d1e0;transition:background .15s}
+  #sheetHandle:active .shPill{background:#8fa3bf}
+  #app.mh-collapsed #sheetHandle .shPill{background:#9fb1ca}
+  /* 접힌 상태: 지도 하단 UI(저작권·매물 카드)가 슬림 바에 가리지 않게 올린다 */
+  #mapwrap .leaflet-bottom{transition:bottom .25s ease}
+  #mapCard{transition:bottom .25s ease}
+  #app.mh-collapsed #mapwrap .leaflet-bottom{bottom:calc(var(--mh-peek,68px) + 2px)}
+  #app.mh-collapsed #mapCard{bottom:calc(var(--mh-peek,68px) + 10px)}
+}
 </style>
 </head>
 <body>
@@ -1502,6 +1521,7 @@ body{
 
   <div id="body">
     <aside id="side">
+      <div id="sheetHandle" role="button" tabindex="0" aria-label="패널을 내려 지도 크게 보기" aria-expanded="true"><span class="shPill" aria-hidden="true"></span></div>
       <nav id="tabs" role="tablist" aria-label="왼쪽 패널">
         <button class="tab on" data-tab="route" role="tab">노선·경로</button>
         <button class="tab" data-tab="prop" role="tab">부동산</button>
@@ -1514,11 +1534,6 @@ body{
     <main id="mapwrap">
       <div id="map" aria-label="수도권 전철 실지도"></div>
       <button class="mixBadge" id="mixBadge" type="button" hidden></button>
-
-      <button id="mapBigBtn" aria-label="지도 크게 보기" title="지도 크게 / 작게">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 15v5h-5M20 9V4h-5M4 15v5h5"/></svg>
-        <span>지도 크게</span>
-      </button>
 
       <div id="styleBar" role="group" aria-label="지도 스타일">
         <button class="sBtn on" data-style="detail">상세지도</button>
@@ -20477,6 +20492,235 @@ var LINES = {
     toast('처음 화면으로 돌아왔어요');
   }
 
+  /* ================= 모바일 드래그 바텀시트 (2026-12-29 · 불변) =================
+     ≤768px: 지도가 화면 전체를 채우고 #side 가 아래에서 겹치는 바텀시트.
+     손잡이/탭 헤더를 아래로 드래그하거나 손잡이를 탭 → 패널이 슬림 바(손잡이+탭)만 남기고 내려가 지도가 풀화면(100%).
+     위로 드래그/탭 → 기본 높이 복귀. `지도 크게` 버튼은 없다(제거됨).
+     #pane 내부 스크롤: scrollTop === 0 에서 아래로 당길 때만 시트가 내려간다(스크롤과 충돌 없음).
+     바뀐 지도 높이는 매 프레임 map.invalidateSize() 로 맞춰 빈 회색 타일이 생기지 않게 한다.
+     데스크톱(넓은 화면)에서는 아무 동작도 하지 않고 기존 좌/우 분할 레이아웃 그대로. */
+  var Sheet = (function () {
+    var mq = window.matchMedia ? window.matchMedia('(max-width: 768px)') : null;
+    var app, body, side, wrap, handle, tabs, pane;
+    var state = 'open';            /* 'open' | 'collapsed' */
+    var openH = 0, peek = 0, maxY = 0, y = 0, curMapH = -1;
+    var anim = null, invAt = 0, invTimer = null;
+    var D = null, lastDragEnd = 0;
+
+    function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+    function isMobile() { return !!(mq && mq.matches); }
+    function px(n) { return (Math.round(n * 100) / 100) + 'px'; }
+
+    function mapHeightFor(yy) {
+      var bh = body.clientHeight;
+      if (maxY <= 0) return Math.max(120, bh - openH);
+      var h = (bh - openH) + yy * (openH / maxY);
+      return Math.max(120, Math.min(bh, h));
+    }
+    function invalidate(force) {
+      if (!map) return;
+      var t = nowMs();
+      if (!force && t - invAt < 55) return;
+      invAt = t;
+      try { map.invalidateSize(); } catch (e) {}
+      if (force) {
+        clearTimeout(invTimer);
+        invTimer = setTimeout(function () { try { map.invalidateSize(); } catch (e) {} }, 120);
+      }
+    }
+    function apply(yy) {
+      y = Math.max(-24, Math.min(maxY + 16, yy));
+      side.style.setProperty('--mh-sheet-y', px(y));
+      var h = Math.round(mapHeightFor(y));
+      if (h !== curMapH) { curMapH = h; wrap.style.height = h + 'px'; invalidate(false); }
+    }
+    function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+    function cancelAnim() { if (anim) { cancelAnimationFrame(anim); anim = null; } }
+    function animateTo(ty) {
+      cancelAnim();
+      var from = y, dist = Math.abs(ty - from);
+      if (dist < 0.5) { apply(ty); invalidate(true); return; }
+      var dur = Math.max(170, Math.min(360, 130 + 260 * dist / Math.max(1, maxY)));
+      var t0 = 0;
+      app.classList.add('mh-dragging');
+      function step(ts) {
+        if (!t0) t0 = ts;
+        var p = Math.min(1, (ts - t0) / dur);
+        apply(from + (ty - from) * easeOut(p));
+        if (p < 1) { anim = requestAnimationFrame(step); }
+        else { anim = null; apply(ty); app.classList.remove('mh-dragging'); invalidate(true); }
+      }
+      anim = requestAnimationFrame(step);
+    }
+    function setState(st, animate) {
+      state = st;
+      app.classList.toggle('mh-collapsed', st === 'collapsed');
+      handle.setAttribute('aria-expanded', st === 'open' ? 'true' : 'false');
+      handle.setAttribute('aria-label', st === 'open' ? '패널을 내려 지도 크게 보기' : '패널 올리기');
+      if (!isMobile()) return;
+      var ty = st === 'collapsed' ? maxY : 0;
+      if (animate === false) { cancelAnim(); apply(ty); invalidate(true); }
+      else animateTo(ty);
+    }
+    function toggle() { setState(state === 'collapsed' ? 'open' : 'collapsed', true); }
+
+    function resetDesktop() {
+      cancelAnim(); D = null;
+      if (!app) return;
+      app.classList.remove('mh-collapsed', 'mh-dragging');
+      side.style.removeProperty('height');
+      side.style.removeProperty('--mh-sheet-y');
+      wrap.style.removeProperty('height');
+      curMapH = -1;
+      if (map) setTimeout(function () { try { map.invalidateSize(); } catch (e) {} }, 30);
+    }
+    function measure() {
+      if (!isMobile()) { resetDesktop(); return; }
+      app.classList.remove('mh-dragging');
+      openH = Math.max(240, Math.round((body.clientHeight || window.innerHeight) * 0.54));
+      peek = (handle.offsetHeight || 26) + (tabs.offsetHeight || 42);
+      if (peek > openH - 130) peek = Math.max(50, openH - 130);
+      maxY = openH - peek;
+      app.style.setProperty('--mh-peek', px(peek));
+      side.style.height = openH + 'px';
+      curMapH = -1;
+      app.classList.toggle('mh-collapsed', state === 'collapsed');
+      apply(state === 'collapsed' ? maxY : 0);
+      invalidate(true);
+    }
+
+    /* ── 드래그 제스처 (포인터: 마우스·펜 / 터치: iOS Safari 포함) ── */
+    function startGesture(cy, cx, from, pid) {
+      cancelAnim();
+      D = { sy: cy, sx: cx, y: y, from: from, pid: pid, active: false, moved: 0,
+            lastY: cy, lastT: nowMs(), v: 0 };
+    }
+    function moveGesture(cy, cx, ev) {
+      if (!D) return false;
+      var dx = cx - D.sx, dy = cy - D.sy;
+      if (!D.active) {
+        if (D.from === 'pane') {
+          if (pane.scrollTop > 0) { D = null; return false; }        /* 스크롤 중 — 시트는 건드리지 않는다 */
+          if (dy < -7) { D = null; return false; }                  /* 위로 = 패널 스크롤에 맡김 */
+          if (dy > 8 && Math.abs(dy) >= Math.abs(dx)) { D.active = true; D.sy = cy; D.sx = cx; dy = 0; }
+          else return false;
+        } else {
+          if (D.from === 'tabs' && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { D = null; return false; }
+          if (Math.abs(dy) > 5 && Math.abs(dy) > Math.abs(dx)) { D.active = true; D.sy = cy; D.sx = cx; dy = 0; }
+          else return false;
+        }
+      }
+      var t = nowMs(), dt = t - D.lastT;
+      if (dt > 0) D.v = 0.65 * ((cy - D.lastY) / dt) + 0.35 * D.v;
+      D.lastY = cy; D.lastT = t;
+      D.moved = Math.max(D.moved, Math.abs(cy - D.sy));
+      var ny = D.y + dy;
+      if (ny < 0) ny = ny * 0.28;                                  /* 이미 열림 — 위로는 저항 */
+      if (ny > maxY) ny = maxY + (ny - maxY) * 0.16;               /* 이미 접힘 — 아래로는 저항 */
+      app.classList.add('mh-dragging');
+      apply(ny);
+      return true;
+    }
+    function endGesture(cy) {
+      if (!D) return;
+      var d = D; D = null;
+      app.classList.remove('mh-dragging');
+      if (!d.active) return;                                       /* 탭은 click 핸들러가 처리 */
+      lastDragEnd = Date.now();
+      var v = d.v;                                                 /* + = 아래로 */
+      var ty;
+      if (v > 0.35) ty = maxY;
+      else if (v < -0.35) ty = 0;
+      else ty = ((y + v * 160) > maxY / 2) ? maxY : 0;
+      if (y <= 0) ty = 0;
+      if (y >= maxY) ty = maxY;
+      setState(ty === maxY ? 'collapsed' : 'open', true);
+    }
+
+    function init() {
+      app = $('#app'); body = $('#body'); side = $('#side'); wrap = $('#mapwrap');
+      handle = $('#sheetHandle'); tabs = $('#tabs'); pane = $('#pane');
+      if (!app || !body || !side || !wrap || !handle || !tabs || !pane) return;
+
+      handle.addEventListener('click', function () {
+        if (Date.now() - lastDragEnd < 400) return;                 /* 드래그 직후 생긴 click 무시 */
+        toggle();
+      });
+      handle.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+      });
+      /* 접힌 상태에서 탭을 누르면 그 탭을 고르면서 시트를 올린다 */
+      tabs.addEventListener('click', function (e) {
+        if (state === 'collapsed' && e.target.closest && e.target.closest('.tab')) setState('open', true);
+      }, true);
+
+      side.addEventListener('pointerdown', function (e) {
+        if (!isMobile() || e.pointerType === 'touch' || e.button > 0) return;
+        var t = e.target;
+        if (t.closest && t.closest('#sheetHandle')) startGesture(e.clientY, e.clientX, 'handle', e.pointerId);
+        else if (t.closest && t.closest('#tabs')) startGesture(e.clientY, e.clientX, 'tabs', e.pointerId);
+        else if (t.closest && t.closest('#pane') && pane.scrollTop <= 0) startGesture(e.clientY, e.clientX, 'pane', e.pointerId);
+      });
+      window.addEventListener('pointermove', function (e) {
+        if (!D || D.pid !== e.pointerId || e.pointerType === 'touch') return;
+        if (moveGesture(e.clientY, e.clientX, e)) e.preventDefault();
+      }, { passive: false });
+      window.addEventListener('pointerup', function (e) {
+        if (!D || D.pid !== e.pointerId || e.pointerType === 'touch') return;
+        endGesture(e.clientY);
+      });
+      window.addEventListener('pointercancel', function (e) {
+        if (!D || D.pid !== e.pointerId || e.pointerType === 'touch') return;
+        endGesture(null);
+      });
+
+      side.addEventListener('touchstart', function (e) {
+        if (!isMobile() || e.touches.length !== 1) return;
+        var t = e.target;
+        if (t.closest && t.closest('#sheetHandle')) startGesture(e.touches[0].clientY, e.touches[0].clientX, 'handle', -1);
+        else if (t.closest && t.closest('#tabs')) startGesture(e.touches[0].clientY, e.touches[0].clientX, 'tabs', -1);
+        else if (t.closest && t.closest('#pane') && pane.scrollTop <= 0) startGesture(e.touches[0].clientY, e.touches[0].clientX, 'pane', -1);
+      }, { passive: true });
+      side.addEventListener('touchmove', function (e) {
+        if (!D || e.touches.length !== 1) return;
+        if (moveGesture(e.touches[0].clientY, e.touches[0].clientX, e)) { if (e.cancelable) e.preventDefault(); }
+      }, { passive: false });
+      side.addEventListener('touchend', function (e) {
+        if (!D) return;
+        var ct = e.changedTouches && e.changedTouches[0];
+        endGesture(ct ? ct.clientY : null);
+      }, { passive: true });
+      side.addEventListener('touchcancel', function () { if (D) endGesture(null); }, { passive: true });
+
+      var rt = null;
+      window.addEventListener('resize', function () {
+        clearTimeout(rt);
+        rt = setTimeout(function () { if (!D && !anim) measure(); }, 80);
+      });
+      window.addEventListener('orientationchange', function () {
+        clearTimeout(rt);
+        rt = setTimeout(function () { if (!D && !anim) measure(); }, 220);
+      });
+      if (mq && mq.addEventListener) mq.addEventListener('change', function () { measure(); });
+      else if (mq && mq.addListener) mq.addListener(function () { measure(); });
+
+      measure();
+    }
+
+    return {
+      init: init, measure: measure, toggle: toggle,
+      collapse: function () { setState('collapsed', true); },
+      expand: function () { setState('open', true); },
+      info: function () {
+        var rw = wrap ? wrap.getBoundingClientRect() : null, rs = side ? side.getBoundingClientRect() : null;
+        return { mobile: isMobile(), state: state, y: Math.round(y), openH: openH, peek: peek, maxY: maxY,
+          mapH: rw ? Math.round(rw.height) : 0, mapBottom: rw ? Math.round(rw.bottom) : 0,
+          sideTop: rs ? Math.round(rs.top) : 0, paneScroll: pane ? pane.scrollTop : 0,
+          paneScrollH: pane ? pane.scrollHeight : 0, paneClientH: pane ? pane.clientHeight : 0 };
+      }
+    };
+  })();
+
   function bind() {
     var brand = document.querySelector('.brand');
     if (brand) {
@@ -20522,14 +20766,7 @@ var LINES = {
     $('#pkQ').addEventListener('input', renderPickerBody);
     $('#depotBtn').addEventListener('click', function (e) { openPicker('depot', e.currentTarget); });
     $('#btnFit').addEventListener('click', fitNetwork);
-    var mbb = $('#mapBigBtn');
-    if (mbb) mbb.addEventListener('click', function () {
-      var wrap = $('#mapwrap');
-      var on = wrap.classList.toggle('big');
-      mbb.classList.toggle('on', on);
-      mbb.querySelector('span').textContent = on ? '지도 작게' : '지도 크게';
-      if (map) setTimeout(function () { map.invalidateSize(); }, 220);
-    });
+    Sheet.init();
     $('#btnDepotGo').addEventListener('click', flyDepot);
     var ltBtn = $('#liveToggle');
     if (ltBtn) ltBtn.addEventListener('click', function () { pclSetOn(!PCL.on); });
@@ -20657,6 +20894,7 @@ var LINES = {
 
   window.__PC__ = {
     S: S, M: M,
+    sheet: Sheet,
     map: function () { return map; },
     info: routeInfo,
     setTab: setTab, setEnd: setEnd, setDepot: setDepot, setStyle: function (k) { S.style = k; applyStyle(k); },
