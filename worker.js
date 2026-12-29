@@ -136,6 +136,7 @@ async function positions(request, env, ctx, url) {
   const cacheKey = new Request(INTERNAL + '/positions/v1/' + encodeURIComponent(tag), { method: 'GET' });
 
   const hit = await cache.match(cacheKey);
+  let staleHit = null;
   if (hit) {
     try {
       const d = await hit.json();
@@ -144,10 +145,16 @@ async function positions(request, env, ctx, url) {
       d.ageSec = age;
       /* 오래된 캐시를 신선한 것처럼 돌려주지 않는다 — 180초를 넘으면 stale:true (가장 오래된 열차 recptnDt 도 180초 이상)
          오프아워 빈 응답(offHours)은 stale 을 붙이지 않는다 */
-      d.stale = age > POS_STALE_SEC || !!d.stale;
+      d.stale = age >= POS_STALE_SEC || !!d.stale;
       d.staleAfterSec = POS_STALE_SEC;
-      d.retryAfterSec = Math.max(20, Math.min(d.ttlSec, d.ttlSec - age));
-      return jsonWith(d, 200, 'HIT');
+      if (!d.stale || d.offHours) {
+        /* 신선한 캐시 — 다음 요청은 자료가 만료(180초)되는 때에 맞춘다 */
+        d.retryAfterSec = Math.max(20, Math.min(d.ttlSec - age, Math.max(20, POS_STALE_SEC - age)));
+        return jsonWith(d, 200, 'HIT');
+      }
+      /* 만료된 캐시 — 예산이 남으면 아래에서 새로 스캔하고, 아니면 이 만료 값(stale:true)을 그대로 돌려준다 */
+      d.retryAfterSec = Math.max(20, Math.min(d.ttlSec - age, POS_STALE_SEC));
+      staleHit = d;
     } catch (e) { /* 깨진 캐시는 무시하고 새로 받는다 */ }
   }
 
@@ -179,6 +186,12 @@ async function positions(request, env, ctx, url) {
   const n = reqLines.length;
 
   if (remain < n) {
+    /* 예산 소진 — 방금 읽은 만료 캐시가 있으면 그대로(stale:true) 돌려준다 */
+    if (staleHit) {
+      const toMid = Math.max(120, (1440 - kst.min) * 60 - kst.sec);
+      staleHit.retryAfterSec = Math.min(toMid, 600);
+      return jsonWith(staleHit, 200, 'HIT-STALE');
+    }
     /* 하루 예산 소진 — 마지막 스냅샷을 stale 로 내려 주고 자정(KST)까지 새 호출을 멈춘다 */
     const last = await cache.match(new Request(INTERNAL + '/positions/v1/all-last', { method: 'GET' }));
     let lastD = null;
@@ -234,7 +247,7 @@ async function positions(request, env, ctx, url) {
       ok: okCount > 0 || Object.keys(errors).length === 0,
       updatedAt: new Date().toISOString(),
       ttlSec: ttlSec,
-      retryAfterSec: ttlSec,
+      retryAfterSec: Math.min(ttlSec, POS_STALE_SEC),   /* 클라이언트는 자료가 만료되는 때(180초)에 다시 묻는다 */
       cached: false,
       ageSec: 0,
       stale: false,
