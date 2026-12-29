@@ -11753,15 +11753,21 @@ var CURVE = (function () {
     var E = null, CHAINS = null;
 
     /* centripetal Catmull-Rom → 구간 P1→P2 의 3차 Bézier 제어점 [x0,y0,x1,y1,x2,y2,x3,y3] */
-    function bezCtrl(P0, P1, P2, P3) {
+    function bezCtrl(P0, P1, P2, P3, hd) {
       var d0 = Math.pow(Math.hypot(P1.x - P0.x, P1.y - P0.y), ALPHA) || 1e-3;
       var d1 = Math.pow(Math.hypot(P2.x - P1.x, P2.y - P1.y), ALPHA) || 1e-3;
       var d2 = Math.pow(Math.hypot(P3.x - P2.x, P3.y - P2.y), ALPHA) || 1e-3;
-      var s01 = d0 + d1, s12 = d1 + d2, h = d1 / 3 * HANDLE;
+      var s01 = d0 + d1, s12 = d1 + d2, h = d1 / 3 * (hd == null ? HANDLE : hd);
       var c1x = P1.x + ((P2.x - P1.x) / d1 - (P2.x - P0.x) / s01 + (P1.x - P0.x) / d0) * h;
       var c1y = P1.y + ((P2.y - P1.y) / d1 - (P2.y - P0.y) / s01 + (P1.y - P0.y) / d0) * h;
       var c2x = P2.x - ((P3.x - P2.x) / d2 - (P3.x - P1.x) / s12 + (P2.x - P1.x) / d1) * h;
       var c2y = P2.y - ((P3.y - P2.y) / d2 - (P3.y - P1.y) / s12 + (P2.y - P1.y) / d1) * h;
+      /* 2026-12-29 — 아주 긴 직선 구간(GTX 등 5km 짝) 끝의 꺾임에서 곡선이 크게 부풀지 않게 제어점 거리를 상한(OSM_CAP)으로 묶는다 */
+      var cap = arguments.length > 5 ? arguments[5] : 0;
+      if (cap > 0) {
+        var o1 = Math.hypot(c1x - P1.x, c1y - P1.y); if (o1 > cap) { var f1 = cap / o1; c1x = P1.x + (c1x - P1.x) * f1; c1y = P1.y + (c1y - P1.y) * f1; }
+        var o2 = Math.hypot(c2x - P2.x, c2y - P2.y); if (o2 > cap) { var f2 = cap / o2; c2x = P2.x + (c2x - P2.x) * f2; c2y = P2.y + (c2y - P2.y) * f2; }
+      }
       return [P1.x, P1.y, c1x, c1y, c2x, c2y, P2.x, P2.y];
     }
     function bezAt(b, t, out) {
@@ -11772,7 +11778,8 @@ var CURVE = (function () {
     }
     /* Bézier 한 구간 → 폴리라인 샘플. 현에서 벗어나는 폭(dev)에 맞춰 토막 수를 정하고(TOL 이하),
        누적 호길이(cum)를 함께 저장한다. 시작·끝 점은 역 좌표 그대로. */
-    function sampleEdge(b) {
+    function sampleEdge(b, tol, minStep) {
+      var T0 = tol == null ? TOL : tol, S0 = minStep == null ? MIN_STEP : minStep;
       var q = { x: 0, y: 0 };
       var dx = b[6] - b[0], dy = b[7] - b[1], ch2 = dx * dx + dy * dy || 1e-9;
       var dev = 0, len = 0, px = b[0], py = b[1], k, t;
@@ -11786,8 +11793,8 @@ var CURVE = (function () {
           if (ddv > dev) dev = ddv;
         }
       }
-      var n = dev <= TOL ? 1 : Math.ceil(Math.sqrt(dev / TOL));
-      var cap = Math.ceil(len / MIN_STEP);
+      var n = dev <= T0 ? 1 : Math.ceil(Math.sqrt(dev / T0));
+      var cap = Math.ceil(len / S0);
       if (cap < 1) cap = 1;
       if (n > cap) n = cap;
       if (n > MAX_SUB) n = MAX_SUB;
@@ -11802,6 +11809,29 @@ var CURVE = (function () {
         cum.push(total); pts.push(x, y); px = x; py = y;
       }
       return { pts: pts, cum: cum, len: total };
+    }
+    /* 2026-12-29 — OSM 실선로 폴리라인의 각진 꺾임을 없앤다 (고확대에서 선이 거칠고 각져 보임).
+       역 좌표로 끝단 보정된 선로 점들을 모두 그대로 지나는 centripetal Catmull-Rom 곡선(핸들 0.45)으로 이어
+       점 사이를 부드럽게 채운다. 점을 지나므로 선로 이탈은 꺾임 안쪽 최대 약 1.1단위(11m) — 아주 긴 직선(GTX 등)의
+       꺾임은 OSM_CAP(12)으로 제어점 거리를 묶어 더 줄인다. 스무딩만의 이탈 최대 1.09단위, 0.5단위 초과 9구간. */
+    var OSM_HD = 0.45, OSM_TOL = 0.05, OSM_STEP = 3.0, OSM_CAP = 12;
+    function smoothTrack(pts) {
+      var n = pts.length / 2, out = [], cum = [0], total = 0, i;
+      out.push(pts[0], pts[1]);
+      for (i = 0; i + 1 < n; i++) {
+        var x1 = pts[2 * i], y1 = pts[2 * i + 1], x2 = pts[2 * i + 2], y2 = pts[2 * i + 3];
+        if (Math.hypot(x2 - x1, y2 - y1) < 1e-6) continue;
+        var P0 = i > 0 ? { x: pts[2 * i - 2], y: pts[2 * i - 1] } : { x: 2 * x1 - x2, y: 2 * y1 - y2 };
+        var P3 = i + 2 < n ? { x: pts[2 * i + 4], y: pts[2 * i + 5] } : { x: 2 * x2 - x1, y: 2 * y2 - y1 };
+        var b = bezCtrl(P0, { x: x1, y: y1 }, { x: x2, y: y2 }, P3, OSM_HD, OSM_CAP);
+        var s = sampleEdge(b, OSM_TOL, OSM_STEP), m = s.cum.length, j;
+        for (j = 1; j < m; j++) {
+          var px = s.pts[2 * j], py = s.pts[2 * j + 1];
+          total += Math.hypot(px - out[out.length - 2], py - out[out.length - 1]);
+          out.push(px, py); cum.push(total);
+        }
+      }
+      return { pts: out, cum: cum, len: total };
     }
     function addEdge(lk, a, b, s) {
       var e = { pts: s.pts, cum: s.cum, len: s.len };
@@ -11984,7 +12014,7 @@ var CURVE = (function () {
             if (i) tot2 += Math.hypot(xx - pts[pts.length - 2], yy - pts[pts.length - 1]);
             pts.push(xx, yy); cum2.push(tot2);
           }
-          addEdge(lk, a, b, { pts: pts, cum: cum2, len: tot2 });
+          addEdge(lk, a, b, smoothTrack(pts));   /* 2026-12-29 — OSM 선로 스무딩 */
         });
       }
     }
@@ -12459,16 +12489,36 @@ var CURVE = (function () {
   /* 이름표는 지도를 그릴 때 한 번만 배치한다. 확대·축소 중에는 다시 계산하지 않는다. */
   var LBL_FS = 9.4;      /* 기준 글자 크기(px) */
   var LBL_K0 = 0.45;     /* 기준 배율 */
-  var LBL_SLOTS = [
-    { ax: 'start', dx: 4.2, dy: 3.3 },
-    { ax: 'end', dx: -4.2, dy: 3.3 },
-    { ax: 'middle', dx: 0, dy: -5.6 },
-    { ax: 'middle', dx: 0, dy: 12.4 },
-    { ax: 'start', dx: 3.2, dy: -4.4 },
-    { ax: 'start', dx: 3.2, dy: 11.2 },
-    { ax: 'end', dx: -3.2, dy: -4.4 },
-    { ax: 'end', dx: -3.2, dy: 11.2 }
-  ];
+  /* 2026-12-29 — 이름표가 노선 선 위에 올라가 선을 가로지르던 문제(을지로입구·을지로3가·종로5가·동대문역사문화공원·성수·뚝섬 등).
+     자리를 고를 때 '노선 선분과 겹치는 길이'를 먼저 계산해 0인 자리를 고른다. 세로선은 좌/우(R·L), 가로선은 위/아래(U·D)가
+     선과 가장 멀어 자연히 선의 진행 방향에 수직인 쪽이 먼저 잡힌다. 앞의 8개(R·L·U·D·UR·DR·UL·DL)는 노선과 겹치지 않는
+     곳에서 예전과 같은 자리이고, 여러 노선이 교차하는 환승역은 같은 8방향으로 12~48px 더 멀리(원형 후보)에서 선을 벗어난다. */
+  var LBL_SLOTS = (function () {
+    var out = [
+      { ax: 'start', dx: 4.2, dy: 3.3 },      /* R  — 세로선 오른쪽 */
+      { ax: 'end', dx: -4.2, dy: 3.3 },       /* L  — 세로선 왼쪽 */
+      { ax: 'middle', dx: 0, dy: -7.4 },      /* U  — 가로선 위 (선 윗변과 2.7px 여유) */
+      { ax: 'middle', dx: 0, dy: 14.0 },      /* D  — 가로선 아래 */
+      { ax: 'start', dx: 3.2, dy: -4.4 },     /* UR (예전 자리) */
+      { ax: 'start', dx: 3.2, dy: 11.2 },     /* DR (예전 자리) */
+      { ax: 'end', dx: -3.2, dy: -4.4 },      /* UL (예전 자리) */
+      { ax: 'end', dx: -3.2, dy: 11.2 }       /* DL (예전 자리) */
+    ];
+    var RAD = [12, 18, 26, 36, 48, 62, 78], DEG = [0, 180, 270, 90, 315, 225, 45, 135, 30, 150, 330, 210];
+    for (var ri = 0; ri < RAD.length; ri++) for (var di = 0; di < DEG.length; di++) {
+      var t = DEG[di] * Math.PI / 180, ux = Math.cos(t), uy = Math.sin(t);
+      out.push({ ax: Math.abs(ux) < 1e-6 ? 'middle' : (ux > 0 ? 'start' : 'end'),
+        dx: Math.round(RAD[ri] * ux * 100) / 100, dy: Math.round((RAD[ri] * uy + 3.13) * 100) / 100 });
+    }
+    return out;
+  })();
+  var LBL_BELOW = (function () {     /* 부동산 지도: 아래쪽부터 */
+    var first = [3, 0, 1, 2, 5, 4, 6, 7], used = {}, rest = [], i;
+    for (i = 0; i < first.length; i++) used[first[i]] = 1;
+    for (i = 0; i < LBL_SLOTS.length; i++) if (!used[i]) rest.push(i);
+    rest.sort(function (a, b) { return LBL_SLOTS[b].dy - LBL_SLOTS[a].dy; });
+    return first.concat(rest);
+  })();
   function lblWidth(name, fs) {
     var w = 0, f = fs || LBL_FS;
     for (var i = 0; i < name.length; i++) {
@@ -12500,7 +12550,68 @@ var CURVE = (function () {
     return sum;
   }
 
-  /* 모든 역의 이름을 빠짐없이 배치한다. 자리가 없으면 가장 덜 겹치는 자리에 둔다.
+  /* ---------- 이름표 ↔ 노선 선분 (2026-12-29) ----------
+     그려지는 노선 폴리라인(mapSegments)을 격자에 담아 두고, 이름표 상자와 겹치는 선분의 길이를 잽니다.
+     선 반폭(무임 5.6px→2.8, 유료 2.2px→1.1)과 글자 상자 여유 1.2px을 둘러 선이 글자를 1px도 스치지 않게 합니다. */
+  var LBL_LINES = null;
+  function lblLineIndex() {
+    if (LBL_LINES) return LBL_LINES;
+    var seg = mapSegments(), segs = [], grid = {}, CELL = 60;
+    var src = seg.all || [];
+    for (var i = 0; i < src.length; i++) {
+      var s = src[i], nums = s.d.match(/-?\d+(?:\.\d+)?/g) || [], hw = s.isFree ? 2.8 : 1.1;
+      for (var j = 2; j + 1 < nums.length; j += 2) {
+        var x1 = +nums[j - 2], y1 = +nums[j - 1], x2 = +nums[j], y2 = +nums[j + 1];
+        var si = segs.length; segs.push([x1, y1, x2, y2, hw]);
+        var gx0 = Math.floor(Math.min(x1, x2) / CELL), gx1 = Math.floor(Math.max(x1, x2) / CELL);
+        var gy0 = Math.floor(Math.min(y1, y2) / CELL), gy1 = Math.floor(Math.max(y1, y2) / CELL);
+        for (var gy = gy0; gy <= gy1; gy++) for (var gx = gx0; gx <= gx1; gx++) {
+          var kk = gx + ',' + gy; (grid[kk] = grid[kk] || []).push(si);
+        }
+      }
+    }
+    LBL_LINES = { segs: segs, grid: grid, cell: CELL, seen: [], stamp: 0 };
+    return LBL_LINES;
+  }
+  /* 선분 (x1,y1)-(x2,y2) 중 상자 [bx1,by1,bx2,by2] 안에 들어 있는 길이 (Liang–Barsky) */
+  function clipLen(x1, y1, x2, y2, bx1, by1, bx2, by2) {
+    var dx = x2 - x1, dy = y2 - y1, t0 = 0, t1 = 1, p, q, r;
+    for (var i = 0; i < 4; i++) {
+      if (i === 0) { p = -dx; q = x1 - bx1; }
+      else if (i === 1) { p = dx; q = bx2 - x1; }
+      else if (i === 2) { p = -dy; q = y1 - by1; }
+      else { p = dy; q = by2 - y1; }
+      if (p === 0) { if (q < 0) return 0; }
+      else {
+        r = q / p;
+        if (p < 0) { if (r > t1) return 0; if (r > t0) t0 = r; }
+        else { if (r < t0) return 0; if (r < t1) t1 = r; }
+      }
+    }
+    return (t1 - t0) * Math.hypot(dx, dy);
+  }
+  function labelLinePx(bx1, by1, bx2, by2, k, idx) {
+    var pad = 1.8 / k, stamp = ++idx.stamp, seen = idx.seen, segs = idx.segs, grid = idx.grid, C = idx.cell;
+    var qx1 = bx1 - pad, qy1 = by1 - pad, qx2 = bx2 + pad, qy2 = by2 + pad;
+    var ext = 3.0 / k;      /* 선 반폭(최대 2.8px)까지 닿는 이웃 격자도 함께 본다 */
+    var gx0 = Math.floor((qx1 - ext) / C), gx1 = Math.floor((qx2 + ext) / C), gy0 = Math.floor((qy1 - ext) / C), gy1 = Math.floor((qy2 + ext) / C);
+    var len = 0;
+    for (var gy = gy0; gy <= gy1; gy++) for (var gx = gx0; gx <= gx1; gx++) {
+      var arr = grid[gx + ',' + gy];
+      if (!arr) continue;
+      for (var j = 0; j < arr.length; j++) {
+        var si = arr[j];
+        if (seen[si] === stamp) continue;
+        seen[si] = stamp;
+        var s = segs[si], hw = s[4] / k;
+        len += clipLen(s[0], s[1], s[2], s[3], qx1 - hw, qy1 - hw, qx2 + hw, qy2 + hw);
+      }
+    }
+    return len * k;      /* 화면 px 길이 */
+  }
+
+  /* 모든 역의 이름을 빠짐없이 배치한다. 노선 선과 겹치지 않으면서 다른 이름표와도 겹치지 않는 자리를
+     먼저 고르고, 없으면 선 겹침(길이) → 이름표 겹침(넓이) 순으로 가장 덜 나쁜 자리에 둔다.
      avoid = 미리 자리를 잡아 둔 상자(노선 뱃지) — 이름표가 그 위에 올라가지 않게 한다. */
   function buildLabels(only, fs, k, below, avoid) {
     fs = fs || LBL_FS;
@@ -12521,16 +12632,24 @@ var CURVE = (function () {
     });
 
     var slots = LBL_SLOTS;
-    if (below) slots = [LBL_SLOTS[3], LBL_SLOTS[0], LBL_SLOTS[1], LBL_SLOTS[2],
-      LBL_SLOTS[5], LBL_SLOTS[4], LBL_SLOTS[6], LBL_SLOTS[7]];
+    if (below) slots = LBL_BELOW.map(function (i) { return LBL_SLOTS[i]; });
     var boxes = avoid ? avoid.slice() : [], placed = {};
+    var LEFT_NAMES = { '지식정보단지': 1, '인천대입구': 1, '센트럴파크': 1, '국제업무지구': 1, '송도달빛축제공원': 1, '검단오류': 1, '검단호수공원': 1 };
+    var idx = lblLineIndex();
     items.forEach(function (it) {
-      var best = null, bestOv = Infinity;
-      for (var i = 0; i < slots.length; i++) {
-        var b = slotBox(it, slots[i], k);
-        var ov = overlapArea(b, boxes);
-        if (ov === 0) { best = b; bestOv = 0; break; }
-        if (ov < bestOv) { bestOv = ov; best = b; }
+      var best = null, bestScore = Infinity;
+      var mySlots = slots;
+      if (LEFT_NAMES[it.name]) {
+        var leftSlot = LBL_SLOTS[1];
+        mySlots = [leftSlot].concat(slots.filter(function (s0) { return s0 !== leftSlot; }));
+      }
+      for (var i = 0; i < mySlots.length; i++) {
+        var b = slotBox(it, mySlots[i], k);
+        var lp = labelLinePx(b.x1, b.y1, b.x2, b.y2, k, idx);
+        var ov = overlapArea(b, boxes) * k * k;          /* 화면 px² */
+        var score = lp * 1000 + ov * 8 + i * 0.01;       /* 선 1px 겹침 = 이름표 125px² 겹침 — 선을 먼저 피한다 */
+        if (score < bestScore) { bestScore = score; best = b; }
+        if (lp === 0 && ov === 0) break;
       }
       boxes.push(best);
       placed[it.name] = best;
@@ -17822,7 +17941,8 @@ var CURVE = (function () {
   function mlCanvasSize(cv) {
     var wrap = $('#mapWrap');
     var w = (wrap && wrap.clientWidth) || 390, h = (wrap && wrap.clientHeight) || 520;
-    var dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);   /* 3x 화면도 캔버스는 2x 면 충분히 선명하고 픽셀 수는 절반 이하 */
+    var dpr = Math.min(3, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);   /* 2026-12-29 — DPR 3x 화면 그대로(실시간 전동차가 1.5배 늘어나 흐려지지 않게) */
+    if (w * h * dpr * dpr > 6e6) dpr = Math.max(1, Math.sqrt(6e6 / Math.max(1, w * h)));     /* 픽셀 상한 6M */
     var W = Math.round(w * dpr), H = Math.round(h * dpr);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     ML.cw = w; ML.ch = h; ML.dpr = dpr; ML.cv = cv;
@@ -18500,6 +18620,69 @@ var CURVE = (function () {
   /* 이름표를 왼쪽에 붙일 역 — 송도 인천1호선 5역 · 검단오류 · 검단호수공원 */
   var LBL_LEFT = { '지식정보단지': 1, '인천대입구': 1, '센트럴파크': 1, '국제업무지구': 1, '송도달빛축제공원': 1, '검단오류': 1, '검단호수공원': 1 };
 
+  /* ---------- PC 이름표 ↔ 노선 선분 (2026-12-29) ----------
+     모바일 지도와 같은 규칙: 그려지는 노선 폴리라인(mapSegments)을 위·경도 격자에 담아 두고
+     이름표 상자와 겹치는 선분 길이를 잰다. 선은 글자를 1px도 스치지 않는다. */
+  var PCL_LINES = null;
+  function pcLineIndex() {
+    if (PCL_LINES) return PCL_LINES;
+    var seg = (M && M.mapSegments) ? M.mapSegments() : null, src = (seg && seg.all) || [];
+    var segs = [], grid = {}, CELL = 0.0018;
+    for (var i = 0; i < src.length; i++) {
+      var s0 = src[i], nums = s0.d.match(/-?\d+(?:\.\d+)?/g) || [], hw = s0.isFree ? 2.5 : 1.4;
+      for (var j = 2; j + 1 < nums.length; j += 2) {
+        var a = M.PROJ.un(+nums[j - 2], +nums[j - 1]), b = M.PROJ.un(+nums[j], +nums[j + 1]);
+        var si = segs.length; segs.push([a[0], a[1], b[0], b[1], hw]);
+        var gx0 = Math.floor(Math.min(a[1], b[1]) / CELL), gx1 = Math.floor(Math.max(a[1], b[1]) / CELL);
+        var gy0 = Math.floor(Math.min(a[0], b[0]) / CELL), gy1 = Math.floor(Math.max(a[0], b[0]) / CELL);
+        for (var gy = gy0; gy <= gy1; gy++) for (var gx = gx0; gx <= gx1; gx++) {
+          var kk = gx + ',' + gy; (grid[kk] = grid[kk] || []).push(si);
+        }
+      }
+    }
+    PCL_LINES = { segs: segs, grid: grid, cell: CELL, seen: [], stamp: 0 };
+    return PCL_LINES;
+  }
+  /* 선분 (x1,y1)-(x2,y2) 중 상자 [bx1,by1,bx2,by2] 안에 들어 있는 길이 (Liang–Barsky) */
+  function pcClip(x1, y1, x2, y2, bx1, by1, bx2, by2) {
+    var dx = x2 - x1, dy = y2 - y1, t0 = 0, t1 = 1, p, q, r;
+    for (var i = 0; i < 4; i++) {
+      if (i === 0) { p = -dx; q = x1 - bx1; }
+      else if (i === 1) { p = dx; q = bx2 - x1; }
+      else if (i === 2) { p = -dy; q = y1 - by1; }
+      else { p = dy; q = by2 - y1; }
+      if (p === 0) { if (q < 0) return 0; }
+      else {
+        r = q / p;
+        if (p < 0) { if (r > t1) return 0; if (r > t0) t0 = r; }
+        else { if (r < t0) return 0; if (r < t1) t1 = r; }
+      }
+    }
+    return (t1 - t0) * Math.hypot(dx, dy);
+  }
+  function pcLinePx(box, idx) {
+    var pad = 1.5;
+    var sw = map.containerPointToLatLng([box.x1 - pad, box.y1 - pad]);
+    var ne = map.containerPointToLatLng([box.x2 + pad, box.y2 + pad]);
+    var la0 = Math.min(sw.lat, ne.lat), la1 = Math.max(sw.lat, ne.lat);
+    var ln0 = Math.min(sw.lng, ne.lng), ln1 = Math.max(sw.lng, ne.lng);
+    var C = idx.cell, gx0 = Math.floor(ln0 / C), gx1 = Math.floor(ln1 / C), gy0 = Math.floor(la0 / C), gy1 = Math.floor(la1 / C);
+    var stamp = ++idx.stamp, seen = idx.seen, segs = idx.segs, grid = idx.grid, len = 0;
+    for (var gy = gy0; gy <= gy1; gy++) for (var gx = gx0; gx <= gx1; gx++) {
+      var arr = grid[gx + ',' + gy];
+      if (!arr) continue;
+      for (var j = 0; j < arr.length; j++) {
+        var si = arr[j];
+        if (seen[si] === stamp) continue;
+        seen[si] = stamp;
+        var s = segs[si];
+        var pa = map.latLngToContainerPoint([s[0], s[1]]), pb = map.latLngToContainerPoint([s[2], s[3]]);
+        len += pcClip(pa.x, pa.y, pb.x, pb.y, box.x1 - pad - s[4], box.y1 - pad - s[4], box.x2 + pad + s[4], box.y2 + pad + s[4]);
+      }
+    }
+    return len;
+  }
+
   function scheduleChrome() {
     clearTimeout(chromeT);
     chromeT = setTimeout(function () {
@@ -18547,7 +18730,8 @@ var CURVE = (function () {
     });
     /* 확대 상태에서는 역 수와 관계없이 전부 배치한다. 예전에는 300개에서 잘려
        일부 구간의 이름이 통째로 사라졌고, 자리가 겹치면 건너뛰던 역도 빠졌다. */
-    var occ = badgeBoxes.slice(), placed = 0;
+    var occ = badgeBoxes.slice(), placed = 0, lidx = pcLineIndex();
+    var PCL_RAD = [16, 24, 34, 46, 60, 76], PCL_DEG = [0, 180, 270, 90, 315, 225, 45, 135, 30, 150, 330, 210];
     for (var i = 0; i < list.length; i++) {
       var it = list[i];
       var p = map.latLngToContainerPoint(it.ll);
@@ -18559,13 +18743,25 @@ var CURVE = (function () {
            { x: p.x - w / 2, y: p.y - h - 11 }, { x: p.x - w / 2, y: p.y + 11 }]
         : [right, left, { x: p.x - w / 2, y: p.y - h - 11 }, { x: p.x - w / 2, y: p.y + 11 },
            { x: p.x + 7, y: p.y - h - 9 }, { x: p.x + 7, y: p.y + 10 }, { x: p.x - 7 - w, y: p.y - h - 9 }, { x: p.x - 7 - w, y: p.y + 10 }];
-      var spot = null, best = null, bestOv = Infinity;
+      /* 가까운 자리가 모두 노선·다른 이름표에 걸리는 교차역은 같은 방향으로 조금 더 멀리 */
+      for (var ri = 0; ri < PCL_RAD.length; ri++) for (var di = 0; di < PCL_DEG.length; di++) {
+        var t = PCL_DEG[di] * Math.PI / 180, ux = Math.cos(t), uy = Math.sin(t), r = PCL_RAD[ri];
+        var tx, ty;
+        if (ux > 0.2) { tx = p.x + r * ux; ty = p.y + r * uy - h / 2; }
+        else if (ux < -0.2) { tx = p.x + r * ux - w; ty = p.y + r * uy - h / 2; }
+        else if (uy < 0) { tx = p.x - w / 2; ty = p.y - r - h; }
+        else { tx = p.x - w / 2; ty = p.y + r; }
+        tries.push({ x: tx, y: ty });
+      }
+      var spot = null, best = null, bestScore = Infinity;
       for (var tt = 0; tt < tries.length; tt++) {
         var box = { x1: tries[tt].x, y1: tries[tt].y, x2: tries[tt].x + w, y2: tries[tt].y + h };
         if (box.x1 < 2 || box.y1 < 2) continue;
-        if (!hit(box, occ)) { spot = box; break; }
         var ov = overlapArea(box, occ);
-        if (ov < bestOv) { bestOv = ov; best = box; }
+        var lp = pcLinePx(box, lidx);
+        var score = lp * 6 + ov * 1 + tt * 0.01;
+        if (score < bestScore) { bestScore = score; best = box; }
+        if (lp === 0 && ov === 0) { spot = box; break; }
       }
       /* 자리가 없어도 가장 덜 겹치는 자리에 반드시 그린다 — 이름이 빠지지 않게 */
       if (!spot) spot = best;
