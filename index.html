@@ -1475,6 +1475,8 @@ body{
   #app.mh-collapsed #mapwrap .leaflet-bottom{bottom:calc(var(--mh-peek,68px) + 2px)}
   #app.mh-collapsed #mapCard{bottom:calc(var(--mh-peek,68px) + 10px)}
 }
+
+.liveCanvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 </style>
 </head>
 <body>
@@ -12990,8 +12992,9 @@ var CURVE = (function () {
               '<svg class="mapSvg" id="mapSvg" width="' + r1(PROJ.w) + '" height="' + r1(PROJ.h) + '" viewBox="0 0 ' +
                 r1(PROJ.w) + ' ' + r1(PROJ.h) + '">' +
                 '<g id="mapLayer">' + buildMapSvg() + '<g id="routeHl" class="routeHl"></g></g>' +
-                '<g id="liveTrains" class="liveTrains"></g></svg>' +
+                '</svg>' +
             '</div>' +
+            '<canvas id="liveCanvas" class="liveCanvas" aria-hidden="true"></canvas>' +
             (state.from && state.to ? '' :
               '<div class="mapHint">출발역과 도착역을 지도에서 선택해 보세요</div>') +
             '<div class="mapBtns">' +
@@ -15826,9 +15829,35 @@ var CURVE = (function () {
     return livePathSec(info.key, path, express);
   }
 
-  /* 도착 행 하나 → { etaSec, baseSec, ageSec, estimated, stale, gone, msg, cd }
-     원본(subwayId·arvlMsg2·barvlDt·arvlCd·recptnDt)과 maps 응답(message·remaining_seconds·observed_at) 모두 받는다.
-     ctx = { station, lk } 가 있으면 '[N]번째 전역'을 내장 실제 역간 소요시간(SEGT)으로 계산한다. */
+  /* 도착 행 하나 → { etaSec, baseSec, ageSec, elapsedSec, estimated, stale, gone, msg, cd }
+     2026-12-29 — 실시간 API 값만 쓴다. 내장 시각표(SEGT)로 '[N]번째 전역'·'전역 출발'을 시간으로 바꾸던 추정은 제거(사용자: "시간표는 꺼내지 말라").
+       · barvlDt(또는 remaining_seconds) > 0 → 그 값에서 '상태 시작 이후 경과 시간'을 뺀다.
+       · barvlDt 가 0 이면 API 메시지의 'N분 M초 후'만 읽는다(그것도 없으면 시간 없이 문구만).
+     etaSec 기준 시각(상태 시계):
+       recptnDt 는 같은 상태에서도 10~30초마다 새로 찍히는 하트비트라, barvlDt − (지금 − recptnDt) 로 계산하면
+       남은 시간이 줄지 않고 barvlDt 근처에 멈춰 선다(실측: 실제 도착보다 40~100초 늦게 표시).
+       → (역|호선|상행하행|열차번호) 별로 지금 상태(arvlCd·메시지·barvlDt)가 처음 보인 recptnDt 를 상태 시작 시각으로
+         기억하고, 경과 시간은 거기서부터 잰다. */
+  var LIVE_ARR_CLOCK = {};
+  function liveArrClockReset() { LIVE_ARR_CLOCK = {}; }
+  function liveArrStateStart(a, sig, wt, nowMs, station) {
+    var key = String(station || a.statnNm || a.statnId || '') + '|' + String(a.subwayId || a.line_id || '') + '|' +
+      String(a.updnLine || a.direction || '') + '|' + String(a.btrainNo || '');
+    var e = LIVE_ARR_CLOCK[key];
+    var t0 = (wt != null) ? wt : nowMs;
+    if (e && e.sig === sig && nowMs - e.lastSeen <= 5 * 60000) {
+      e.lastSeen = nowMs;
+      return e.start;
+    }
+    /* 새 상태 — recptnDt(데이터 생성 시각)를 상태 시작으로 본다. 직전 관측보다 뒤면 직전 관측 시각으로 보정 */
+    if (e && e.lastSeen && nowMs - e.lastSeen <= 5 * 60000 && t0 < e.lastSeen) t0 = e.lastSeen;
+    if (t0 > nowMs) t0 = nowMs;
+    LIVE_ARR_CLOCK[key] = { sig: sig, start: t0, lastSeen: nowMs };
+    return t0;
+  }
+  function liveArrClockPrune(nowMs) {
+    Object.keys(LIVE_ARR_CLOCK).forEach(function (k) { if (nowMs - LIVE_ARR_CLOCK[k].lastSeen > 30 * 60000) delete LIVE_ARR_CLOCK[k]; });
+  }
   function liveArrivalEta(a, nowMs, fallbackWhen, ctx) {
     a = a || {};
     var msg = String(a.arvlMsg2 != null ? a.arvlMsg2 : (a.message != null ? a.message : '')).trim();
@@ -15836,37 +15865,27 @@ var CURVE = (function () {
     var wt = liveParseWhen(a.recptnDt || a.observed_at || fallbackWhen || '');
     if (wt != null) ageSec = Math.max(0, (nowMs - wt) / 1000);
     var barvl = liveNum(a.barvlDt), rem = liveNum(a.remaining_seconds), cd = liveNum(a.arvlCd);
-    var base = null, estimated = false;
-    if (barvl != null && barvl > 0) base = barvl;
+    var base = null, fromState = false;
+    if (barvl != null && barvl > 0) { base = barvl; fromState = true; }
     else if (rem != null && rem > 0) base = rem;
     if (base == null) {
       var mm = msg.match(/(\d+)\s*분\s*(?:(\d+)\s*초)?\s*후/);
       if (mm) base = Number(mm[1]) * 60 + (mm[2] ? Number(mm[2]) : 0);
     }
-    if (base == null) {
-      if (/^전역\s*(출발|진입|도착)/.test(msg) || (cd != null && (cd === 3 || cd === 4 || cd === 5))) {
-        base = 120; estimated = true;
-        var sb0 = liveSegRemainSec(a, ctx);
-        if (sb0 != null) base = sb0;
-      }
-    }
-    if (base == null) {
-      var nn = msg.match(/\[?\s*(\d+)\s*\]?\s*번째\s*전역/) || msg.match(/(\d+)\s*전역/);
-      if (nn) {
-        base = Number(nn[1]) * LIVE_PER_STN_SEC; estimated = true;
-        var sb1 = liveSegRemainSec(a, ctx);
-        if (sb1 != null) base = sb1;
-        else if (ctx && ctx.station) { var fb = liveNStnFallbackSec(a, ctx); if (fb != null) base = fb; }
-      }
+    var elapsed = ageSec;
+    if (base != null && fromState) {
+      var sig = String(a.arvlCd == null ? '' : a.arvlCd) + '|' + msg + '|' + String(a.barvlDt == null ? '' : a.barvlDt);
+      var t0 = liveArrStateStart(a, sig, wt, nowMs, (ctx && ctx.station) || '');
+      elapsed = Math.max(0, (nowMs - t0) / 1000);
     }
     if (base == null) {
       if (/(진입|도착|출발)\s*$/.test(msg) || (cd != null && (cd === 0 || cd === 1 || cd === 2))) base = 0;
     }
-    var etaSec = (base == null) ? null : base - ageSec;
+    var etaSec = (base == null) ? null : base - elapsed;
     var stale = ageSec > LIVE_STALE_SEC;
     var gone = (etaSec != null && etaSec < -LIVE_GONE_SEC);
     if (etaSec != null && etaSec < 0) etaSec = 0;
-    return { etaSec: etaSec, baseSec: base, ageSec: ageSec, estimated: estimated, stale: stale, gone: gone, msg: msg, cd: cd };
+    return { etaSec: etaSec, baseSec: base, ageSec: ageSec, elapsedSec: elapsed, estimated: false, stale: stale, gone: gone, msg: msg, cd: cd };
   }
   /* 도착 행 목록 → 방면(subwayId|updnLine)별 묶음. 방면 안은 남은 시간(etaSec) 오름차순.
      남은 열차가 없으면 3분 넘게 지난 '수신 지연' 정보를 대신 보여 준다(delayed=true).
@@ -15924,111 +15943,6 @@ var CURVE = (function () {
     if (hour < 5) return { day: liveDayKindKst(nowMs - 86400000), nowMin: mins + 1440, hour: hour, mins: mins };
     return { day: liveDayKindKst(nowMs), nowMin: mins, hour: hour, mins: mins };
   }
-  function liveHeadwayMin(lk, day, min) {
-    var r = null;
-    if (typeof hvReal === 'function') {
-      r = hvReal(lk, day, min);
-      if (r == null && typeof BRANCH_OF !== 'undefined' && BRANCH_OF[lk]) r = hvReal(BRANCH_OF[lk], day, min);
-    }
-    if (r != null) return r;
-    if (typeof headwayAt === 'function') return headwayAt(lk, day, min);
-    return 6;
-  }
-  function liveRunOffset(key, names, fromIdx, toIdx) {
-    if (fromIdx === toIdx) return 0;
-    var a = Math.min(fromIdx, toIdx), b = Math.max(fromIdx, toIdx), sum = 0, found = 0;
-    var mainKey = liveCanonKey(key);
-    for (var i = a; i < b; i++) {
-      var s = liveSegMin(key, names[i], names[i + 1]);
-      if (s == null && mainKey !== key) s = liveSegMin(mainKey, names[i], names[i + 1]);
-      if (s != null) { sum += s; found++; } else sum += 2.0;
-    }
-    if (!found) return null;
-    sum += (b - a - 1) * 0.5;
-    return sum < 0 ? 0 : sum;
-  }
-  /* 한 역·한 노선의 요일별 출발 시각표(분). TRAINS(실제 열차) → TT(실제 첫·막차)+HV(실제 배차) → SCHED 근사 */
-  var LIVE_SCHED_CACHE = {};
-  function liveStationSchedule(station, lineKey, day) {
-    var ck = lineKey + '|' + station + '|' + day;
-    if (ck in LIVE_SCHED_CACHE) return LIVE_SCHED_CACHE[ck];
-    var info = liveLineAt(lineKey, station);
-    if (!info) { LIVE_SCHED_CACHE[ck] = null; return null; }
-    var key = info.key, names = info.names, idx = info.idx, mainKey = liveCanonKey(key);
-    var out = { key: key, names: names, idx: idx, real: false, toEnd: [], toStart: [],
-      first: { toEnd: null, toStart: null }, last: { toEnd: null, toStart: null } };
-    var ts = null;
-    try { ts = (key !== '경의서울' && typeof trainSet === 'function') ? trainSet(key, day) : null; } catch (e) { ts = null; }
-    if (ts && ts.list && ts.list.length) {
-      out.real = true;
-      var mainNames = liveNamesOf(mainKey) || names;
-      var ji = liveStnIdxIn(mainNames, '가좌');
-      ts.list.forEach(function (tr) {
-        var i0 = -1;
-        for (var q = 0; q < tr.n.length; q++) if (liveNameEq(tr.n[q], station)) { i0 = q; break; }
-        if (i0 < 0 || i0 >= tr.n.length - 1) return;
-        var dep = tr.t0 + tr.t[i0] * tr.sc;
-        var term = tr.n[tr.n.length - 1];
-        var side = null;
-        if (key === '경의서울') {
-          var ti = liveStnIdxIn(mainNames, term);
-          if (ti > -1 && ji > -1 && ti !== ji) side = ti > ji ? 'toEnd' : 'toStart';
-        } else {
-          var ti2 = liveStnIdxIn(names, term);
-          var nxt = tr.n[i0 + 1], ni = liveStnIdxIn(names, nxt);
-          if (ti2 > -1 && ti2 !== idx) side = ti2 > idx ? 'toEnd' : 'toStart';
-          else if (ni > -1 && ni !== idx) side = ni > idx ? 'toEnd' : 'toStart';
-          else if (key === '경의' && ni < 0) side = 'toStart';     /* 서울역 지선으로 빠지는 열차 */
-        }
-        if (!side) return;
-        out[side].push({ min: dep, term: term });
-      });
-      ['toEnd', 'toStart'].forEach(function (sd) {
-        out[sd].sort(function (x, y) { return x.min - y.min; });
-        if (out[sd].length) { out.first[sd] = out[sd][0].min; out.last[sd] = out[sd][out[sd].length - 1].min; }
-      });
-      if (out.toEnd.length || out.toStart.length) { LIVE_SCHED_CACHE[ck] = out; return out; }
-      /* 실제 열차 목록에 이 역에서 출발하는 열차가 없으면(예: 서울역 지선 종착만 있는 경우) 아래 첫·막차 추정으로 */
-      out.real = false;
-    }
-    var row = (typeof ttRow === 'function') ? ttRow(station, key, day) : null;
-    var f = { toEnd: null, toStart: null }, l = { toEnd: null, toStart: null };
-    if (row) {
-      if (row[0] != null && row[1] != null) { f.toEnd = row[0]; l.toEnd = row[1]; out.real = true; }
-      if (row[2] != null && row[3] != null) { f.toStart = row[2]; l.toStart = row[3]; out.real = true; }
-    }
-    if (f.toEnd == null && f.toStart == null) {
-      var sc = (typeof schedOf === 'function') ? schedOf(key) : null;
-      if (sc) {
-        var runEnd = liveRunOffset(key, names, 0, idx);
-        var runStart = liveRunOffset(key, names, names.length - 1, idx);
-        if (idx < names.length - 1 && runEnd != null && sc.a) {
-          f.toEnd = (typeof toMin === 'function' ? toMin(sc.a.first) : idx * 2) + runEnd;
-          l.toEnd = (typeof toMinLate === 'function' ? toMinLate(sc.a.last) : 1440) + runEnd;
-        }
-        if (idx > 0 && runStart != null && sc.b) {
-          f.toStart = (typeof toMin === 'function' ? toMin(sc.b.first) : idx * 2) + runStart;
-          l.toStart = (typeof toMinLate === 'function' ? toMinLate(sc.b.last) : 1440) + runStart;
-        }
-      }
-    }
-    out.first = f; out.last = l;
-    ['toEnd', 'toStart'].forEach(function (sd) {
-      if (f[sd] == null || l[sd] == null || l[sd] < f[sd]) return;
-      var arr = [], t = f[sd], guard = 0, term = sd === 'toEnd' ? names[names.length - 1] : names[0];
-      while (t <= l[sd] + 0.05 && guard++ < 900) {
-        arr.push({ min: t, term: term });
-        var hv = liveHeadwayMin(key, day, t);
-        if (!(hv > 0.5)) hv = 3;
-        t += hv;
-      }
-      if (arr.length && l[sd] - arr[arr.length - 1].min > 0.4) arr.push({ min: l[sd], term: term });
-      out[sd] = arr;
-    });
-    LIVE_SCHED_CACHE[ck] = out;
-    return out;
-  }
-  /* 앱 역이 가진 노선(라벨 기준 중복 제거) — 본선 키를 대표로 쓴다 */
   function liveStationLineKeys(station) {
     var out = [], seen = {};
     var st = (typeof ST !== 'undefined' && ST) ? ST[station] : null;
@@ -16043,97 +15957,35 @@ var CURVE = (function () {
   }
   function liveRowFromEta(e, nowMin) {
     var a = e.raw || {};
-    var left = liveLeftText(e.etaSec);
-    /* 2026-12-28 요청 — 도착 행에서 '~초 전'·'실시간'·'추정'(약) 표시를 모두 뺀다.
-       남는 것은 행선지(대화행) · 남은 시간(5분 16초 후) · 도착 시각(16:11) · 현재 위치 역.
-       정적 시각표 보충 행('시각표')과 '수신 지연' 행에만 배지를 남긴다. */
-    var main = left;
-    var at = (e.etaSec == null) ? '' : hmOf((nowMin + e.etaSec / 60) % 1440);
+    /* 2026-12-29 — 시각표·추정 문구 없이 실시간 API 값만.
+       남는 것: 행선지(대화행) · 남은 시간 · 도착 시각 · 현재 위치 역. etaSec 이 없으면 API 메시지를 그대로 보여 준다. */
+    var left, at, loc = a.arvlMsg3 ? fmtArrvlMsg(a.arvlMsg3) : '';
+    if (e.etaSec == null) {
+      left = e.msg ? fmtArrvlMsg(e.msg) : '실시간 정보';
+      at = '';
+      if (loc && left.indexOf(loc) > -1) loc = '';
+    } else {
+      left = liveLeftText(e.etaSec);
+      at = hmOf((nowMin + e.etaSec / 60) % 1440);
+    }
     var term = liveTermOfRow(a);
     return {
       kind: 'live', etaSec: e.etaSec, atMin: (e.etaSec == null) ? null : nowMin + e.etaSec / 60,
-      main: main, at: at, badges: [],
+      main: left, at: at, badges: [],
       term: term, termLabel: term ? term + '행' : '',
-      loc: a.arvlMsg3 ? fmtArrvlMsg(a.arvlMsg3) : '', next: '', msg: '',
+      loc: loc, next: '', msg: '',
       age: '', ageSec: Math.max(0, Math.round(e.ageSec || 0)),
-      trainNo: String(a.btrainNo || ''), barvl: liveNum(a.barvlDt), estimated: !!e.estimated,
+      trainNo: String(a.btrainNo || ''), barvl: liveNum(a.barvlDt), estimated: false,
       type: (a.btrainSttus && a.btrainSttus !== '일반') ? a.btrainSttus : ''
     };
   }
-  function liveRowFromSched(dep, nowMin) {
-    var sec = Math.max(0, (dep.min - nowMin) * 60);
-    var left = sec < 30 ? '곧 도착' : (Math.max(1, Math.round(sec / 60)) + '분 후');
-    return {
-      kind: 'sched', etaSec: Math.round(sec), atMin: dep.min,
-      main: left, at: hmOf(dep.min % 1440),
-      badges: [{ t: '시각표', c: 'sch' }],
-      term: dep.term || '', termLabel: dep.term ? dep.term + '행' : '',
-      loc: '', next: '', msg: '', age: '', ageSec: null, type: ''
-    };
-  }
-  function liveRowEnded(firstText) {
-    return { kind: 'ended', etaSec: null, atMin: null, main: '운행 종료 · 첫차 ' + firstText, at: '',
-      badges: [], term: '', termLabel: '', loc: '', next: '', msg: '', age: '', ageSec: null, type: '' };
-  }
-  function liveSchedState(sch, side, nowMin) {
-    var arr = sch[side] || [];
-    if (!arr.length) return { state: 'none' };
-    var first = arr[0].min, last = arr[arr.length - 1].min;
-    if (nowMin < first - 0.5) return { state: 'before', firstMin: first };
-    if (nowMin > last + 0.5) return { state: 'ended' };
-    return { state: 'ok' };
-  }
-  function liveNextFirstMin(station, key, side, nowMs, clk) {
-    var nd = liveDayKindKst(clk.hour < 5 ? nowMs : nowMs + 86400000);
-    var sch2 = liveStationSchedule(station, key, nd);
-    var arr2 = sch2 && sch2[side];
-    if (arr2 && arr2.length) return arr2[0].min;
-    return null;
-  }
-  /* 한 노선·방향의 시각표 기준 다음 열차(2~3대) 또는 '운행 종료 · 첫차' 그룹 */
-  function liveSchedGroupFor(station, lk, side, nowMs, clk, opts) {
-    opts = opts || {};
-    if (!lk || !side) return null;
-    var sch = liveStationSchedule(station, lk, clk.day);
-    if (!sch) return null;
-    var key = sch.key;
-    var arr = sch[side] || [];
-    if (!arr.length) return null;
-    var st = liveSchedState(sch, side, clk.nowMin);
-    var word = liveSideWord(key, side) || liveSideWord(lk, side) || '';
-    var termName = arr[0].term;
-    if (st.state === 'ok') {
-      for (var i = 0; i < arr.length; i++) if (arr[i].min >= clk.nowMin + 0.15) { termName = arr[i].term; break; }
-    }
-    var dest = (termName || (side === 'toEnd' ? sch.names[sch.names.length - 1] : sch.names[0])) + ' 방면';
-    var g = { lk: liveCanonKey(lk), dir: word, dest: dest, source: 'sched', ended: false, firstText: '', rows: [], side: side };
-    if (st.state === 'ok') {
-      var count = opts.count || 3;
-      var from = (opts.afterMin != null) ? opts.afterMin : (clk.nowMin + 0.15);
-      var picked = arr.filter(function (x) { return x.min >= from - 0.001; }).slice(0, count);
-      if (picked.length) { g.rows = picked.map(function (d) { return liveRowFromSched(d, clk.nowMin); }); return g; }
-    }
-    var fm = (st.state === 'before') ? st.firstMin : liveNextFirstMin(station, key, side, nowMs, clk);
-    if (fm == null) return null;
-    g.ended = true;
-    g.firstText = hmOf(fm % 1440);
-    g.rows = [liveRowEnded(g.firstText)];
-    return g;
-  }
-  function liveSchedSupplements(station, lk, side, nowMs, clk, afterMin, count) {
-    var sch = liveStationSchedule(station, lk, clk.day);
-    if (!sch) return [];
-    var arr = sch[side] || [], picked = [];
-    for (var i = 0; i < arr.length && picked.length < count; i++) if (arr[i].min >= afterMin) picked.push(arr[i]);
-    return picked.map(function (d) { return liveRowFromSched(d, clk.nowMin); });
-  }
 
-  /* ── 하이브리드 모델: 실시간 rows + 역 → 화면에 그릴 그룹 목록 ──
+  /* ── 실시간 도착 모델 (2026-12-29) — 실시간 API 응답만. 시각표 보충·추정·폴백 없음 ──
      각 row: { kind, main, at, badges, term, termLabel, loc, age, msg, type, etaSec }
-     각 group: { lk, dir, dest, source:'live'|'sched', ended, firstText, rows, side }
+     각 group: { lk, dir, dest, source:'live', ended:false, rows, side }
      · 도달 불가 회차(단거리 종착) 열차는 거른다 (liveRowReachable).
-     · 같은 updnLine 안에 행선지가 섞이면 행마다 'XX행' 배지를 두고,
-       그룹 헤더는 한 종착역으로 덮지 않고 방면(다음 역) 기준으로 쓴다. */
+     · recptnDt 가 LIVE_STALE_SEC(180초) 를 넘은 행은 버린다 — 시각표·'수신 지연'으로 대신 채우지 않는다.
+     · 실시간 행이 하나도 없으면 groups 는 빈 배열 → 화면은 '실시간 정보 없음'만 보여 준다. */
   function liveHybridModel(station, arrivals, nowMs, opts) {
     opts = opts || {};
     if (nowMs == null) nowMs = liveNowMs();
@@ -16148,11 +16000,11 @@ var CURVE = (function () {
       var info0 = (lk && station) ? liveLineAt(lk, station) : null;
       if (!liveRowReachable(info0, a)) return;        /* 지축의 구파발행처럼 이 역에 오지 않는 회차 열차 제외 */
       var sig = lid + '|' + dir;
-      if (!(sig in idx)) { idx[sig] = out.length; out.push({ lid: lid, lk: lk, dir: dir, fresh: [], stale: [] }); }
+      if (!(sig in idx)) { idx[sig] = out.length; out.push({ lid: lid, lk: lk, dir: dir, fresh: [] }); }
       var e = liveArrivalEta(a, nowMs, fbWhen, (station && lk) ? { station: station, lk: lk } : null);
       e.raw = a;
-      if (e.gone) return;
-      if (e.stale) out[idx[sig]].stale.push(e); else out[idx[sig]].fresh.push(e);
+      if (e.gone || e.stale) return;                  /* 만료된 행은 표시하지 않는다 */
+      out[idx[sig]].fresh.push(e);
     });
     function byEta(x, y) {
       var ex = (x.etaSec == null) ? 1e9 : x.etaSec, ey = (y.etaSec == null) ? 1e9 : y.etaSec;
@@ -16168,59 +16020,17 @@ var CURVE = (function () {
       if (mm) return mm[1].replace(/\(급행\)\s*$/, '').trim() + ' 방면';
       return terms.length ? terms.join('·') + '행' : '';
     }
-    var groups = [], cover = {}, added = {};
-    function markCover(lk, side) {
-      if (!lk) return;
-      if (!cover[lk]) cover[lk] = {};
-      if (side) cover[lk][side] = true;
-      else { cover[lk].toEnd = true; cover[lk].toStart = true; }
-    }
+    var groups = [];
     out.forEach(function (g) {
+      if (!g.fresh.length) return;
       g.fresh.sort(byEta);
-      g.stale.sort(function (x, y) { return x.ageSec - y.ageSec; });
       var lk = g.lk;
       var info = (lk && station) ? liveLineAt(lk, station) : null;
-      if (g.fresh.length) {
-        var side = info ? liveSideOfRow(info, g.fresh[0].raw) : null;
-        var rows = g.fresh.slice(0, 3).map(function (e) { return liveRowFromEta(e, clk.nowMin); });
-        if (g.fresh.length === 1 && info && lk && side) {
-          var etaMin = (g.fresh[0].etaSec == null) ? 0 : g.fresh[0].etaSec / 60;
-          var sup = liveSchedSupplements(station, lk, side, nowMs, clk, clk.nowMin + etaMin + 2, 2);
-          if (sup.length) rows = rows.concat(sup);
-        }
-        var dest0 = liveGroupDest(rows, g.fresh[0].raw);
-        groups.push({ lk: lk, lid: g.lid, dir: g.dir, dest: dest0, source: 'live', ended: false, rows: rows, side: side });
-        markCover(lk, side);
-        return;
-      }
-      if (g.stale.length) {
-        var side2 = info ? liveSideOfRow(info, g.stale[0].raw) : null;
-        var sg = (lk && side2) ? liveSchedGroupFor(station, lk, side2, nowMs, clk, { count: 3 }) : null;
-        if (sg) {
-          if (!sg.dir && g.dir) sg.dir = g.dir;
-          sg.source = 'sched';
-          groups.push(sg); markCover(lk, side2); added['s|' + liveCanonKey(lk) + '|' + side2] = 1;
-          return;
-        }
-        /* 2026-12-29 — 3분 넘은 '수신 지연' 줄은 그리지 않는다(사용자: "지연데이터도 계속 있고").
-           실시간 자료가 없는 방면은 아래 시각표 보충이 '시각표' 배지로 채운다. */
-      }
+      var side = info ? liveSideOfRow(info, g.fresh[0].raw) : null;
+      var rows = g.fresh.slice(0, 3).map(function (e) { return liveRowFromEta(e, clk.nowMin); });
+      var dest0 = liveGroupDest(rows, g.fresh[0].raw);
+      groups.push({ lk: lk, lid: g.lid, dir: g.dir, dest: dest0, source: 'live', ended: false, rows: rows, side: side });
     });
-    /* 실시간에 없는 노선·방면(미제공 노선·정체 방향·빈 응답)은 내장 시각표로 채운다 */
-    if (station) {
-      var slines = liveStationLineKeys(station);
-      slines.forEach(function (sl) {
-        var clk_lk = sl.lk;
-        ['toEnd', 'toStart'].forEach(function (sd) {
-          if (cover[clk_lk] && cover[clk_lk][sd]) return;
-          if (added['s|' + clk_lk + '|' + sd]) return;
-          var g2 = liveSchedGroupFor(station, clk_lk, sd, nowMs, clk, { count: 3 });
-          if (!g2) return;
-          added['s|' + clk_lk + '|' + sd] = 1;
-          groups.push(g2);
-        });
-      });
-    }
     /* 방향 그룹 순서 고정 — 새로고침마다 응답 순서·도착 임박 순으로 상행↔하행(내선↔외선)이 바뀌지 않게
        ① 노선 순서 → ② 상행·내선=0 · 하행·외선=1 · 그 외=2 → ③ 방향·방면명 가나다순 보조 */
     function liveDirRank(dir) {
@@ -16260,7 +16070,7 @@ var CURVE = (function () {
     var e = liveArrivalEta(a, Date.now());
     return (e.etaSec == null) ? 999999 : e.etaSec;
   }
-  /* 미니앱 실시간 도착 HTML — 하이브리드 모델(실시간+시각표)을 그대로 그린다. data.groups 가 비어도 시각표로 채운다. */
+  /* 실시간 도착 HTML — 실시간 API 행만. 시각표 보충·폴백 없음. groups 가 비면 '' 를 돌려준다. */
   function liveRowsHTML(data, station) {
     var name = station || (data && data.station) || '';
     var nowMs = liveNowMs();
@@ -16283,17 +16093,16 @@ var CURVE = (function () {
       });
     }
     var model = liveHybridModel(name, arr, nowMs, { fallbackWhen: fbWhen });
+    liveArrClockPrune(nowMs);
     if (!model.groups.length) return '';
     return model.groups.map(function (g) {
       var rowsHtml = g.rows.map(function (r) {
-        if (r.kind === 'ended') return '<span class="lv lvEnd"><b>' + esc(r.main) + '</b></span>';
-        return '<span class="lv' + (r.kind === 'sched' ? ' lvSchRow' : '') + '">' +
+        return '<span class="lv">' +
           (r.termLabel ? '<em class="lvTerm">' + esc(r.termLabel) + '</em>' : '') +
           '<b>' + esc(r.main) + '</b>' +
           (r.at ? '<i>' + esc(r.at) + '</i>' : '') +
           (r.loc ? '<i class="lvNext">' + esc(r.loc) + '</i>' : '') +
           (r.msg ? '<i class="lvNext">' + esc(r.msg) + '</i>' : '') +
-          r.badges.map(function (b) { return '<em class="lvSrc ' + b.c + '">' + esc(b.t) + '</em>'; }).join('') +
           (r.type ? '<em>' + esc(r.type) + '</em>' : '') +
           '</span>';
       }).join('');
@@ -16302,6 +16111,14 @@ var CURVE = (function () {
         (g.dir ? '<b>' + esc(g.dir) + '</b>' : '') + (g.dest ? '<span>' + esc(g.dest) + '</span>' : '') +
         '</div><div class="liveTimes">' + rowsHtml + '</div></div>';
     }).join('');
+  }
+  /* 실시간 도착이 비었을 때의 한 줄 안내 — 까닭을 사실대로만 적는다(시각표로 대신 채우지 않는다). */
+  function liveNoDataText(d, okData) {
+    var r = d && d.reason;
+    if (r === 'quota_limited' || r === 'quota_daily') return '실시간 정보 없음 · 서울시 실시간 지하철 API 일일 호출 한도 초과';
+    if (!okData) return '실시간 정보 없음 · 연결 실패';
+    if (r === 'upstream_error' || r === 'relay_error') return '실시간 정보 없음 · 실시간 서버 연결 실패';
+    return '실시간 정보 없음';
   }
   function loadArrivals(name, force) {
     var host = $('#shLive');
@@ -16317,11 +16134,11 @@ var CURVE = (function () {
       var body = liveRowsHTML(okData ? d : { station: name, groups: [] }, name);
       var shEl = $('#sheet'), keepTop = shEl ? shEl.scrollTop : 0;
       if (!body) {
-        host.innerHTML = '<div class="liveHead2">실시간 도착<em>지금은 표시할 열차가 없어요</em></div>';
+        host.innerHTML = '<div class="liveHead2">실시간 도착<em>' + esc(liveNoDataText(d, okData)) + '</em></div>';
         if (shEl && keepTop) shEl.scrollTop = keepTop;
         return;
       }
-      var note = okData ? ((d && d.fetched_label) || '') : '실시간 연결 실패 · 시각표 기준';
+      var note = okData ? ((d && d.fetched_label) || '') : '실시간 연결 실패';
       host.innerHTML = '<div class="liveHead2">실시간 도착' +
         '<button class="liveRefresh" data-live="' + esc(name) + '">새로고침</button>' +
         '<em>' + esc(note) + '</em></div>' + body;
@@ -16333,7 +16150,7 @@ var CURVE = (function () {
         if (t) clearTimeout(t);
         paint(d, !!(d && d.ok !== false));
         stopLive();
-        liveTimer = setTimeout(function () { var h = $('#shLive'); if (h) loadArrivals(name); }, 30000);
+        liveTimer = setTimeout(function () { var h = $('#shLive'); if (h) loadArrivals(name); }, 15000);
       })
       .catch(function () {
         if (t) clearTimeout(t);
@@ -16341,7 +16158,7 @@ var CURVE = (function () {
         if (!force && !host.firstChild) return;
         paint({ station: name, groups: [] }, false);
         stopLive();
-        liveTimer = setTimeout(function () { var h = $('#shLive'); if (h) loadArrivals(name); }, 30000);
+        liveTimer = setTimeout(function () { var h = $('#shLive'); if (h) loadArrivals(name); }, 15000);
       });
   }
 
@@ -16411,16 +16228,10 @@ var CURVE = (function () {
         var row = '<div class="lvR"><b>' + esc(s.name) + '</b>';
         if (!s.ok) return row + '<span class="lvNone">지금은 실시간 정보가 없어요</span></div>';
         var e = s.eta;
-        var schedTxt = s.board ? '시각표 ' + hmOf(s.board) : '';
         var liveTxt = e && e.at ? '실시간 ' + (e.min <= 0.6 ? '곧' : Math.round(e.min) + '분 후') + ' (' + hmOf(e.at) + ')' : (e ? esc(e.txt) : '');
         return row + '<span class="lvDir">' + esc(s.dir || '') + (s.hit ? '<i class="lvHit">내 방면</i>' : '') + '</span>' +
-          '<span class="lvAt">' + liveTxt + '</span>' +
-          (schedTxt ? '<span class="lvSch">' + schedTxt + '</span>' : '') + '</div>';
-      }).join('') +
-        (slots.some(function (s) { return s.eta && s.eta.at; })
-          ? '<p class="lvFine">실시간 도착 시각으로 다시 계산하면 약 <b>' +
-            hmOf(arrLiveEstimate(slots, j, sch, nowMin)) + '</b>에 도착해요. 시각표 기준 ' + hmOf(sch ? sch.arrive : nowMin) + '.</p>'
-          : '');
+          '<span class="lvAt">' + liveTxt + '</span></div>';
+      }).join('');
     }
     function arriveFromSlot(s, j2, sch2) {
       var e = s.eta;
@@ -16472,7 +16283,7 @@ var CURVE = (function () {
     });
     rliveTimer = setTimeout(function () {
       if (host.isConnected && state.screen === 'route') renderRouteLive(j, sch);
-    }, 30000);
+    }, 15000);
   }
 
   function stInfoHTML(name) {
@@ -17863,8 +17674,10 @@ var CURVE = (function () {
   var SVGNS = 'http://www.w3.org/2000/svg';
   var ML = { on: true, data: null, recs: [], updatedAt: 0, ttl: 120, err: '', fetchT: null,
     busy: false, tier: '', kBuilt: 0, els: [], st: [], stById: {}, pill: false, drawn: 0, frames: 0,
-    sel: null, tipX: 0, tipY: 0, curTrain: null, raf: 0, lastT: 0,
-    TAU_ANG: 0.42, GLIDE_MAX: 3, FOLLOW: 0.02 };
+    sel: null, tipX: 0, tipY: 0, curTrain: null, raf: 0, lastT: 0, cv: null, ctx: null, cw: 0, ch: 0, dpr: 1, sz: null,
+    TAU_ANG: 0.42, GLIDE_MAX: 4, FOLLOW: 0.02 };
+  var ML_GLIDE_SPD = 28;
+  function mlGlideDur(ad) { return Math.max(1.0, Math.min(120, ad * ML_GLIDE_SPD)); }
   function mlPx() { return 1 / (MAPS.main.k0 || LBL_K0); }
   function mlTier() { var w = $('#mapWrap'); return (w && w.getAttribute('data-lbltier')) || 'mid'; }
   function mlChipUpdate() {
@@ -17889,7 +17702,12 @@ var CURVE = (function () {
     ML.busy = true;
     fetch('api/positions?all=1').then(function (r) { return r.json(); }).then(function (d) {
       ML.busy = false;
-      if (!d || d.ok === false) { ML.err = '연결 실패'; mlChipUpdate(); mlScheduleNext(90); return; }
+      if (!d || d.ok === false) {
+        var ql0 = !!(d && (d.reason === 'quota_limited' || d.quotaLimited || d.reason === 'quota_daily'));
+        ML.err = ql0 ? '일일 한도 초과' : '연결 실패';
+        if (ql0) { ML.recs = []; ML.st = []; ML.stById = {}; mlClearCanvas(); }
+        mlChipUpdate(); mlScheduleNext(ql0 ? 600 : 90); return;
+      }
       ML.err = '';
       ML.data = d;
       ML.updatedAt = Date.parse(d.updatedAt) || Date.now();
@@ -17952,29 +17770,24 @@ var CURVE = (function () {
     if (!st.init || st.path !== rec.path || st.dir !== rec.dir) {
       st.u = u; st.path = rec.path; st.dir = rec.dir; st.g = null; st.init = true;
     } else if (st.g) {
-      /* 곡선 경로를 따라 이동 중 — 새 스냅샷으로 목표가 바뀌면 지금 표시 위치에서 다시 출발한다 */
+      /* 곡선 경로를 따라 이동 중 — 새 스냅샷으로 목표가 바뀌면 지금 표시 위치에서 다시 출발한다.
+         2026-12-29 — 0.9~3.5초 코사인 이징은 스냅샷이 건너뛴 1~3역을 한순간에 지나가 '순간이동'으로 보였다.
+         속도를 실제 열차 수준(1역 ≈ ML_GLIDE_SPD 초)으로 제한해 선로를 따라 꾸준히 따라잡게 한다. */
       var kk = (now - st.g.t0) / 1000 / st.g.dur;
-      var gp = st.g.from + (st.g.to - st.g.from) * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, kk))));
-      if (kk >= 1) {
-        st.g = null; st.u = gp;
-        var d1 = u - st.u;
-        if (Math.abs(d1) < ML.FOLLOW) st.u = u;
-        else if (Math.abs(d1) > ML.GLIDE_MAX) st.u = u;
-        else st.g = { from: st.u, to: u, t0: now, dur: Math.max(0.9, Math.min(3.5, 0.8 + 1.5 * Math.abs(d1))) };
-      } else if (Math.abs(u - st.g.to) > ML.FOLLOW) {
-        st.u = gp;
+      var gp = st.g.from + (st.g.to - st.g.from) * Math.min(1, Math.max(0, kk));
+      st.u = gp;
+      if (Math.abs(u - st.g.to) > ML.FOLLOW) {
         var d2 = u - st.u;
         if (Math.abs(d2) > ML.GLIDE_MAX) { st.g = null; st.u = u; }
-        else st.g = { from: st.u, to: u, t0: now, dur: Math.max(0.9, Math.min(3.5, 0.8 + 1.5 * Math.abs(d2))) };
-      } else {
-        st.g.to = u;
-        st.u = st.g.from + (u - st.g.from) * (0.5 - 0.5 * Math.cos(Math.PI * kk));
+        else st.g = { from: st.u, to: u, t0: now, dur: mlGlideDur(Math.abs(d2)) };
+      } else if (kk >= 1) {
+        st.u = st.g.to; st.g = null;
       }
     } else {
       var du = u - st.u, ad = Math.abs(du);
       if (ad < ML.FOLLOW) st.u = u;                          /* 평소 미세 이동은 그대로 따라간다 */
-      else if (ad > ML.GLIDE_MAX) st.u = u;                  /* 3역 넘는 큰 변화만 즉시 재배치 */
-      else st.g = { from: st.u, to: u, t0: now, dur: Math.max(0.9, Math.min(3.5, 0.8 + 1.5 * ad)) };
+      else if (ad > ML.GLIDE_MAX) st.u = u;                  /* 4역 넘는 데이터 공백만 즉시 재배치(그 전에 만료로 숨겨져 있던 열차) */
+      else st.g = { from: st.u, to: u, t0: now, dur: mlGlideDur(ad) };
     }
     var q = posCurveAt(rec, st.u);
     if (!q) { var xy0 = PROJ.ll(p.lat, p.lng); q = { x: xy0.x, y: xy0.y, ang: p.ang || 0 }; }
@@ -17991,24 +17804,106 @@ var CURVE = (function () {
     st.y = q.y + Math.cos(arL) * lw;
     return p;
   }
-  /* 한 프레임: 모든 열차의 목표를 갱신하고, 화면 안(+여유 30px)에 있는 열차만 transform 을 쓴다. */
+  /* 한 프레임: 화면(canvas)에 보이는 열차만 곡선 위 위치·각도로 그린다.
+     2026-12-29 — 열차마다 <g>(자식 6개)를 두고 매 프레임 setAttribute('transform') 하던 것을
+     캔버스 한 장에 그리기로 바꿨다(모바일 380대 = SVG 노드 2,280개 → 0개). 화면 밖 열차는 그리지 않는다. */
+  function mlCanvasEl(wrap) {
+    if (!wrap) return null;
+    var cv = wrap.querySelector('#liveCanvas');
+    if (!cv) {
+      cv = document.createElement('canvas');
+      cv.id = 'liveCanvas'; cv.className = 'liveCanvas';
+      var pan = wrap.querySelector('#mapPan');
+      if (pan && pan.parentNode === wrap) wrap.insertBefore(cv, pan.nextSibling);
+      else wrap.insertBefore(cv, wrap.firstChild);
+    }
+    return cv;
+  }
+  function mlCanvasSize(cv) {
+    var wrap = $('#mapWrap');
+    var w = (wrap && wrap.clientWidth) || 390, h = (wrap && wrap.clientHeight) || 520;
+    var dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);   /* 3x 화면도 캔버스는 2x 면 충분히 선명하고 픽셀 수는 절반 이하 */
+    var W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    ML.cw = w; ML.ch = h; ML.dpr = dpr; ML.cv = cv;
+    ML.ctx = cv.getContext('2d');
+  }
+  function mlClearCanvas() {
+    var cv = ML.cv;
+    if (!cv) { var wrap = $('#mapWrap'); if (wrap) cv = wrap.querySelector('#liveCanvas'); }
+    if (!cv) return;
+    var c = cv.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, cv.width, cv.height);
+  }
+  function mlRoundRect(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.closePath();
+  }
+  function mlTrainPath(ctx, W, H, sw) {
+    var xr = -W / 2 + sw / 2, xf = W / 2 - sw / 2, yt = -H / 2 + sw / 2, yb = H / 2 - sw / 2;
+    var rr = (yb - yt) / 2, nose = H * 0.62, nx = xf - nose;
+    ctx.beginPath();
+    ctx.moveTo(xr + rr, yt); ctx.lineTo(nx, yt); ctx.lineTo(xf, 0); ctx.lineTo(nx, yb); ctx.lineTo(xr + rr, yb);
+    ctx.arc(xr + rr, yt + rr, rr, Math.PI / 2, -Math.PI / 2, true);
+    ctx.closePath();
+  }
+  /* 확대 시 — 작은 전동차(흰 차체 + 호선색 뾰족 전두부 + 어두운 앞유리 + 뒤쪽 띠 + 그림자) */
+  function mlDrawTrain(ctx, x, y, ang, sz, col) {
+    var W = sz.W, H = sz.H, sw = sz.sw;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang * Math.PI / 180);
+    ctx.save(); ctx.translate(0.55, 0.85); ctx.fillStyle = 'rgba(13,26,43,.18)'; mlTrainPath(ctx, W, H, sw); ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#fff'; mlTrainPath(ctx, W, H, sw); ctx.fill();
+    var hw = H / 2 - sw / 2, xf = W / 2 - sw / 2, xr = -W / 2 + sw / 2, nose = H * 0.62, nx = xf - nose;
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(nx, -hw); ctx.lineTo(xf, 0); ctx.lineTo(nx, hw); ctx.closePath(); ctx.fill();
+    var li = W - 2 * sw, wi = H - 2 * sw, bh = Math.max(1.2, wi * 0.50), bw = Math.max(1.2, li * 0.26);
+    ctx.fillStyle = col; mlRoundRect(ctx, xr + sw + li * 0.10, -bh / 2, bw, bh, bh * 0.45); ctx.fill();
+    var ww = Math.max(1.2, li * 0.26), wh = Math.max(1.4, wi * 0.64);
+    ctx.fillStyle = '#1f2a3a'; mlRoundRect(ctx, nx - ww - sw * 0.35, -wh / 2, ww, wh, wh * 0.30); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = sw; ctx.lineJoin = 'round'; mlTrainPath(ctx, W, H, sw); ctx.stroke();
+    ctx.restore();
+  }
+  function mlDrawDot(ctx, x, y, r, sw, col) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.lineWidth = sw; ctx.strokeStyle = '#fff'; ctx.stroke();
+  }
   function mlRender(now, dt) {
-    var v = MAPS.main.view, k = v.k || LBL_K0;
-    var s = mapSize('main');
-    var pad = 30;
-    var xmin = (-pad - v.tx) / k, xmax = (s.w + pad - v.tx) / k;
-    var ymin = (-pad - v.ty) / k, ymax = (s.h + pad - v.ty) / k;
-    var recs = ML.recs, st = ML.st, pill = ML.pill, drawn = 0;
+    var v = MAPS.main.view, k = v.k || LBL_K0, tx = v.tx || 0, ty = v.ty || 0;
+    var cv = ML.cv;
+    if (!cv || !cv.isConnected) cv = mlCanvasEl($('#mapWrap'));
+    if (!cv) return;
+    var wrapEl = $('#mapWrap');
+    var cw = (wrapEl && wrapEl.clientWidth) || 390, ch = (wrapEl && wrapEl.clientHeight) || 520;
+    if (!ML.cw || ML.cw !== cw || ML.ch !== ch || !ML.ctx) mlCanvasSize(cv);
+    var ctx = ML.ctx, dpr = ML.dpr || 1;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var pad = 24, w = ML.cw, h = ML.ch;
+    var recs = ML.recs, st = ML.st, sz = mlSize(k), pill = sz.pill, drawn = 0;
+    ML.sz = sz; ML.pill = pill;
     for (var i = 0; i < recs.length; i++) {
       var q = st[i]; if (!q) continue;
+      /* 화면 밖으로 넉넉히(160px) 벗어난 열차는 이 프레임에서 위치 계산(posAt·곡선 탐색)을 건너뛴다 — 돌아오면 그때 맞춘다 */
+      if (q.init) {
+        var qsx = q.x * k + tx, qsy = q.y * k + ty;
+        if (qsx < -160 || qsx > w + 160 || qsy < -160 || qsy > h + 160) { q.on = false; continue; }
+      }
       var pp = mlStepTrain(recs[i], q, now, dt);
       if (pp.stale || q.show === false) { q.on = false; continue; }
-      if (q.x < xmin || q.x > xmax || q.y < ymin || q.y > ymax) { q.on = false; continue; }
-      var el = q.el; if (!el) continue;
-      var tr = 'translate(' + q.x.toFixed(2) + ' ' + q.y.toFixed(2) + ')' +
-        (pill ? ' rotate(' + q.ang.toFixed(1) + ')' : '');
-      if (tr !== q.tr) { el.setAttribute('transform', tr); q.tr = tr; }
-      q.on = true; drawn++;
+      var sx = q.x * k + tx, sy = q.y * k + ty;
+      if (sx < -pad || sx > w + pad || sy < -pad || sy > h + pad) { q.on = false; continue; }
+      q.sx = sx; q.sy = sy; q.on = true; drawn++;
+      var col = lineColor(recs[i].path);
+      if (pill) mlDrawTrain(ctx, sx, sy, q.ang, sz, col);
+      else mlDrawDot(ctx, sx, sy, sz.R, sz.sw, col);
     }
     ML.drawn = drawn;
   }
@@ -18016,8 +17911,8 @@ var CURVE = (function () {
     ML.raf = 0;
     if (!ML.on || !ML.recs.length) return;
     if (typeof document !== 'undefined' && document.hidden) return;
-    var g = document.querySelector('#liveTrains');
-    if (!g || !g.isConnected) return;          /* 경로 화면 등으로 지도가 사라지면 루프 정지 */
+    var cv = ML.cv;
+    if (!cv || !cv.isConnected) return;          /* 경로 화면 등으로 지도가 사라지면 루프 정지 */
     var now = Date.now();
     var dt = ML.lastT ? Math.min(0.1, Math.max(0, (now - ML.lastT) / 1000)) : 0;
     ML.lastT = now;
@@ -18029,8 +17924,7 @@ var CURVE = (function () {
     if (ML.raf || typeof requestAnimationFrame !== 'function') return;
     if (!ML.on || !ML.recs.length) return;
     if (typeof document !== 'undefined' && document.hidden) return;
-    var g = document.querySelector('#liveTrains');
-    if (!g || !g.isConnected) return;
+    if (!ML.cv || !ML.cv.isConnected) return;
     ML.lastT = 0;
     ML.raf = requestAnimationFrame(mlFrame);
   }
@@ -18038,87 +17932,24 @@ var CURVE = (function () {
     if (ML.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(ML.raf);
     ML.raf = 0;
   }
-  /* 데이터가 바뀌거나 확대 단계(tier)·배율이 바뀔 때만 SVG 노드를 만들고, 매 프레임 위치·각도만 옮긴다.
-     아이콘 크기는 화면 픽셀 기준으로 정한 뒤 팬 층 배율 k로 나눠 지도 좌표에 둔다 →
-     어느 배율에서도 카카오맵처럼 작고 또렷하게 보인다. */
+  /* 스냅샷이 들어올 때만: 캔버스를 확보·크기 갱신하고, 같은 열차(id)의 표시 상태를 이어받는다.
+     아이콘 크기는 화면 픽셀 기준(mlSize(k))이라 확대·축소 때 노드를 다시 만들 필요가 없다. */
   function mlPaint(force) {
-    var svg = $('#mapSvg');
-    if (!svg) return;
-    var g = svg.querySelector('#liveTrains');
-    if (!g) {
-      g = document.createElementNS(SVGNS, 'g');
-      g.setAttribute('id', 'liveTrains'); g.setAttribute('class', 'liveTrains');
-      svg.appendChild(g);
-      force = true;
-    }
-    /* 노선·역 점 위, 역명(.labels)·마커(.marks) 아래에 둔다 — 역명이 열차 아이콘에 가리지 않게 */
-    var layer = svg.querySelector('#mapLayer');
-    var labels = layer && layer.querySelector('.labels');
-    if (layer && (g.parentNode !== layer || (labels && g.nextElementSibling !== labels))) {
-      if (labels && labels.parentNode === layer) layer.insertBefore(g, labels);
-      else layer.appendChild(g);
-    }
-    if (!ML.on) { g.style.display = 'none'; mlStopLoop(); return; }
-    g.style.display = '';
+    var wrap = $('#mapWrap');
+    if (!wrap) return;
+    var oldG = wrap.querySelector('#liveTrains'); if (oldG && oldG.parentNode) oldG.parentNode.removeChild(oldG);
+    var cv = mlCanvasEl(wrap);
+    if (!cv) return;
+    if (!ML.on) { mlClearCanvas(); mlStopLoop(); return; }
+    mlCanvasSize(cv);
     var k = (MAPS.main.view && MAPS.main.view.k) || LBL_K0;
-    var tier = mlTier();
-    var u = 1 / k;                           /* 화면 1px에 해당하는 지도 좌표 */
-    if (force || ML.tier !== tier || ML.els.length !== ML.recs.length || !(ML.kBuilt > 0) || Math.abs(k / ML.kBuilt - 1) > 0.035) {
-      ML.tier = tier; ML.kBuilt = k;
-      var sz = mlSize(k), out = [], sw = sz.sw * u;
-      ML.pill = sz.pill;
-      ML.laneW = (sz.lane || 0) * u;             /* 차선 반폭(지도 단위) */
-      if (sz.pill) {
-        /* 작은 전동차 — +x(진행 방향)가 뾰족한 전두부(호선 색 코) + 그 뒤 어두운 앞유리, 뒤쪽에 호선 색 띠,
-           흰 차체 + 호선 색 테두리 + 살짝 그림자. 앞머리를 뾰족하게 해 반대 방향과 한눈에 구분된다. */
-        var L = sz.W * u, Wd = sz.H * u, swpp = sz.sw * u;
-        var xr = -L / 2 + swpp / 2, xf = L / 2 - swpp / 2;      /* 뒤 끝·앞 끝(테두리 중심선) */
-        var yt = -Wd / 2 + swpp / 2, yb = Wd / 2 - swpp / 2;
-        var bh = yb - yt, rr = bh / 2;
-        var nose = Wd * 0.62, nx = xf - nose;                   /* 뾰족한 앞머리 길이·시작점 */
-        var li = L - 2 * swpp, wi = Wd - 2 * swpp;              /* 테두리 안쪽 길이·폭 */
-        var bodyD = 'M' + (xr + rr).toFixed(2) + ' ' + yt.toFixed(2) +
-          ' L' + nx.toFixed(2) + ' ' + yt.toFixed(2) +
-          ' L' + xf.toFixed(2) + ' 0' +
-          ' L' + nx.toFixed(2) + ' ' + yb.toFixed(2) +
-          ' L' + (xr + rr).toFixed(2) + ' ' + yb.toFixed(2) +
-          ' A' + rr.toFixed(2) + ' ' + rr.toFixed(2) + ' 0 0 1 ' + (xr + rr).toFixed(2) + ' ' + yt.toFixed(2) + ' Z';
-        var noseD = 'M' + nx.toFixed(2) + ' ' + yt.toFixed(2) +
-          ' L' + xf.toFixed(2) + ' 0' +
-          ' L' + nx.toFixed(2) + ' ' + yb.toFixed(2) + ' Z';
-        var bandW = li * 0.26, bandH = wi * 0.50, bandX = -L / 2 + swpp + li * 0.10, bandY = -bandH / 2;
-        var winW = li * 0.26, winH = wi * 0.64, winX = nx - winW - swpp * 0.35, winY = -winH / 2, winR = winH * 0.30;
-        var shx = 0.55 * u, shy = 0.85 * u;
-        for (var i = 0; i < ML.recs.length; i++) {
-          var rec = ML.recs[i], col = lineColor(rec.path);
-          out.push('<g class="ltr ltrTrain" data-train="' + esc(rec.id) + '">' +
-            '<path class="ltrSh" d="' + bodyD + '" transform="translate(' + shx.toFixed(2) + ' ' + shy.toFixed(2) + ')" fill="rgba(13,26,43,.20)"/>' +
-            '<path class="ltrBody" d="' + bodyD + '" fill="#fff"/>' +
-            '<path class="ltrNose" d="' + noseD + '" fill="' + col + '"/>' +
-            '<rect class="ltrBand" x="' + bandX.toFixed(2) + '" y="' + bandY.toFixed(2) + '" width="' + bandW.toFixed(2) + '" height="' + bandH.toFixed(2) +
-              '" rx="' + (bandH * 0.45).toFixed(2) + '" fill="' + col + '"/>' +
-            '<rect class="ltrWin" x="' + winX.toFixed(2) + '" y="' + winY.toFixed(2) + '" width="' + winW.toFixed(2) + '" height="' + winH.toFixed(2) +
-              '" rx="' + winR.toFixed(2) + '" fill="#1f2a3a"/>' +
-            '<path class="ltrEdge" d="' + bodyD + '" fill="none" stroke="' + col + '" stroke-width="' + swpp.toFixed(2) + '" stroke-linejoin="round"/></g>');
-        }
-      } else {
-        var R = sz.R * u;
-        for (var i2 = 0; i2 < ML.recs.length; i2++) {
-          var rec2 = ML.recs[i2], col2 = lineColor(rec2.path);
-          out.push('<circle class="ltr ltrDot" data-train="' + esc(rec2.id) + '" r="' + R.toFixed(2) + '" fill="' + col2 + '" stroke="#fff" stroke-width="' + sw.toFixed(2) + '"/>');
-        }
-      }
-      g.innerHTML = out.join('');
-      ML.els = Array.prototype.slice.call(g.children);
-    }
-    /* 노드-열차 연결: 같은 열차(id)는 이전 상태(목표·offset·각도)를 이어받아
-       새 스냅샷이 들어와도 끊기지 않고 offset 감쇠로 따라잡는다. */
+    var sz = mlSize(k);
+    ML.sz = sz; ML.pill = sz.pill;
+    ML.laneW = (sz.lane || 0) / k;             /* 차선 반폭(지도 단위) */
     var st = [], byId = {};
     for (var j = 0; j < ML.recs.length; j++) {
       var rec3 = ML.recs[j];
-      var q2 = ML.stById[rec3.id] || { u: 0, path: '', dir: 0, g: null, x: 0, y: 0, ang: 0, hasAng: false, init: false, tr: '', show: true, el: null };
-      var el = ML.els[j] || null;
-      if (q2.el !== el) { q2.el = el; q2.tr = ''; }
+      var q2 = ML.stById[rec3.id] || { u: 0, path: '', dir: 0, g: null, x: 0, y: 0, ang: 0, hasAng: false, init: false, show: true, on: false };
       st.push(q2); byId[rec3.id] = q2;
     }
     /* 새 스냅샷에서 사라진 열차의 상태는 즉시 버린다 */
@@ -18176,7 +18007,7 @@ var CURVE = (function () {
       clearTimeout(ML.fetchT); ML.fetchT = null;
       mlStopLoop();
       mlTipHide();
-      var g = document.querySelector('#liveTrains'); if (g) g.style.display = 'none';
+      mlClearCanvas();
     } else {
       mlChipUpdate();
       mlFetch();
@@ -18258,7 +18089,7 @@ var CURVE = (function () {
       TT: (typeof TT !== 'undefined' ? TT : null), TT_META: (typeof TT_META !== 'undefined' ? TT_META : null),
       ttRow: ttRow, ttHas: ttHas, loadArrivals: loadArrivals, liveRowsHTML: liveRowsHTML,
       liveHybridModel: liveHybridModel, liveNowMs: liveNowMs, liveSvcClock: liveSvcClock,
-      liveStationSchedule: liveStationSchedule, liveLineAt: liveLineAt, liveLineRank: liveLineRank,
+      liveArrClockReset: liveArrClockReset, liveNoDataText: liveNoDataText, liveLineAt: liveLineAt, liveLineRank: liveLineRank,
       liveArrivalEta: liveArrivalEta, liveBuildGroups: liveBuildGroups, liveSegRemainSec: liveSegRemainSec,
       liveRowReachable: liveRowReachable, liveDedupeRows: liveDedupeRows, liveNamesOf: liveNamesOf, livePathSec: livePathSec,
       liveTermOfRow: liveTermOfRow, liveAgeText: liveAgeText,
@@ -19045,7 +18876,7 @@ var CURVE = (function () {
     LIVE.timer = setInterval(function () {
       if (!popup || !popup._open || popup._name !== name) { stopLive(); return; }
       drawLive();
-    }, 30000);
+    }, 15000);
   }
   /* 지금 스크롤되고 있는 상자 — PC 팝업은 .leaflet-popup-content, 폰 폭 카드는 #stInfo */
   /* 호선 정렬 순서 — 이 파일의 PC 쪽 실시간 도착 함수는 아래 스코프라 여기에 따로 둔다 */
@@ -19065,27 +18896,7 @@ var CURVE = (function () {
     return h || document.getElementById('ppLive');
   }
   function noKeyHTML(name) {
-    var now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
-    var seen = [], rows = [];
-    (M.ST[name] ? M.ST[name].lines : []).forEach(function (x) {
-      var lbl = lineLabel(x.line);
-      if (seen.indexOf(lbl) > -1) return;
-      seen.push(lbl);
-      var fl = M.firstLastAt(name, x.line, S.day);
-      if (!fl) return;
-      var hv = M.headwayAt(x.line, S.day, nowMin);
-      var w = M.waitFor(nowMin, hv, x.line);
-      var t = nowMin + w;
-      var svc = (t >= Math.min(fl.toEnd.first, fl.toStart.first)) && (t <= Math.max(fl.toEnd.last, fl.toStart.last));
-      rows.push('<div class="lvRow"><span class="lvL" style="--c:' + lineColor(x.line) + '">' + esc(lbl) + '</span>' +
-        (svc ? '<span class="lvN">' + (w < 1 ? '곧' : '약 ' + Math.round(w) + '분 후') + '</span><em>' + M.hmOf(t) + '</em>'
-             : '<span class="lvN dim">운행 시간 아님</span>') +
-        '<span class="lvB">배차 ' + Math.round(hv) + '분</span></div>');
-    });
-    return '<div class="lvH">실시간 도착<button class="lvKeyBtn" data-act="gokey">키 넣기</button></div>' +
-      (rows.length ? '<div class="lvEst">' + rows.join('') + '</div>' +
-        '<p class="lvFine">인증키가 없어 <b>첫차·막차·배차 기반 추정</b>만 보여 줍니다. 서울 열린데이터광장 무료 인증키를 넣으면 실제 도착 정보가 30초마다 갱신됩니다.</p>'
-        : '<p class="lvFine">이 역은 실시간 자료가 없습니다.</p>');
+    return '<div class="lvH">실시간 도착</div><p class="lvFine">실시간 정보 없음 · 실시간 중계 서버에 연결하지 못했어요.</p>';
   }
   /* 실시간 도착을 받아 오는 문 — ①중계(Worker) ②HTTPS 지원 서울 API ③시각표 추정 순.
      중계 주소는 아래 RELAY 상수나 localStorage('mh.relay')로 바꿀 수 있습니다.
@@ -19099,23 +18910,18 @@ var CURVE = (function () {
   function fmtArrvlMsg(s) {
     return String(s == null ? '' : s).replace(/\[(\d+)\]\s*번째\s*전역/g, '$1전역').replace(/(\d+)\s*번째\s*전역/g, '$1전역');
   }
-  /* ── 하이브리드 실시간 도착 렌더 (PC) — 실시간 + 내장 시각표 ─────
-     계산은 app.js(모바일과 같은 IIFE)의 liveHybridModel 이 맡고, 여기서는 HTML만 만든다.
-     · 실시간 정상: 실시간 열차(수신 시각 보정)를 우선하고 1대뿐이면 시각표 다음 열차를 '시각표' 배지로 보충
-     · 정체(3분 초과)·응답 없음·미제공 노선: 시각표 다음 열차 2~3대
-     · 운행 종료 시간대: '운행 종료 · 첫차 HH:MM' */
+  /* ── 실시간 도착 렌더 (PC) — 실시간 API 행만. 시각표 보충·폴백 없음 ─────
+     계산은 app.js(모바일과 같은 IIFE)의 liveHybridModel 이 맡고, 여기서는 HTML만 만든다. */
   function liveGroupsHTML(model) {
     if (!model || !model.groups || !model.groups.length) return '';
     return model.groups.map(function (g) {
       var rows = (g.rows || []).map(function (r) {
-        if (r.kind === 'ended') return '<span class="lvA lvEnd"><b>' + esc(r.main) + '</b></span>';
-        return '<span class="lvA' + (r.kind === 'sched' ? ' lvSchRow' : '') + '">' +
+        return '<span class="lvA">' +
           (r.termLabel ? '<em class="lvTerm">' + esc(r.termLabel) + '</em>' : '') +
           '<b>' + esc(r.main) + '</b>' +
           (r.at ? '<i>' + esc(r.at) + '</i>' : '') +
           (r.loc ? '<em>' + esc(r.loc) + '</em>' : '') +
           (r.msg ? '<em>' + esc(r.msg) + '</em>' : '') +
-          (r.badges || []).map(function (b) { return '<em class="lvSrc ' + b.c + '">' + esc(b.t) + '</em>'; }).join('') +
           (r.type ? '<em class="ty">' + esc(r.type) + '</em>' : '') +
           '</span>';
       }).join('');
@@ -19126,7 +18932,7 @@ var CURVE = (function () {
         '<span class="lvTimes">' + rows + '</span></div>';
     }).join('');
   }
-  function drawLive() {
+    function drawLive() {
     var name = LIVE.station, host = liveHost();
     if (!name || !host) return;
     var key = apiKey(), base = relayBase();
@@ -19140,14 +18946,13 @@ var CURVE = (function () {
         : 'https://swopenapi.seoul.go.kr/api/subway/' + encodeURIComponent(key) + '/json/realtimeStationArrival/0/100/' + encodeURIComponent(q);
     });
     var fetchOne = function (u) { return fetch(u).then(function (r) { return r.json(); }).catch(function () { return null; }); };
-    function paintSched(headEm, extraHtml) {
+    /* 2026-12-29 — 시각표 폴백 삭제. 실시간을 못 받으면 까닭만 적는다. */
+    function paintMsg(headEm, line) {
       var h2 = liveHost();
       if (!h2) return;
-      var model = M.liveHybridModel(name, [], M.liveNowMs(), {});
-      var body = liveGroupsHTML(model);
       var scEl = liveScrollHost(), keepTop = scEl ? scEl.scrollTop : 0;
       h2.innerHTML = '<div class="lvH">실시간 도착<button class="lvKeyBtn" data-act="lvrefresh">새로고침</button><em>' + esc(headEm) + '</em></div>' +
-        (extraHtml || '') + (body || '<p class="lvFine">지금은 표시할 열차가 없어요.</p>');
+        '<p class="lvFine">' + esc(line || '실시간 정보 없음') + '</p>';
       if (scEl && keepTop) scEl.scrollTop = keepTop;
       keepPopupInView();
     }
@@ -19155,21 +18960,25 @@ var CURVE = (function () {
       var h2 = liveHost();
       if (!h2) return;
       var nowMs = M.liveNowMs();
-      var good = parts.filter(function (d) { return d && Array.isArray(d.realtimeArrivalList); });
+      var good = parts.filter(function (d) { return d && Array.isArray(d.realtimeArrivalList) && d.reason !== 'quota_limited' && d.reason !== 'quota_daily' && d.code !== 'ERROR-337'; });
       if (!good.length) {
-        if (parts.every(function (d) { return !d; })) { paintSched('연결 실패 · 시각표 기준', ''); return; }
-        var errd = null;
+        if (parts.every(function (d) { return !d; })) { paintMsg('연결 실패', '실시간 정보 없음 · 실시간 서버에 연결하지 못했어요.'); return; }
+        var errd = null, qlim = false;
         parts.forEach(function (d) {
-          if (d && d.errorMessage && (String(d.errorMessage.code || '').indexOf('ERROR') === 0 || Number(d.errorMessage.status) !== 200)) errd = errd || d;
+          if (!d) return;
+          var code0 = d.code || (d.errorMessage && d.errorMessage.code) || '';
+          if (d.reason === 'quota_limited' || code0 === 'ERROR-337') { qlim = true; return; }
+          if ((code0 && String(code0).indexOf('ERROR') === 0) || (d.errorMessage && Number(d.errorMessage.status) !== 200)) errd = errd || d;
         });
+        if (qlim) { paintMsg('일일 한도 초과', '실시간 정보 없음 · 서울시 실시간 지하철 API 일일 호출 한도(1,000회)를 넘었어요. 자정에 다시 열려요.'); return; }
         if (errd) {
-          var em = errd.errorMessage, code = em.code || '';
-          var why = code === 'ERROR-338' ? '인증키가 올바르지 않거나 실시간 서비스 사용 신청이 안 돼 있어요.'
-            : code === 'ERROR-336' ? '요청 범위 오류예요.' : (em.message || '실시간 정보를 받지 못했어요.');
-          paintSched('실시간 오류 · 시각표 기준', '<p class="lvErr">' + esc(why) + '</p>');
+          var em = errd.errorMessage || errd, code = em.code || '';
+          var why = code === 'ERROR-338' ? '실시간 정보 없음 · 인증키가 올바르지 않거나 실시간 서비스 사용 신청이 안 돼 있어요.'
+            : code === 'ERROR-336' ? '실시간 정보 없음 · 요청 범위 오류예요.' : ('실시간 정보 없음 · ' + (em.message || '실시간 정보를 받지 못했어요.'));
+          paintMsg('실시간 오류', why);
           return;
         }
-        paintSched('시각표 기준', '');
+        paintMsg('실시간 정보 없음', '실시간 정보 없음 · 지금 이 역에 들어오는 열차 자료가 없어요.');
         return;
       }
       var list = [];
@@ -19183,15 +18992,15 @@ var CURVE = (function () {
       var model = M.liveHybridModel(name, list, nowMs, {});
       var body = liveGroupsHTML(model);
       if (!body) {
-        h2.innerHTML = '<div class="lvH">실시간 도착</div><p class="lvFine">지금은 표시할 열차가 없어요(최근 3분 안에 수신된 도착 정보가 없어요).</p>';
+        h2.innerHTML = '<div class="lvH">실시간 도착<button class="lvKeyBtn" data-act="lvrefresh">새로고침</button></div><p class="lvFine">실시간 정보 없음 · 최근 3분 안에 수신된 도착 정보가 없어요.</p>';
         return;
       }
       var scEl = liveScrollHost(), keepTop = scEl ? scEl.scrollTop : 0;
-      h2.innerHTML = '<div class="lvH">실시간 도착<button class="lvKeyBtn" data-act="lvrefresh">새로고침</button><em>30초마다 자동</em></div>' + body;
+      h2.innerHTML = '<div class="lvH">실시간 도착<button class="lvKeyBtn" data-act="lvrefresh">새로고침</button><em>15초마다 자동</em></div>' + body;
       if (scEl && keepTop) scEl.scrollTop = keepTop;      /* 보던 자리 그대로 */
       keepPopupInView();
     }).catch(function () {
-      paintSched('연결 실패 · 시각표 기준', '');
+      paintMsg('연결 실패', '실시간 정보 없음 · 실시간 서버에 연결하지 못했어요.');
     });
   }
 
@@ -19202,7 +19011,9 @@ var CURVE = (function () {
   var PCL = { on: true, data: null, recs: [], updatedAt: 0, ttl: 120, err: '', busy: false,
     fetchT: null, canvas: null, ctx: null, pts: [], hover: null, hoverCP: null, pinned: null, tip: null, tipHTML: '', pill: false,
     raf: 0, lastT: 0, st: [], stById: {}, frames: 0, drawn: 0,
-    TAU_ANG: 0.42, GLIDE_MAX: 3, FOLLOW: 0.02 };   /* strict: 노선 좌표 u 를 곡선(CURVE) 위에서 미끄러뜨린다 · 3역 넘는 변화만 즉시 재배치 */
+    TAU_ANG: 0.42, GLIDE_MAX: 4, FOLLOW: 0.02 };   /* strict: 노선 좌표 u 를 곡선(CURVE) 위에서 미끄러뜨린다 · 4역 넘는 데이터 공백만 즉시 재배치 */
+  var PCL_GLIDE_SPD = 28;   /* 초/역 — 스냅샷이 건너뛴 역을 따라 지나가는 속도(예전 0.9~3.5초 이징은 순간이동처럼 보였다) */
+  function pclGlideDur(ad) { return Math.max(1.0, Math.min(120, ad * PCL_GLIDE_SPD)); }
   function pclChipUpdate() {
     var b = document.getElementById('liveToggle'); if (!b) return;
     b.classList.toggle('on', !!PCL.on);
@@ -19252,7 +19063,12 @@ var CURVE = (function () {
     PCL.busy = true;
     fetch(base + '/api/positions?all=1').then(function (r) { return r.json(); }).then(function (d) {
       PCL.busy = false;
-      if (!d || d.ok === false) { PCL.err = '연결 실패'; pclChipUpdate(); pclScheduleNext(90); return; }
+      if (!d || d.ok === false) {
+        var pq = !!(d && (d.reason === 'quota_limited' || d.quotaLimited || d.reason === 'quota_daily'));
+        PCL.err = pq ? '일일 한도 초과' : '연결 실패';
+        if (pq) { PCL.recs = []; PCL.st = []; PCL.stById = {}; if (PCL.ctx && PCL.canvas) PCL.ctx.clearRect(0, 0, PCL.canvas.width, PCL.canvas.height); }
+        pclChipUpdate(); pclScheduleNext(pq ? 600 : 90); return;
+      }
       PCL.err = ''; PCL.data = d;
       PCL.updatedAt = Date.parse(d.updatedAt) || Date.now();
       PCL.ttl = Number(d.ttlSec || d.retryAfterSec || 120);
@@ -19301,29 +19117,24 @@ var CURVE = (function () {
     if (!st.init || st.path !== rec.path || st.dir !== rec.dir) {
       st.u = u; st.path = rec.path; st.dir = rec.dir; st.g = null; st.init = true; st.hasAng = false;
     } else if (st.g) {
-      /* 곡선 경로를 따라 이동 중 — 새 스냅샷으로 목표가 바뀌면 지금 표시 위치에서 다시 출발한다 */
+      /* 곡선 경로를 따라 이동 중 — 새 스냅샷으로 목표가 바뀌면 지금 표시 위치에서 다시 출발한다.
+         2026-12-29 — 0.9~3.5초 코사인 이징은 스냅샷이 건너뛴 1~3역을 한순간에 지나가 '순간이동'으로 보였다.
+         속도를 실제 열차 수준(1역 ≈ PCL_GLIDE_SPD 초)으로 제한해 선로를 따라 꾸준히 따라잡게 한다. */
       var kk = (now - st.g.t0) / 1000 / st.g.dur;
-      var gp = st.g.from + (st.g.to - st.g.from) * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, kk))));
-      if (kk >= 1) {
-        st.g = null; st.u = gp;
-        var d1 = u - st.u;
-        if (Math.abs(d1) < PCL.FOLLOW) st.u = u;
-        else if (Math.abs(d1) > PCL.GLIDE_MAX) st.u = u;
-        else st.g = { from: st.u, to: u, t0: now, dur: Math.max(0.9, Math.min(3.5, 0.8 + 1.5 * Math.abs(d1))) };
-      } else if (Math.abs(u - st.g.to) > PCL.FOLLOW) {
-        st.u = gp;
+      var gp = st.g.from + (st.g.to - st.g.from) * Math.min(1, Math.max(0, kk));
+      st.u = gp;
+      if (Math.abs(u - st.g.to) > PCL.FOLLOW) {
         var d2 = u - st.u;
         if (Math.abs(d2) > PCL.GLIDE_MAX) { st.g = null; st.u = u; }
-        else st.g = { from: st.u, to: u, t0: now, dur: Math.max(0.9, Math.min(3.5, 0.8 + 1.5 * Math.abs(d2))) };
-      } else {
-        st.g.to = u;
-        st.u = st.g.from + (u - st.g.from) * (0.5 - 0.5 * Math.cos(Math.PI * kk));
+        else st.g = { from: st.u, to: u, t0: now, dur: pclGlideDur(Math.abs(d2)) };
+      } else if (kk >= 1) {
+        st.u = st.g.to; st.g = null;
       }
     } else {
       var du = u - st.u, ad = Math.abs(du);
       if (ad < PCL.FOLLOW) st.u = u;                          /* 평소 미세 이동은 그대로 따라간다 */
-      else if (ad > PCL.GLIDE_MAX) st.u = u;                  /* 3역 넘는 큰 변화만 즉시 재배치 */
-      else st.g = { from: st.u, to: u, t0: now, dur: Math.max(0.9, Math.min(3.5, 0.8 + 1.5 * ad)) };
+      else if (ad > PCL.GLIDE_MAX) st.u = u;                  /* 4역 넘는 데이터 공백만 즉시 재배치(그 전에 만료로 숨겨져 있던 열차) */
+      else st.g = { from: st.u, to: u, t0: now, dur: pclGlideDur(ad) };
     }
     var q = M.posCurveAt(rec, st.u), ang;
     if (!q) { st.lat = p.lat; st.lng = p.lng; ang = p.ang || 0; }
