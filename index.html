@@ -12550,14 +12550,14 @@ var CURVE = (function () {
 
   /* ---------- 이름표 ↔ 노선 선분 (2026-12-29) ----------
      그려지는 노선 폴리라인(mapSegments)을 격자에 담아 두고, 이름표 상자와 겹치는 선분의 길이를 잽니다.
-     선 반폭(무임 5.6px→2.8, 유료 2.2px→1.1)과 글자 상자 여유 1.2px을 둘러 선이 글자를 1px도 스치지 않게 합니다. */
+     선 반폭(무임 5.6px→2.8, 유료 2.2px→1.1 로 배치 기준은 예전 굵은 선 그대로 — 실제 선은 2026-12-30에 3.3/1.35px로 얇아져 여유가 더 크다)과 글자 상자 여유 1.2px을 둘러 선이 글자를 1px도 스치지 않게 합니다. */
   var LBL_LINES = null;
   function lblLineIndex() {
     if (LBL_LINES) return LBL_LINES;
     var seg = mapSegments(), segs = [], grid = {}, CELL = 60;
     var src = seg.all || [];
     for (var i = 0; i < src.length; i++) {
-      var s = src[i], nums = s.d.match(/-?\d+(?:\.\d+)?/g) || [], hw = s.isFree ? 2.8 : 1.1;
+      var s = src[i], nums = s.d.match(/-?\d+(?:\.\d+)?/g) || [], hw = s.isFree ? 2.8 : 1.1;   /* 2026-12-30 — 자리 배치는 예전 굵은 선(5.6/2.2px) 반폭 기준 유지(검증된 배치 그대로, 가는 선에서 여유) */
       for (var j = 2; j + 1 < nums.length; j += 2) {
         var x1 = +nums[j - 2], y1 = +nums[j - 1], x2 = +nums[j], y2 = +nums[j + 1];
         var si = segs.length; segs.push([x1, y1, x2, y2, hw]);
@@ -12701,7 +12701,7 @@ var CURVE = (function () {
       if (!s.p) return;
       /* 부동산 지도： 매물·주요 환승역만 남겨 복잡함을 덜어 낸다 */
       if (opts.muted && m.labelOnly && m.labelOnly.indexOf(n) === -1 && s.priority !== 'major') return;
-      var r = (s.kind === 'none' ? 2.15 : 3.0) * px * dotK;
+      var r = (s.kind === 'none' ? 1.95 : 2.7) * px * dotK;     /* 2026-12-30 — 가는 선(3.3px)에 맞춘 역 점(3.0→2.7) */
       dots.push('<circle class="st st-' + s.kind + '" data-k="' + s.kind + '" cx="' + r1(s.p.x) + '" cy="' + r1(s.p.y) +
         '" r="' + r.toFixed(2) + '"' +
         (s.kind === 'none' ? '' : ' stroke="' + s.dotColor + '"') + '/>');
@@ -12807,11 +12807,12 @@ var CURVE = (function () {
     if (!wrap || !wrap.style || !wrap.style.setProperty) return;
     var k0 = m.k0 || LBL_K0;
     var muted = m.muted ? 1 : 0;
-    wrap.style.setProperty('--lw', ((muted ? 2.1 : 5.6) / k0) + 'px');     /* 무임 실선 */
-    wrap.style.setProperty('--lwp', ((muted ? 1.5 : 2.2) / k0) + 'px');    /* 타사 점선 */
-    wrap.style.setProperty('--csw', ((muted ? 0 : 8.6) / k0) + 'px');      /* 무임 테두리 */
-    wrap.style.setProperty('--csp', ((muted ? 0 : 4.6) / k0) + 'px');      /* 타사 테두리 */
-    wrap.style.setProperty('--sw', ((muted ? 1.2 : 1.9) / k0) + 'px');     /* 역 원 테두리 */
+    /* 2026-12-30 — 선 굵기 35~41% 축소: 무임 5.6→3.3 · 타사 2.2→1.35 · 흰 테두리 8.6→5.2 / 4.6→2.8 · 역 원 테두리 1.9→1.55 */
+    wrap.style.setProperty('--lw', ((muted ? 1.5 : 3.3) / k0) + 'px');     /* 무임 실선 */
+    wrap.style.setProperty('--lwp', ((muted ? 1.0 : 1.35) / k0) + 'px');   /* 타사 점선 */
+    wrap.style.setProperty('--csw', ((muted ? 0 : 5.2) / k0) + 'px');      /* 무임 테두리 */
+    wrap.style.setProperty('--csp', ((muted ? 0 : 2.8) / k0) + 'px');      /* 타사 테두리 */
+    wrap.style.setProperty('--sw', ((muted ? 1.1 : 1.55) / k0) + 'px');    /* 역 원 테두리 */
     wrap.style.setProperty('--lbl', ((m.fs || LBL_FS) / k0) + 'px');
     wrap.style.setProperty('--halo', (2.3 / k0) + 'px');
     wrap.style.setProperty('--hanedge', (1.1 / k0) + 'px');
@@ -13006,8 +13007,8 @@ var CURVE = (function () {
       if (!flat || flat.length < 4) return;
       var dd = 'M' + r1(flat[0]) + ' ' + r1(flat[1]);
       for (var i = 2; i < flat.length; i += 2) dd += 'L' + r1(flat[i]) + ' ' + r1(flat[i + 1]);
-      out.push('<path class="hlCase" d="' + dd + '" stroke-width="' + (11 * px).toFixed(2) + '"/>');
-      out.push('<path class="hlLine" d="' + dd + '" stroke="' + lineColor(lg.line) + '" stroke-width="' + (7 * px).toFixed(2) + '"/>');
+      out.push('<path class="hlCase" d="' + dd + '" stroke-width="' + (8.5 * px).toFixed(2) + '"/>');
+      out.push('<path class="hlLine" d="' + dd + '" stroke="' + lineColor(lg.line) + '" stroke-width="' + (4.8 * px).toFixed(2) + '"/>');
       lg.stations.forEach(function (n) {
         var p = ST[n] && ST[n].p;
         if (p) dots.push('<circle class="hlDot" cx="' + r1(p.x) + '" cy="' + r1(p.y) + '" r="' + (2.6 * px).toFixed(2) +
@@ -17840,15 +17841,18 @@ var CURVE = (function () {
   }
   /* 확대 배율 k(화면 1px 당 지도 좌표; 1 unit = 10m)에 맞춘 열차 아이콘의 화면(CSS px) 크기.
      · 축소(s<0.75): 초소형 점
-     · 확대: 노선 위를 미끄러지는 '작은 전동차' — 흰 차체 + 호선 색 테두리·띠 + 어두운 앞유리.
-       길이(진행 방향) 15.0~21.0px · 폭 8.1~10.0px 로 확대할수록 조금씩 커진다(화면 픽셀 기준 유지). */
+     · 확대: 노선 위를 미끄러지는 '긴 전동차' — 카카오맵처럼 길쭉한 차체(길이:폭 2.5~2.8:1)에
+       호선 색 차체 + 흰 테두리 + 흰 창문 3칸 + 어두운 앞유리.
+       2026-12-30 사용자 지시("선 굵기를 줄이고 지하철 모양을 더 키워" · "모양을 좀 길게 뽑으라니까 카카오맵처럼"):
+       길이 21.0~33.5px(예전 15.0~21.0 = ×1.40~1.60) · 폭 8.4~12.0px(예전 8.1~10.0). */
   function mlSize(k) {
     var s = k / MAIN_K0;                     /* 기준 배율(0.443) 대비 — 점 크기는 예전 그대로 */
     if (s >= 0.75) {
       var t = Math.max(0, Math.min(1, (k - 0.33) / (MAIN_KMAX - 0.33)));
-      var hh = 8.1 + 1.9 * t;
-      /* 차선 반폭 = 차체 반폭 + 1px → 반대 방향 열차와 사이가 2px 남아 두 줄로 또렷이 갈라진다 */
-      return { pill: true, W: 15.0 + 6.0 * t, H: hh, sw: 1.10 + 0.15 * t, lane: hh * 0.5 + 1.0 };
+      var hh = 8.4 + 3.6 * t;
+      /* 차선 반폭 = 차체 반폭 + 0.9px → 반대 방향 열차와 사이가 1.8px 남아 두 줄로 또렷이 갈라진다.
+         가는 선로(3.3px)의 반폭 1.65px 안쪽까지 차체가 살짝 걸터앉아 선로 위를 달리는 것으로 보인다. */
+      return { pill: true, W: 21.0 + 12.5 * t, H: hh, sw: 1.15 + 0.20 * t, lane: hh * 0.5 + 0.9 };
     }
     var Ro, sw;
     if (s < 0.42) {
@@ -17962,29 +17966,61 @@ var CURVE = (function () {
     ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
     ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.closePath();
   }
+  /* 카카오맵 스타일 전동차 외곽 — 뒤는 둥근 사각, 앞은 완만하게 좁아지는 유선형 노즈(진행 방향 = +x).
+     선(stroke) 반폭 sw/2 만큼 안쪽에 그린다(외곽선이 차지할 몫). */
   function mlTrainPath(ctx, W, H, sw) {
-    var xr = -W / 2 + sw / 2, xf = W / 2 - sw / 2, yt = -H / 2 + sw / 2, yb = H / 2 - sw / 2;
-    var rr = (yb - yt) / 2, nose = H * 0.62, nx = xf - nose;
+    var L = W / 2 - sw / 2, hw = H / 2 - sw / 2;
+    var rc = hw * 0.78;                                           /* 뒤 모서리 둥글기 */
+    var xr = -L, xf = L;
+    var nose = Math.min(L * 0.68, H * 1.12), nx = xf - nose;     /* 노즈 길이·시작점 */
+    var tw = hw * 0.34;                                           /* 앞코 반폭 */
     ctx.beginPath();
-    ctx.moveTo(xr + rr, yt); ctx.lineTo(nx, yt); ctx.lineTo(xf, 0); ctx.lineTo(nx, yb); ctx.lineTo(xr + rr, yb);
-    ctx.arc(xr + rr, yt + rr, rr, Math.PI / 2, -Math.PI / 2, true);
+    ctx.moveTo(xr + rc, -hw);
+    ctx.lineTo(nx - hw * 0.10, -hw);
+    ctx.bezierCurveTo(nx + nose * 0.34, -hw, xf - nose * 0.26, -hw * 0.98, xf - tw * 0.34, -tw);
+    ctx.quadraticCurveTo(xf + tw * 0.36, 0, xf - tw * 0.34, tw);
+    ctx.bezierCurveTo(xf - nose * 0.26, hw * 0.98, nx + nose * 0.34, hw, nx - hw * 0.10, hw);
+    ctx.lineTo(xr + rc, hw);
+    ctx.arc(xr + rc, hw - rc, rc, Math.PI / 2, Math.PI, false);          /* 뒤 아래 모서리 */
+    ctx.lineTo(xr, -(hw - rc));
+    ctx.arc(xr + rc, -(hw - rc), rc, Math.PI, Math.PI * 1.5, false);     /* 뒤 위 모서리 */
     ctx.closePath();
   }
-  /* 확대 시 — 작은 전동차(흰 차체 + 호선색 뾰족 전두부 + 어두운 앞유리 + 뒤쪽 띠 + 그림자) */
+  /* 확대 시 — 긴 전동차: 그림자 → 흰 테두리 → 호선색 차체 → 흰 창문 3칸 → 어두운 앞유리 → 뒤 연결부.
+     (2026-12-30 — 모바일 미니앱 · PC 웹 공통) */
   function mlDrawTrain(ctx, x, y, ang, sz, col) {
     var W = sz.W, H = sz.H, sw = sz.sw;
+    var rim = Math.max(1.05, sw * 0.95);            /* 흰 테두리 두께 */
+    var L2 = W / 2 - rim, hw2 = H / 2 - rim;        /* 차체(호선색) 반길이·반폭 */
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(ang * Math.PI / 180);
-    ctx.save(); ctx.translate(0.55, 0.85); ctx.fillStyle = 'rgba(13,26,43,.18)'; mlTrainPath(ctx, W, H, sw); ctx.fill(); ctx.restore();
-    ctx.fillStyle = '#fff'; mlTrainPath(ctx, W, H, sw); ctx.fill();
-    var hw = H / 2 - sw / 2, xf = W / 2 - sw / 2, xr = -W / 2 + sw / 2, nose = H * 0.62, nx = xf - nose;
-    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(nx, -hw); ctx.lineTo(xf, 0); ctx.lineTo(nx, hw); ctx.closePath(); ctx.fill();
-    var li = W - 2 * sw, wi = H - 2 * sw, bh = Math.max(1.2, wi * 0.50), bw = Math.max(1.2, li * 0.26);
-    ctx.fillStyle = col; mlRoundRect(ctx, xr + sw + li * 0.10, -bh / 2, bw, bh, bh * 0.45); ctx.fill();
-    var ww = Math.max(1.2, li * 0.26), wh = Math.max(1.4, wi * 0.64);
-    ctx.fillStyle = '#1f2a3a'; mlRoundRect(ctx, nx - ww - sw * 0.35, -wh / 2, ww, wh, wh * 0.30); ctx.fill();
-    ctx.strokeStyle = col; ctx.lineWidth = sw; ctx.lineJoin = 'round'; mlTrainPath(ctx, W, H, sw); ctx.stroke();
+    /* 살짝 그림자 */
+    ctx.save(); ctx.translate(0.6, 0.95); ctx.fillStyle = 'rgba(13,26,43,.22)'; mlTrainPath(ctx, W, H, 0); ctx.fill(); ctx.restore();
+    /* 흰 테두리(외곽) */
+    ctx.fillStyle = '#fff'; mlTrainPath(ctx, W, H, 0); ctx.fill();
+    /* 호선 색 차체 */
+    ctx.fillStyle = col; mlTrainPath(ctx, W - 2 * rim, H - 2 * rim, 0); ctx.fill();
+    /* 차체 안쪽 무늬 — 차체 모양대로 잘라 그린다 */
+    ctx.save();
+    mlTrainPath(ctx, W - 2 * rim, H - 2 * rim, 0);
+    ctx.clip();
+    var nose = Math.min(L2 * 0.62, H * 1.05), nx = L2 - nose;
+    var wH = Math.max(1.5, hw2 * 0.62), n = 3, gap = Math.max(0.9, H * 0.09);
+    var wS = -L2 + Math.max(2.4, H * 0.34), wE = nx - nose * 0.04;
+    var wW = Math.max(1.2, ((wE - wS) - gap * (n - 1)) / n);
+    ctx.fillStyle = 'rgba(255,255,255,.94)';
+    for (var i = 0; i < n; i++) {
+      mlRoundRect(ctx, wS + i * (wW + gap), -wH / 2, wW, wH, Math.min(wH * 0.34, wW * 0.36)); ctx.fill();
+    }
+    /* 앞유리 — 노즈의 좁아지는 단면을 가로지르는 어두운 띠(클립이 노즈 모양대로 잘라 준다) */
+    var xw0 = nx + nose * 0.20, xw1 = nx + nose * 0.54;
+    ctx.fillStyle = '#18222f';
+    mlRoundRect(ctx, xw0, -H, xw1 - xw0, H * 2, Math.min(2.0, (xw1 - xw0) * 0.42)); ctx.fill();
+    /* 뒤 연결부(차량 연결기) — 뒷끝 가운데 작은 흰 홈 */
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    mlRoundRect(ctx, -L2 - 1, -hw2 * 0.34, Math.max(1.4, H * 0.15), hw2 * 0.68, Math.min(1.0, H * 0.07)); ctx.fill();
+    ctx.restore();
     ctx.restore();
   }
   function mlDrawDot(ctx, x, y, r, sw, col) {
@@ -18004,7 +18040,7 @@ var CURVE = (function () {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var pad = 24, w = ML.cw, h = ML.ch;
+    var pad = 34, w = ML.cw, h = ML.ch;          /* 2026-12-30 — 길어진 차체(반길이 최대 17px)가 가장자리에서 잘리지 않게 24→34 */
     var recs = ML.recs, st = ML.st, sz = mlSize(k), pill = sz.pill, drawn = 0;
     ML.sz = sz; ML.pill = pill;
     for (var i = 0; i < recs.length; i++) {
@@ -18505,12 +18541,13 @@ var CURVE = (function () {
       var pts = (M.CURVE && M.CURVE.runLL(s.line, s.names)) || s.names.map(function (n) { return COORD[n]; }).filter(Boolean);
       if (!pts || pts.length < 2) return;
       if (s.free) {
-        L.polyline(pts, { color: '#ffffff', weight: 9.5, opacity: .92, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
-        L.polyline(pts, { color: c, weight: 4.9, opacity: .96, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
+        /* 2026-12-30 선 굵기 축소 — 무임 실선 4.9→3.0px · 흰 테두리 9.5→5.4px (모바일 3.3/5.2px에 맞춤) */
+        L.polyline(pts, { color: '#ffffff', weight: 5.4, opacity: .92, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
+        L.polyline(pts, { color: c, weight: 3.0, opacity: .96, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
       } else {
         /* 타사(불가) 구간 — 같은 호선 색이 은은하게 보이되 무임 실선과 확연히 구분되는 연한 점선 */
-        L.polyline(pts, { color: '#ffffff', weight: 5.6, opacity: .42, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
-        L.polyline(pts, { color: c, weight: 2.8, opacity: .58, dashArray: '5 5', lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
+        L.polyline(pts, { color: '#ffffff', weight: 3.0, opacity: .42, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
+        L.polyline(pts, { color: c, weight: 1.4, opacity: .58, dashArray: '5 5', lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.line);
       }
     });
     drawSharedCores();
@@ -18544,7 +18581,7 @@ var CURVE = (function () {
       var c = lineColor(under.line);
       var free = isPass(opOf(under.a, under.line)) && isPass(opOf(under.b, under.line));
       var corePts = (M.CURVE && M.CURVE.edgeLL(under.line, under.a, under.b)) || [pa, pb];
-      L.polyline(corePts, { color: c, weight: free ? 1.9 : 1.5, opacity: 1, lineCap: 'round', interactive: false }).addTo(layers.line);
+      L.polyline(corePts, { color: c, weight: free ? 1.3 : 1.0, opacity: 1, lineCap: 'round', interactive: false }).addTo(layers.line);
     });
   }
 
@@ -18572,7 +18609,7 @@ var CURVE = (function () {
       if (!ll) return;
       var st = M.ST[name];
       var mk = L.circleMarker(ll, {
-        radius: 3.4, color: M.stationColor(name), weight: 1.9,
+        radius: 3.0, color: M.stationColor(name), weight: 1.55,
         fillColor: '#ffffff', fillOpacity: 1, opacity: 1, bubblingMouseEvents: false
       });
       mk.bindTooltip(name, { direction: 'top', offset: [0, -6], className: 'stTip', opacity: 1 });
@@ -18627,7 +18664,7 @@ var CURVE = (function () {
     var seg = (M && M.mapSegments) ? M.mapSegments() : null, src = (seg && seg.all) || [];
     var segs = [], grid = {}, CELL = 0.0018;
     for (var i = 0; i < src.length; i++) {
-      var s0 = src[i], nums = s0.d.match(/-?\d+(?:\.\d+)?/g) || [], hw = s0.isFree ? 2.5 : 1.4;
+      var s0 = src[i], nums = s0.d.match(/-?\d+(?:\.\d+)?/g) || [], hw = s0.isFree ? 1.5 : 0.7;   /* 2026-12-30 — PC 선 3.0/1.4px의 반폭 */
       for (var j = 2; j + 1 < nums.length; j += 2) {
         var a = M.PROJ.un(+nums[j - 2], +nums[j - 1]), b = M.PROJ.un(+nums[j], +nums[j + 1]);
         var si = segs.length; segs.push([a[0], a[1], b[0], b[1], hw]);
@@ -19284,12 +19321,49 @@ var CURVE = (function () {
     }
     pclChipUpdate();
   }
-  /* 뾰족한 전두부 차체 경로 — 뒤는 반원, +x 앞은 뾰족한 코 */
-  function pclBodyPath(ctx, xr, xf, yt, yb, rr, nx) {
+  /* 카카오맵 스타일 전동차 외곽 — 모바일 mlTrainPath 와 같은 기하(뒤 둥근 사각 + 유선형 노즈, 진행 방향 +x) */
+  function pclTrainPath(ctx, W, H, sw) {
+    var L = W / 2 - sw / 2, hw = H / 2 - sw / 2;
+    var rc = hw * 0.78;                                           /* 뒤 모서리 둥글기 */
+    var xr = -L, xf = L;
+    var nose = Math.min(L * 0.68, H * 1.12), nx = xf - nose;     /* 노즈 길이·시작점 */
+    var tw = hw * 0.34;                                           /* 앞코 반폭 */
     ctx.beginPath();
-    ctx.moveTo(xr + rr, yt); ctx.lineTo(nx, yt); ctx.lineTo(xf, 0); ctx.lineTo(nx, yb); ctx.lineTo(xr + rr, yb);
-    ctx.arc(xr + rr, 0, rr, Math.PI / 2, Math.PI * 1.5, false);
+    ctx.moveTo(xr + rc, -hw);
+    ctx.lineTo(nx - hw * 0.10, -hw);
+    ctx.bezierCurveTo(nx + nose * 0.34, -hw, xf - nose * 0.26, -hw * 0.98, xf - tw * 0.34, -tw);
+    ctx.quadraticCurveTo(xf + tw * 0.36, 0, xf - tw * 0.34, tw);
+    ctx.bezierCurveTo(xf - nose * 0.26, hw * 0.98, nx + nose * 0.34, hw, nx - hw * 0.10, hw);
+    ctx.lineTo(xr + rc, hw);
+    ctx.arc(xr + rc, hw - rc, rc, Math.PI / 2, Math.PI, false);          /* 뒤 아래 모서리 */
+    ctx.lineTo(xr, -(hw - rc));
+    ctx.arc(xr + rc, -(hw - rc), rc, Math.PI, Math.PI * 1.5, false);     /* 뒤 위 모서리 */
     ctx.closePath();
+  }
+  /* PC 캔버스 전동차 — 그림자 → 흰 테두리 → 호선색 차체 → 흰 창문 3칸 → 어두운 앞유리 → 뒤 연결부 (모바일 mlDrawTrain 과 동일) */
+  function pclTrain(ctx, W, H, sw, col) {
+    var rim = Math.max(1.05, sw * 0.95);
+    var L2 = W / 2 - rim, hw2 = H / 2 - rim;
+    ctx.save(); ctx.translate(0.6, 0.95); ctx.fillStyle = 'rgba(13,26,43,.22)'; pclTrainPath(ctx, W, H, 0); ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#fff'; pclTrainPath(ctx, W, H, 0); ctx.fill();
+    ctx.fillStyle = col; pclTrainPath(ctx, W - 2 * rim, H - 2 * rim, 0); ctx.fill();
+    ctx.save();
+    pclTrainPath(ctx, W - 2 * rim, H - 2 * rim, 0);
+    ctx.clip();
+    var nose = Math.min(L2 * 0.62, H * 1.05), nx = L2 - nose;
+    var wH = Math.max(1.5, hw2 * 0.62), n = 3, gap = Math.max(0.9, H * 0.09);
+    var wS = -L2 + Math.max(2.4, H * 0.34), wE = nx - nose * 0.04;
+    var wW = Math.max(1.2, ((wE - wS) - gap * (n - 1)) / n);
+    ctx.fillStyle = 'rgba(255,255,255,.94)';
+    for (var i = 0; i < n; i++) {
+      pclRR(ctx, wS + i * (wW + gap), -wH / 2, wW, wH, Math.min(wH * 0.34, wW * 0.36)); ctx.fill();
+    }
+    var xw0 = nx + nose * 0.20, xw1 = nx + nose * 0.54;
+    ctx.fillStyle = '#18222f';
+    pclRR(ctx, xw0, -H, xw1 - xw0, H * 2, Math.min(2.0, (xw1 - xw0) * 0.42)); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    pclRR(ctx, -L2 - 1, -hw2 * 0.34, Math.max(1.4, H * 0.15), hw2 * 0.68, Math.min(1.0, H * 0.07)); ctx.fill();
+    ctx.restore();
   }
   /* 둥근 사각형 경로 (구형 Safari 호환용 직접 그리기) */
   function pclRR(ctx, x, y, w, h, r) {
@@ -19399,14 +19473,13 @@ var CURVE = (function () {
     Object.keys(PCL.stById).forEach(function (id) { if (!byId[id]) delete PCL.stById[id]; });
     PCL.st = sts; PCL.stById = byId;
     var z = map.getZoom();
-    /* 아이콘 크기는 화면 픽셀 기준. 축소(z<13.5)는 초소형 점, 확대는 작은 전동차(길이 15.0→21.0px·폭 8.1→10.0px).
-       최대 확대(z 21)까지도 화면에서 같은 크기로 또렷하게 유지된다. */
+    /* 아이콘 크기는 화면 픽셀 기준. 축소(z<13.5)는 초소형 점, 확대는 카카오맵처럼 길쭉한 전동차.
+       2026-12-30 — 모바일과 같은 비율(길이 21.0→33.5 × 폭 8.4→12.0px, 길이:폭 2.5→2.8:1)을 PC 화면에서 ×1.3. */
     var pill = z >= 13.5;
     var tP = pill ? Math.max(0, Math.min(1, (z - 13.5) / 6)) : 0;
-    /* PC 캔버스 전동차는 모바일 SVG(15.0→21.0 × 8.1→10.0px)보다 한 단계 크게 ×1.35
-       (20.25→28.35 × 10.94→13.50px) — 큰 화면에서 모양이 또렷이 읽히도록. 줌이 커질수록 조금씩 더 커진다. */
-    var PCL_SCALE = 1.35;
-    var pl0 = (15.0 + 6.0 * tP) * PCL_SCALE, pw0 = (8.1 + 1.9 * tP) * PCL_SCALE, swP = (1.10 + 0.15 * tP) * PCL_SCALE;
+    /* PC 캔버스 전동차 = 모바일 크기 ×1.3 (27.3→43.55 × 10.92→15.6px) */
+    var PCL_SCALE = 1.3;
+    var pl0 = (21.0 + 12.5 * tP) * PCL_SCALE, pw0 = (8.4 + 3.6 * tP) * PCL_SCALE, swP = (1.15 + 0.20 * tP) * PCL_SCALE;
     var Ro = z < 8.5 ? 1.45 : z < 10 ? 1.8 : z < 11.5 ? 2.2 : z < 12.5 ? 2.55 : 2.95;   /* 점 외곽 반지름 */
     var swD = z < 10 ? 0.85 : 1.05;
     var Rd = Ro - swD / 2;
@@ -19420,7 +19493,7 @@ var CURVE = (function () {
       var arP = (st.qang != null ? st.qang : (st.ang || 0)) * Math.PI / 180;   /* 차선 오프셋은 곡선 접선 기준 */
       var rotP = (st.ang || 0) * Math.PI / 180;                                 /* 아이콘 회전은 스무딩된 각도 */
       /* 차선 분리 — 진행 방향의 오른쪽 수직벡터(-sin, cos) 쪽으로 비켜 그린다. 방향이 반대면 반대 차선. */
-      var laneP = pill ? (pw0 * 0.5 + 1.4) : (Ro * 0.85 * Math.max(0.2, Math.min(1, (z - 8) / 5.5)));
+      var laneP = pill ? (pw0 * 0.5 + 1.2) : (Ro * 0.85 * Math.max(0.2, Math.min(1, (z - 8) / 5.5)));
       var sxP = cp.x - Math.sin(arP) * laneP, syP = cp.y + Math.cos(arP) * laneP;
       PCL.pts.push({ i: j, x: sxP, y: syP, rec: rec, p: p });
       var hot = (PCL.pinned === rec.id) || (PCL.hover && PCL.hover.id === rec.id);
@@ -19428,25 +19501,11 @@ var CURVE = (function () {
       drawn++;
       var col = lineColor(rec.path);
       if (pill || hot) {
-        var Lx = pill ? pl0 : 11.8, Wy = pill ? pw0 : 6.6;
-        if (hot) { Lx *= 1.08; Wy *= 1.08; }
-        var sw = pill ? swP : 1.05;
+        var Lx = pill ? pl0 : 27.3, Wy = pill ? pw0 : 10.9;
+        if (hot) { Lx *= 1.06; Wy *= 1.06; }
+        var sw = pill ? swP : 1.4;
         ctx.save(); ctx.translate(sxP, syP); ctx.rotate(rotP);
-        /* 살짝 그림자 → 뾰족한 흰 차체(호선 색 테두리) → 호선 색 앞머리 → 뒤쪽 띠 → 앞유리 */
-        var xr = -Lx / 2 + sw / 2, xf = Lx / 2 - sw / 2, yt = -Wy / 2 + sw / 2, yb = Wy / 2 - sw / 2;
-        var rr = (yb - yt) / 2, nose = Wy * 0.62, nx = xf - nose;
-        ctx.save(); ctx.translate(0.55, 0.85); ctx.fillStyle = 'rgba(13,26,43,.20)';
-        pclBodyPath(ctx, xr, xf, yt, yb, rr, nx); ctx.fill(); ctx.restore();
-        pclBodyPath(ctx, xr, xf, yt, yb, rr, nx);
-        ctx.fillStyle = '#fff'; ctx.fill();
-        var bhP = yb - yt, li = Lx - 2 * sw, wi = Wy - 2 * sw;
-        ctx.fillStyle = col;
-        ctx.beginPath(); ctx.moveTo(nx, yt); ctx.lineTo(xf, 0); ctx.lineTo(nx, yb); ctx.closePath(); ctx.fill();
-        pclRR(ctx, -Lx / 2 + sw + li * 0.10, -wi * 0.25, li * 0.26, wi * 0.50, wi * 0.50 * 0.45); ctx.fill();
-        ctx.fillStyle = '#1f2a3a';
-        pclRR(ctx, nx - li * 0.26 - sw * 0.35, -wi * 0.32, li * 0.26, wi * 0.64, wi * 0.64 * 0.30); ctx.fill();
-        pclBodyPath(ctx, xr, xf, yt, yb, rr, nx);
-        ctx.lineWidth = sw; ctx.strokeStyle = col; ctx.stroke();
+        pclTrain(ctx, Lx, Wy, sw, col);
         ctx.restore();
       } else {
         ctx.beginPath(); ctx.arc(sxP, syP, Rd, 0, Math.PI * 2);
@@ -19459,7 +19518,7 @@ var CURVE = (function () {
   }
   function pclHit(cp) {
     if (!cp) return null;
-    var best = null, bd = PCL.pill ? 15 : 10;
+    var best = null, bd = PCL.pill ? 20 : 10;
     for (var i = 0; i < PCL.pts.length; i++) {
       var q = PCL.pts[i], d = Math.hypot(q.x - cp.x, q.y - cp.y);
       if (d <= bd) { bd = d; best = q; }
@@ -19546,8 +19605,8 @@ var CURVE = (function () {
       var pts = (M.CURVE && M.CURVE.runLL(lg.line, stns)) || stns.map(function (n) { return COORD[n]; }).filter(Boolean);
       if (pts.length < 2) return;
       allPts = allPts.concat(pts);
-      L.polyline(pts, { pane: 'routePane', color: '#ffffff', weight: 14.5, opacity: .95, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.route);
-      L.polyline(pts, { pane: 'routePane', color: lineColor(lg.line), weight: 8, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.route);
+      L.polyline(pts, { pane: 'routePane', color: '#ffffff', weight: 11.0, opacity: .95, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.route);
+      L.polyline(pts, { pane: 'routePane', color: lineColor(lg.line), weight: 5.5, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layers.route);
     });
     /* 경로 위 역 표시 — 노선선보다 위에 작은 흰 점 */
     j.legs.forEach(function (lg) {
