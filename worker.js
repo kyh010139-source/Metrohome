@@ -28,8 +28,17 @@
 const ARR_TTL_MIN = 15;      // 초 — 전 역 도착 스냅샷(realtimeStationArrival/ALL) 기본 갱신 간격
 const ARR_TTL_MAX = 180;     // 초 — 예산이 빠듯할 때 늘려 쓰는 최대 간격
 const POS_TTL_MIN = 60;      // 초 — 실시간 열차 위치 기본 갱신 간격
-const POS_TTL_MAX = 900;     // 초 — 예산이 빠듯할 때 늘려 쓰는 최대 간격
+const POS_TTL_MAX = 3600;    // 초 — 하루 예산 페이싱 간격 상한(1시간)
 const POS_STALE_SEC = 180;   // 초 — 이보다 오래된 스냅샷(ageSec)은 stale:true 로 표시
+/* 2026-12-30 — 하루 예산 페이싱(공정 분배 + 버스트 크레딧).
+   예전: 예산 절반을 쓰기 전까지 60초 TTL → 보기 시작 13분 만에 절반 소진, 그 뒤 180초 stale 재스캔이
+   TTL 을 무시해 남은 절반도 1시간 안에 소진 → 오후엔 quota_limited(자정까지 끊김).
+   이제: 서비스 시간(05:00~01:00 KST)에 비례해 오늘 쓸 수 있는 호출 수가 조금씩 쌓이고(fair share),
+   그 위에 '지금 보고 있을 때 바로 보여 주는' 버스트 크레딧(19호선 스캔 6회분)을 얹는다. */
+const SVC_START_MIN = 300;        // 05:00 KST
+const SVC_END_MIN = 1500;         // 다음 날 01:00 KST
+const POS_BURST_CREDIT = 114;     // 호출 수 — 19호선 스캔 6회분(60초 갱신 6분)
+const POS_CACHE_KEEP = 86400;     // 초 — 페이싱으로 쉬는 동안에도 마지막 스냅샷을 돌려줄 수 있게 캐시 보관
 const UPSTREAM = 'http://swopenapi.seoul.go.kr/api/subway';
 const ROWS = 100;            // (옛 역별 도착 호출용 — 지금은 쓰지 않음)
 
@@ -242,30 +251,27 @@ async function positions(request, env, ctx, url) {
     reqLines = picked;
   }
   const tag = isAll ? 'all' : reqLines.slice().sort().join(',');
-  const cacheKey = new Request(INTERNAL + '/positions/v1/' + encodeURIComponent(tag), { method: 'GET' });
+  const cacheKey = new Request(INTERNAL + '/positions/v2/' + encodeURIComponent(tag), { method: 'GET' });
 
   const exhausted = await isExhausted(cache, kst.day);
 
+  /* 2026-12-30 — 스냅샷 캐시는 POS_CACHE_KEEP(24시간) 동안 보관하고, 새 스캔 여부는 d.ttlSec 로 정한다.
+     (예전: max-age=ttlSec 이라 만료되면 캐시가 사라져, 예산이 없을 때 곧바로 quota_limited 로 떨어졌다) */
   const hit = await cache.match(cacheKey);
-  let staleHit = null;
+  let prev = null, prevAge = 0;
   if (hit) {
     try {
-      const d = await hit.json();
-      const age = Math.max(0, Math.round((nowMs - Date.parse(d.updatedAt)) / 1000));
-      d.cached = true;
-      d.ageSec = age;
-      d.stale = age >= POS_STALE_SEC || !!d.stale;
-      d.staleAfterSec = POS_STALE_SEC;
-      if (!d.stale || d.offHours) {
-        d.retryAfterSec = Math.max(20, Math.min(d.ttlSec - age, Math.max(20, POS_STALE_SEC - age)));
-        return jsonWith(d, 200, 'HIT');
-      }
-      d.retryAfterSec = Math.max(20, Math.min(d.ttlSec - age, POS_STALE_SEC));
-      staleHit = d;
-    } catch (e) { /* 깨진 캐시는 무시하고 새로 받는다 */ }
+      prev = await hit.json();
+      prevAge = Math.max(0, Math.round((nowMs - Date.parse(prev.updatedAt)) / 1000));
+    } catch (e) { prev = null; }
+  }
+  if (prev && (prevAge < Number(prev.ttlSec || POS_TTL_MIN) || prev.offHours)) {
+    const d = Object.assign({}, prev, { cached: true, ageSec: prevAge, stale: prevAge >= POS_STALE_SEC, staleAfterSec: POS_STALE_SEC });
+    d.retryAfterSec = Math.max(20, Math.min(Math.max(20, d.ttlSec - prevAge), 600));
+    return jsonWith(d, 200, 'HIT');
   }
 
-  if (exhausted) return quotaPositions(staleHit, nowMs, kst);
+  if (exhausted) return quotaPositions(prev, prevAge, nowMs, kst);
 
   /* 운행 종료 시간대(KST 01:00~05:00) — 서울 API 호출 0회 */
   if (kst.min >= 60 && kst.min < 300) {
@@ -293,7 +299,15 @@ async function positions(request, env, ctx, url) {
   const remain = posCap > 0 ? Math.min(posCap - posUsed, dayLimit - arrUsed - posUsed) : 9999;
   const n = reqLines.length;
 
-  if (remain < n) return quotaPositions(staleHit, nowMs, kst);
+  /* 하루 예산 페이싱 — 지금까지 쌓인 몫(공정 분배 + 버스트 크레딧)을 넘으면 스캔하지 않고 마지막 스냅샷을 돌려준다 */
+  if (posCap > 0) {
+    const allowed = fairAllowed(posCap, kst, POS_BURST_CREDIT);
+    if (posUsed + n > allowed) {
+      const waitSec = secondsUntilAllowed(posCap, posUsed, kst, POS_BURST_CREDIT, n);
+      return pacedPositions(prev, prevAge, nowMs, kst, waitSec);
+    }
+  }
+  if (remain < n) return quotaPositions(prev, prevAge, nowMs, kst);
 
   /* 이번에 부를 호출 수를 미리 예약(다른 요청과 겹쳐도 예산을 넘기지 않게) */
   await writeQuota(cache, ctx, kst.day, Object.assign({}, quota, { pos: posUsed + n }));
@@ -349,13 +363,13 @@ async function positions(request, env, ctx, url) {
 
   if (out.quotaHit) {
     await markExhausted(cache, ctx, kst.day);
-    return quotaPositions(staleHit, nowMs, kst);
+    return quotaPositions(prev, prevAge, nowMs, kst);
   }
 
   const res = jsonWith(out, 200, 'MISS');
   ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(Object.assign({}, out, { cached: false })), {
     status: 200,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${ttlSec}` },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${POS_CACHE_KEEP}` },
   })));
   if (isAll && out.count > 0) {
     ctx.waitUntil(cache.put(new Request(INTERNAL + '/positions/v1/all-last', { method: 'GET' }), new Response(JSON.stringify(out), {
@@ -367,15 +381,51 @@ async function positions(request, env, ctx, url) {
 }
 
 /* 일일 한도 소진 — 새 스냅샷을 주지 않는다. 마지막 스냅샷이 있으면 stale:true 로만 내려 준다. */
-function quotaPositions(staleHit, nowMs, kst) {
+function quotaPositions(prev, prevAge, nowMs, kst) {
   const toMid = Math.max(120, (1440 - kst.min) * 60 - kst.sec);
-  if (staleHit) {
-    const d = Object.assign({}, staleHit, { retryAfterSec: Math.min(toMid, 600), quotaLimited: true, quotaReason: 'quota_limited' });
+  if (prev) {
+    const d = Object.assign({}, prev, { cached: true, ageSec: prevAge, stale: prevAge >= POS_STALE_SEC, staleAfterSec: POS_STALE_SEC,
+      retryAfterSec: Math.min(toMid, 600), quotaLimited: true, quotaReason: 'quota_limited' });
     return jsonWith(d, 200, 'HIT-STALE');
   }
   return jsonWith({
     ok: false, reason: 'quota_limited', quotaLimited: true, updatedAt: null,
     ttlSec: toMid, retryAfterSec: Math.min(toMid, 600), cached: false, stale: true,
+    lines: {}, errors: {}, count: 0,
+  }, 200, 'QUOTA');
+}
+
+/* 하루 예산 페이싱 — 2026-12-30.
+   서비스 시간(05:00~01:00 KST)에 비례해 오늘 쓸 수 있는 호출 수가 쌓이고(fair share), 그 위에 버스트 크레딧을 얹는다.
+   · 보기 시작하면 크레딧·쌓인 몫만큼은 60초 갱신으로 바로 보여 주고, 그 뒤에는 남은 시간에 맞춰 간격이 벌어진다.
+   · 예산이 없을 때는 새 스캔 대신 마지막 스냅샷을 그대로 돌려주고 retryAfterSec 으로 다음에 물을 시각을 알려 준다.
+   · 19호선 스캔 한 번 = 19호출. 하루 1,000호출(도착 500·위치 500)을 오후에 다 태우지 않는다. */
+function svcFrac(kst) {
+  const t = kst.min * 60 + kst.sec;
+  const s0 = SVC_START_MIN * 60, s1 = SVC_END_MIN * 60;
+  const el = Math.max(0, Math.min(s1 - s0, t - s0));
+  return el / (s1 - s0);
+}
+function fairAllowed(cap, kst, credit) { return Math.floor(cap * svcFrac(kst)) + credit; }
+function secondsUntilAllowed(cap, used, kst, credit, n) {
+  if (cap <= 0) return 0;
+  const need = (used + n - credit) / cap;
+  if (need <= svcFrac(kst)) return 0;
+  if (need >= 1) return 1800;
+  const targetSec = SVC_START_MIN * 60 + need * (SVC_END_MIN - SVC_START_MIN) * 60;
+  return Math.max(0, Math.ceil(targetSec - (kst.min * 60 + kst.sec)));
+}
+/* 페이싱으로 새 스캔을 쉬는 동안 — 마지막 스냅샷을 유지하고 다음 요청 시각만 알려 준다 */
+function pacedPositions(prev, prevAge, nowMs, kst, waitSec) {
+  const retry = Math.max(60, Math.min(1800, (waitSec > 0 && isFinite(waitSec)) ? waitSec : 600));
+  if (prev) {
+    const d = Object.assign({}, prev, { cached: true, ageSec: prevAge, stale: prevAge >= POS_STALE_SEC, staleAfterSec: POS_STALE_SEC,
+      paced: true, ttlSec: retry, retryAfterSec: retry });
+    return jsonWith(d, 200, 'HIT-PACED');
+  }
+  return jsonWith({
+    ok: false, reason: 'quota_limited', quotaLimited: true, paced: true, updatedAt: null,
+    ttlSec: retry, retryAfterSec: retry, cached: false, stale: true,
     lines: {}, errors: {}, count: 0,
   }, 200, 'QUOTA');
 }
@@ -403,16 +453,13 @@ function compactRows(list) {
   return order;
 }
 
-/* 위치 TTL — 예산이 넉넉하면 60초, 절반을 넘겨 쓰면 남은 시간·예산에 맞춰 최대 900초까지 늘린다 */
+/* 위치 TTL — 2026-12-30: 다음 스캔이 허용될 때까지의 시간(공정 분배)을 그대로 TTL 로 쓴다.
+   예전의 '예산 절반까지는 60초' 규칙은 보기 시작 13분 만에 절반을 태워 버려 없앴다. */
 function computeTtl(kst, budget, used, n) {
   if (budget <= 0) return POS_TTL_MIN;               /* 무제한(제한 해제된 키) */
-  if (used < budget * 0.5) return POS_TTL_MIN;
-  const secLeftDay = Math.max(60, (1440 - kst.min) * 60 - kst.sec);
-  const secLeftSvc = Math.max(60, (1500 - kst.min) * 60 - kst.sec);
-  const secLeft = Math.min(secLeftDay, secLeftSvc);
-  const remain = Math.max(1, budget - used);
-  const pace = Math.ceil(secLeft * n / remain);
-  return Math.max(POS_TTL_MIN, Math.min(POS_TTL_MAX, pace));
+  const wait = secondsUntilAllowed(budget, used, kst, POS_BURST_CREDIT, n);
+  if (!isFinite(wait) || wait <= 0) return POS_TTL_MIN;
+  return Math.max(POS_TTL_MIN, Math.min(POS_TTL_MAX, wait));
 }
 /* 도착 ALL TTL — 넉넉하면 15초, 절반을 넘기면 남은 시간·예산에 맞춰 최대 180초까지 */
 function computeArrTtl(kst, cap, used) {

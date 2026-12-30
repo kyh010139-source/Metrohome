@@ -17637,6 +17637,11 @@ var CURVE = (function () {
     });
     POS_LAST = { total: total, kept: out.length, dropped: dropped, snapMs: snapMs };
     if (out.length) posClockUpdate(out, snapMs);
+    /* 2026-12-30 — 스냅샷 사이 '연속 글라이드'용 앵커: 이 스냅샷을 받은 순간의 상태 기반 위치(posAt)를
+       한 번만 계산해 고정한다. 다음 스냅샷이 올 때까지 이 앵커를 향해 폴링 간격만큼 등속으로 미끄러진다
+       (예전엔 매 프레임 posAt 을 다시 계산해 |du|×28초 글라이드가 ~30초 만에 끝나고 나머지는 멈춰 있었다). */
+    var anchorAt = Date.now();
+    for (var ai = 0; ai < out.length; ai++) { out[ai].anchor = posAt(out[ai], anchorAt).posIdx; }
     return out;
   }
   /* 현재 시각의 위치 — 위도·경도, 노선 순서 위 소수 위치(posIdx), 이동 중이면 화살표 각도(ang).
@@ -17793,9 +17798,17 @@ var CURVE = (function () {
   var ML = { on: true, data: null, recs: [], updatedAt: 0, ttl: 120, err: '', fetchT: null,
     busy: false, tier: '', kBuilt: 0, els: [], st: [], stById: {}, pill: false, drawn: 0, frames: 0,
     sel: null, tipX: 0, tipY: 0, curTrain: null, raf: 0, lastT: 0, cv: null, ctx: null, cw: 0, ch: 0, dpr: 1, sz: null,
-    TAU_ANG: 0.42, GLIDE_MAX: 4, FOLLOW: 0.02 };
+    TAU_ANG: 0.42, GLIDE_MAX: 4, FOLLOW: 0.02, intervalSec: 0 };
   var ML_GLIDE_SPD = 28;
-  function mlGlideDur(ad) { return Math.max(1.0, Math.min(120, ad * ML_GLIDE_SPD)); }
+  /* 2026-12-30 — 글라이드 지속시간 = '다음 스냅샷이 올 때까지'(폴링 간격 retryAfterSec).
+     예전: |du|×28초(1역 28초) → 스냅샷 직후 30초만 움직이고 나머지 30초는 전부 정지.
+     이제: dur = max(폴링 간격, |du|×28초) — 간격 60초면 1역 변화를 60초에 걸쳐 등속으로 미끄러진다. 상한 240초. */
+  function mlGlideDur(ad) {
+    var minSp = Math.max(1.0, Math.min(120, ad * ML_GLIDE_SPD));
+    var iv = Number(ML.intervalSec) || 0;
+    if (iv > 0) return Math.min(240, Math.max(iv, minSp));
+    return minSp;
+  }
   function mlPx() { return 1 / (MAPS.main.k0 || LBL_K0); }
   function mlTier() { var w = $('#mapWrap'); return (w && w.getAttribute('data-lbltier')) || 'mid'; }
   function mlChipUpdate() {
@@ -17830,11 +17843,12 @@ var CURVE = (function () {
       ML.data = d;
       ML.updatedAt = Date.parse(d.updatedAt) || Date.now();
       ML.ttl = Number(d.ttlSec || d.retryAfterSec || 120);
+      ML.intervalSec = Number(d.retryAfterSec || d.ttlSec || 120);
       ML.recs = posPrepare(d);
       ML.tier = '';
       mlPaint(true);
       mlChipUpdate();
-      mlScheduleNext(Number(d.retryAfterSec || d.ttlSec || 120));
+      mlScheduleNext(ML.intervalSec);
     }).catch(function () {
       ML.busy = false; ML.err = '연결 실패'; mlChipUpdate(); mlScheduleNext(90);
     });
@@ -17887,7 +17901,7 @@ var CURVE = (function () {
       return p;
     }
     if (st.show === false) { st.show = true; if (st.el) st.el.style.display = ''; }
-    var u = p.posIdx;
+    var u = (rec.anchor != null ? rec.anchor : p.posIdx);   /* 2026-12-30 — 스냅샷 앵커(다음 스냅샷까지 고정) */
     if (!st.init || st.path !== rec.path || st.dir !== rec.dir) {
       st.u = u; st.path = rec.path; st.dir = rec.dir; st.g = null; st.init = true;
     } else if (st.g) {
@@ -19325,9 +19339,16 @@ var CURVE = (function () {
   var PCL = { on: true, data: null, recs: [], updatedAt: 0, ttl: 120, err: '', busy: false,
     fetchT: null, canvas: null, ctx: null, pts: [], hover: null, hoverCP: null, pinned: null, tip: null, tipHTML: '', pill: false,
     raf: 0, lastT: 0, st: [], stById: {}, frames: 0, drawn: 0,
-    TAU_ANG: 0.42, GLIDE_MAX: 4, FOLLOW: 0.02 };   /* strict: 노선 좌표 u 를 곡선(CURVE) 위에서 미끄러뜨린다 · 4역 넘는 데이터 공백만 즉시 재배치 */
+    TAU_ANG: 0.42, GLIDE_MAX: 4, FOLLOW: 0.02, intervalSec: 0 };   /* strict: 노선 좌표 u 를 곡선(CURVE) 위에서 미끄러뜨린다 · 4역 넘는 데이터 공백만 즉시 재배치 */
   var PCL_GLIDE_SPD = 28;   /* 초/역 — 스냅샷이 건너뛴 역을 따라 지나가는 속도(예전 0.9~3.5초 이징은 순간이동처럼 보였다) */
-  function pclGlideDur(ad) { return Math.max(1.0, Math.min(120, ad * PCL_GLIDE_SPD)); }
+  /* 2026-12-30 — 모바일 mlGlideDur 와 같은 규칙: dur = max(폴링 간격, |du|×28초), 상한 240초.
+     스냅샷이 올 때까지 글라이드가 계속 이어져 스냅샷 사이 정지 구간이 없다. */
+  function pclGlideDur(ad) {
+    var minSp = Math.max(1.0, Math.min(120, ad * PCL_GLIDE_SPD));
+    var iv = Number(PCL.intervalSec) || 0;
+    if (iv > 0) return Math.min(240, Math.max(iv, minSp));
+    return minSp;
+  }
   function pclChipUpdate() {
     var b = document.getElementById('liveToggle'); if (!b) return;
     b.classList.toggle('on', !!PCL.on);
@@ -19386,9 +19407,10 @@ var CURVE = (function () {
       PCL.err = ''; PCL.data = d;
       PCL.updatedAt = Date.parse(d.updatedAt) || Date.now();
       PCL.ttl = Number(d.ttlSec || d.retryAfterSec || 120);
+      PCL.intervalSec = Number(d.retryAfterSec || d.ttlSec || 120);
       PCL.recs = M.posPrepare(d);
       pclChipUpdate(); pclDraw(); pclStartLoop();
-      pclScheduleNext(Number(d.retryAfterSec || d.ttlSec || 120));
+      pclScheduleNext(PCL.intervalSec);
     }).catch(function () { PCL.busy = false; PCL.err = '연결 실패'; pclChipUpdate(); pclScheduleNext(90); });
   }
   function pclSetOn(on) {
@@ -19464,7 +19486,7 @@ var CURVE = (function () {
     var p = M.posAt(rec, now);
     st.p = p;
     if (p.stale) return p;
-    var u = p.posIdx;
+    var u = (rec.anchor != null ? rec.anchor : p.posIdx);   /* 2026-12-30 — 스냅샷 앵커(다음 스냅샷까지 고정) */
     if (!st.init || st.path !== rec.path || st.dir !== rec.dir) {
       st.u = u; st.path = rec.path; st.dir = rec.dir; st.g = null; st.init = true; st.hasAng = false;
     } else if (st.g) {
