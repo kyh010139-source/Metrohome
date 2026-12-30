@@ -18407,6 +18407,7 @@ var CURVE = (function () {
   var routeState = { key: '', line: null };
   var lblZoom = -1, lblBounds = null, chromeT = null;
   var badgeBoxes = [];
+  var spotName = null;   /* 환승 구분기에서 고른 역 — 축소 화면에서도 이름표를 남긴다 */
 
   /* ================= 지도 ================= */
   var TILES = {
@@ -18739,34 +18740,86 @@ var CURVE = (function () {
     badgeBoxes = [];
   }
 
+  /* ---------- 줌 단계별 이름표 (2026-12-30 사용자 지시: "축소했을때 모든역이 다보이면 정신없으니까 주요 환승역만 보이게 바꿔놔") ----------
+     0: z < 11.75   — 손꼽는 대형 환승 허브만 (간격 12px, 겹치면 숨김)
+     1: z < 12.75   — 환승역(노선 2개 이상)만, 노선 많은 순 (간격 8px, 겹치면 숨김) — 사용자 캡처 IMG_5713(3 km)의 단계
+     2: z < 13.75   — 모든 환승역 + 종착역 + 주요 거점(차량기지·3노선 이상) (간격 5px, 겹치면 숨김)
+     3: z >= 13.75  — 전 역(기존 규칙 그대로: 가장 덜 겹치는 자리에 모두 배치)
+     어느 단계에서든 출발·도착·경유·근무지(지축)·선택한 역의 이름표는 반드시 남긴다. */
+  var PC_MEGA_HUBS = ['서울역', '용산', '시청', '종로3가', '을지로입구', '동대문역사문화공원', '청량리', '왕십리', '강남', '교대',
+    '고속터미널', '사당', '잠실', '건대입구', '신도림', '여의도', '공덕', '합정', '홍대입구', '디지털미디어시티',
+    '연신내', '불광', '노량진', '영등포', '구로', '김포공항', '부평', '수원', '인천', '판교', '의정부', '구리', '광명'];
+  var PC_MEGA_SET = {};
+  PC_MEGA_HUBS.forEach(function (n, i) { PC_MEGA_SET[n] = i + 1; });
+  var PC_TERMINI = null;
+  function pcTermini() {
+    if (PC_TERMINI) return PC_TERMINI;
+    var out = {}; PC_TERMINI = out;
+    Object.keys(M.LINES).forEach(function (lk) {
+      var st = (M.LINES[lk] && M.LINES[lk].stations) || [];
+      if (st.length) { out[st[0][0]] = 1; out[st[st.length - 1][0]] = 1; }
+    });
+    return out;
+  }
+  function pcLabelTier(z) { return z < 11.75 ? 0 : z < 12.75 ? 1 : z < 13.75 ? 2 : 3; }
+  function pcKeepStations() {
+    var out = {};
+    if (S.from) out[S.from] = 1;
+    if (S.to) out[S.to] = 1;
+    if (S.via) out[S.via] = 1;
+    var dep = M.DEPOTS.filter(function (d) { return d.id === S.depot; })[0];
+    if (dep && dep.station) out[dep.station] = 1;
+    if (spotName) out[spotName] = 1;
+    var sh = document.getElementById('stInfo');
+    if (window.__pcSheetName && sh && !sh.hidden) out[window.__pcSheetName] = 1;
+    if (popup && popup._open && popup._name) out[popup._name] = 1;
+    return out;
+  }
+
   function rebuildLabels() {
     if (!map) return;
     layers.label.clearLayers();
     var z = map.getZoom();
     if (z < 8.6) return;
+    var tier = pcLabelTier(z);
+    var gap = tier === 0 ? 12 : tier === 1 ? 8 : tier === 2 ? 5 : 0;
+    var keep = pcKeepStations();
+    var termini = tier === 2 ? pcTermini() : null;
     /* 화면 가장자리 살짝 밖까지 미리 배치해 두어 드래그 직후에도 이름표가 끊기지 않는다 */
     var bounds = map.getBounds().pad(0.18);
-    var all = z >= 11.4;
     var list = [];
     Object.keys(M.ST).forEach(function (n) {
       var ll = COORD[n];
       if (!ll || !bounds.contains(ll)) return;
-      var pr = M.ST[n].priority;
-      var dep = isDepotStation(n);
-      if (!all) {
-        if (pr === 'tiny' && !dep) return;
-        if (pr === 'minor' && z < 10.2) return;
+      var st = M.ST[n], pr = st.priority, lc = st.lines.length;
+      var dep = isDepotStation(n), kp = !!keep[n];
+      if (tier === 0) {
+        if (!PC_MEGA_SET[n] && !kp) return;             /* 축소: 대형 환승 허브만 */
+      } else if (tier === 1) {
+        if (lc < 2 && !kp) return;                      /* 도시 전체: 환승역(2개 노선 이상)만 — 비환승 역 숨김 */
+      } else if (tier === 2) {
+        if (lc < 2 && !termini[n] && pr !== 'major' && !kp) return;   /* 중간: 환승역 + 종착역 + 주요 거점 */
       }
-      list.push({ n: n, ll: ll, w: pr === 'major' ? 0 : pr === 'minor' ? 1 : 2, dep: dep });
+      list.push({ n: n, ll: ll, w: pr === 'major' ? 0 : pr === 'minor' ? 1 : 2, dep: dep, kp: kp, lc: lc, hub: PC_MEGA_SET[n] || 0 });
     });
-    list.sort(function (a, b) {
-      if (a.dep !== b.dep) return a.dep ? -1 : 1;
-      return a.w - b.w || a.n.localeCompare(b.n, 'ko');
-    });
+    if (tier <= 2) {
+      list.sort(function (a, b) {
+        if (a.kp !== b.kp) return a.kp ? -1 : 1;        /* 지키는 역(출발·도착·경유·근무지·선택) 먼저 */
+        if (b.lc !== a.lc) return b.lc - a.lc;          /* 환승 노선이 많은 역부터 */
+        if (a.hub !== b.hub) return (a.hub || 999) - (b.hub || 999);
+        return a.n.localeCompare(b.n, 'ko');
+      });
+    } else {
+      list.sort(function (a, b) {
+        if (a.dep !== b.dep) return a.dep ? -1 : 1;
+        return a.w - b.w || a.n.localeCompare(b.n, 'ko');
+      });
+    }
     /* 확대 상태에서는 역 수와 관계없이 전부 배치한다. 예전에는 300개에서 잘려
        일부 구간의 이름이 통째로 사라졌고, 자리가 겹치면 건너뛰던 역도 빠졌다. */
     var occ = badgeBoxes.slice(), placed = 0, lidx = pcLineIndex();
-    var PCL_RAD = [16, 24, 34, 46, 60, 76], PCL_DEG = [0, 180, 270, 90, 315, 225, 45, 135, 30, 150, 330, 210];
+    var PCL_RAD = tier === 3 ? [16, 24, 34, 46, 60, 76, 94, 114] : [16, 24, 34, 46, 60, 76];
+    var PCL_DEG = [0, 180, 270, 90, 315, 225, 45, 135, 30, 150, 330, 210];
     for (var i = 0; i < list.length; i++) {
       var it = list[i];
       var p = map.latLngToContainerPoint(it.ll);
@@ -18788,25 +18841,55 @@ var CURVE = (function () {
         else { tx = p.x - w / 2; ty = p.y + r; }
         tries.push({ x: tx, y: ty });
       }
-      var spot = null, best = null, bestScore = Infinity;
-      for (var tt = 0; tt < tries.length; tt++) {
-        var box = { x1: tries[tt].x, y1: tries[tt].y, x2: tries[tt].x + w, y2: tries[tt].y + h };
-        if (box.x1 < 2 || box.y1 < 2) continue;
-        var ov = overlapArea(box, occ);
-        var lp = pcLinePx(box, lidx);
-        var score = lp * 6 + ov * 1 + tt * 0.01;
-        if (score < bestScore) { bestScore = score; best = box; }
-        if (lp === 0 && ov === 0) { spot = box; break; }
+      var spot = null, fallback = null, fbScore = Infinity;
+      if (tier <= 2) {
+        /* 축소 단계: 노선·다른 이름표와 한 픽셀도 겹치지 않고 gap 만큼 여유가 있는 자리만 쓴다. 없으면 숨김 */
+        for (var tt2 = 0; tt2 < tries.length; tt2++) {
+          var bx = { x1: tries[tt2].x, y1: tries[tt2].y, x2: tries[tt2].x + w, y2: tries[tt2].y + h };
+          if (bx.x1 < 2 || bx.y1 < 2) continue;
+          var gb = { x1: bx.x1 - gap, y1: bx.y1 - gap, x2: bx.x2 + gap, y2: bx.y2 + gap };
+          var ov = overlapArea(gb, occ);
+          if (ov > 0) {
+            if (it.kp) {
+              var lpx = pcLinePx(bx, lidx), sc = ov + lpx * 1000;
+              if (sc < fbScore) { fbScore = sc; fallback = bx; }
+            }
+            continue;
+          }
+          var lp = pcLinePx(bx, lidx);
+          if (lp > 0) {
+            if (it.kp) { var sc2 = ov + lp * 1000 + tt2 * 0.01; if (sc2 < fbScore) { fbScore = sc2; fallback = bx; } }
+            continue;
+          }
+          spot = bx; break;
+        }
+        if (!spot) {
+          if (!it.kp) continue;         /* 자리가 없으면 그 역 이름표는 숨긴다 — 겹치는 이름표 0 */
+          spot = fallback;
+          if (!spot) continue;
+        }
+      } else {
+        var best = null, bestScore = Infinity;
+        for (var tt = 0; tt < tries.length; tt++) {
+          var box = { x1: tries[tt].x, y1: tries[tt].y, x2: tries[tt].x + w, y2: tries[tt].y + h };
+          if (box.x1 < 2 || box.y1 < 2) continue;
+          var ov2 = overlapArea(box, occ);
+          var lp2 = pcLinePx(box, lidx);
+          var score = lp2 * 6 + ov2 * 1 + tt * 0.01;
+          if (score < bestScore) { bestScore = score; best = box; }
+          if (lp2 === 0 && ov2 === 0) { spot = box; break; }
+        }
+        /* 자리가 없어도 가장 덜 겹치는 자리에 반드시 그린다 — 이름이 빠지지 않게 */
+        if (!spot) spot = best;
+        if (!spot) continue;
       }
-      /* 자리가 없어도 가장 덜 겹치는 자리에 반드시 그린다 — 이름이 빠지지 않게 */
-      if (!spot) spot = best;
-      if (!spot) continue;
       occ.push(spot); placed++;
       var anchor = map.containerPointToLatLng([spot.x1, spot.y1]);
       addDiv(layers.label, anchor,
-        '<span class="stLbl' + (it.w === 0 || it.dep ? ' major' : '') + '" style="width:' + w + 'px;line-height:' + h + 'px">' + esc(it.n) + '</span>', '');
+        '<span class="stLbl' + (it.w === 0 || it.dep || tier === 0 ? ' major' : '') + '" style="width:' + w + 'px;line-height:' + h + 'px">' + esc(it.n) + '</span>', '');
     }
     window.__PC_LABELS = placed;
+    window.__PC_LABEL_TIER = tier;
   }
   function isDepotStation(n) {
     var sel = M.DEPOTS.filter(function (d) { return d.id === S.depot; })[0];
@@ -21303,6 +21386,7 @@ var CURVE = (function () {
   /* 환승 구분기에서 고른 역에 눈에 띄는 강조 링 */
   function spotStation(name) {
     if (!map || !layers.spot) return;
+    spotName = name;
     layers.spot.clearLayers();
     var ll = COORD[name];
     if (!ll) return;
@@ -21313,7 +21397,7 @@ var CURVE = (function () {
       }), interactive: false, keyboard: false, zIndexOffset: 900
     }).addTo(layers.spot);
   }
-  function clearSpot() { if (layers.spot) layers.spot.clearLayers(); }
+  function clearSpot() { spotName = null; if (layers.spot) layers.spot.clearLayers(); }
 
   /* 사업소를 지도 가시 영역 정중앙에 — 핀 라벨이 위로 붙으므로 살짝 아래로 보정 */
   function flyDepot(d) {
