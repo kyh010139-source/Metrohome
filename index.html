@@ -2273,6 +2273,364 @@ var TT = {
 /* ===== 데이터·경로 계산 (seoulmetro-app/src/app.js) ===== */
 /* 메트로홈 — 서교공 사원증 출퇴근 지도 (프로토타입)
    데이터: 2026-12 공개자료 조사 + 실거래·중개 매물·공고. 실제 서비스 전 현장 확인 필요. */
+/* ============================================================================
+ * METROHOME · 실시간 전동차 스프라이트 v2 — 라이브 런타임 (19노선 · 2027-01-02)
+ * ------------------------------------------------------------
+ *  work/metrohome-train-v2/train-livery.js 에서 라이브에 필요한 부분만 추린 모듈.
+ *  · 19개 실시간 노선 도색(SEOUL_LINE_ID 기준) — 지선 키는 본선 도색 공유
+ *  · 지붕 중앙 디테일(AC·팬터그래프·루프 요철·연결부) 제거, 깔끔한 차체·둥근 전면부·
+ *    노선 도색 띠·창문·출입문·앞칸 전조등·뒷칸 미등만
+ *  · 라이브 렌더링은 오프스크린 스프라이트 캐시(makeSpriteCache) + drawImage 1회(drawSpriteFast) 뿐.
+ *    벡터 직접 그리기(drawCanvas)는 이 런타임에 아예 들어 있지 않다.
+ *  · 호선별 lazy 베이킹: 화면에 처음 등장한 호선만 그릴 때 1회 굽는다(수 ms).
+ *  · 해상도 버킷: 기기 DPR 버킷(1·1.5·2·2.5·3)마다 최대 크기로 한 번 구워 두고 확대·축소는 drawImage 크기로만 조절.
+ * ========================================================================== */
+(function (root) {
+  'use strict';
+
+  var UID = 0;
+
+  /* ---------------------------------------------------------------- 설정 */
+  /* 19개 실시간 노선 도색 — 노선색은 메트로홈 LINES 의 공식 노선색과 같다.
+     2027-01-02 사용자 확정: 지붕 중앙 디테일(AC·팬터그래프·루프 요철·연결부)은 모두 빼고
+     깔끔한 차체 · 둥근 전면부 · 실물 노선 도색 띠 · 창문 · 출입문 · 앞칸 전조등 · 뒷칸 미등만 그린다. */
+  var SILVER = { bodyHi: '#FAFCFD', bodyMid: '#DFE5EB', bodyMid2: '#C0C9D2', bodyLo: '#8B96A1',
+                 roofTop: '#F3F6F9', roofMid: '#CBD3DB', roofLo: '#9AA5B0' };
+  var PEARL = { bodyHi: '#FFFFFF', bodyMid: '#EEF2F6', bodyMid2: '#D5DDE5', bodyLo: '#9AA6B2',
+                roofTop: '#FFFFFF', roofMid: '#DCE3EA', roofLo: '#A6B0BA' };
+
+  function lvDef(key, label, color, accent, front, shell, note, frontHi, frontLo) {
+    return {
+      key: key, label: label, model: '', color: color,
+      colorDark: shade(color, -0.34), colorLight: shade(color, 0.30),
+      accent: accent, accentDark: shade(accent, -0.32),
+      bodyHi: shell.bodyHi, bodyMid: shell.bodyMid, bodyMid2: shell.bodyMid2, bodyLo: shell.bodyLo,
+      roofTop: shell.roofTop, roofMid: shell.roofMid, roofLo: shell.roofLo,
+      front: front, frontHi: frontHi || shade(front, 0.26), frontLo: frontLo || shade(front, -0.42),
+      doorHi: '#E7ECF0', doorLo: '#AFB9C3',
+      glassHi: '#2C445C', glassLo: '#0A1622',
+      lineEdge: color, note: note
+    };
+  }
+
+  /* [key, label, 노선색, 보조색, 전면 마스크색, 차체, 설명, (전면 밝은색), (전면 어두운색)] */
+  var LIVERY = {};
+  [
+    ['1', '1호선', '#0052A4', '#E0261B', '#0B5CB5', SILVER, '은색 차체 · 파랑 띠(#0052A4) + 빨강 포인트(#E0261B)', '#2D7FD6', '#00376F'],
+    ['2', '2호선', '#00A84D', '#8FD14F', '#14181D', SILVER, '은색 차체 · 초록 띠(#00A84D) + 연두 띠 · 검정 전면부', '#2B333D', '#080B0F'],
+    ['3', '3호선', '#EF7C1C', '#FFD9A6', '#EF7C1C', SILVER, '은색 차체 · 주황 띠(#EF7C1C)'],
+    ['4', '4호선', '#00A5DE', '#9BE7F8', '#00A5DE', SILVER, '은색 차체 · 하늘색 띠(#00A5DE)'],
+    ['5', '5호선', '#996CAC', '#DCC2E8', '#996CAC', SILVER, '은색 차체 · 보라 띠(#996CAC)'],
+    ['6', '6호선', '#9E6334', '#E0B184', '#9E6334', SILVER, '은색 차체 · 갈색 띠(#9E6334)'],
+    ['7', '7호선', '#747F00', '#C9D64A', '#747F00', SILVER, '은색 차체 · 올리브 띠(#747F00)'],
+    ['8', '8호선', '#E6186C', '#FF8FBC', '#E6186C', SILVER, '은색 차체 · 분홍 띠(#E6186C)'],
+    ['9', '9호선', '#C79A1E', '#F5D98A', '#C79A1E', SILVER, '은색 차체 · 금색 띠(#C79A1E)'],
+    ['경의', '경의중앙', '#77C4A3', '#2F8C6F', '#4E9E85', PEARL, '흰 차체 · 민트 띠(#77C4A3)'],
+    ['공항', '공항철도', '#0090D2', '#F2C230', '#0090D2', PEARL, '흰 차체 · 파랑 띠(#0090D2) + 노랑 포인트'],
+    ['경춘', '경춘', '#178C72', '#7EDCC4', '#178C72', PEARL, '흰 차체 · 청록 띠(#178C72)'],
+    ['분당', '수인분당', '#F5A200', '#FFE1A3', '#F5A200', SILVER, '은색 차체 · 노랑 띠(#F5A200)'],
+    ['신분당', '신분당', '#D4003B', '#FFA9C0', '#D4003B', SILVER, '은색 차체 · 빨강 띠(#D4003B)'],
+    ['경강', '경강', '#0054A6', '#82B8F2', '#0054A6', PEARL, '흰 차체 · 파랑 띠(#0054A6)'],
+    ['우이', '우이신설', '#B7C452', '#F1F5C4', '#9AA83A', PEARL, '흰 차체 · 연녹 띠(#B7C452)'],
+    ['서해', '서해', '#8FC31F', '#E0F29E', '#8FC31F', PEARL, '흰 차체 · 연두 띠(#8FC31F)'],
+    ['신림', '신림', '#6789CA', '#C9D8F4', '#6789CA', PEARL, '흰 차체 · 청보라 띠(#6789CA)'],
+    ['GTX북', 'GTX-A', '#9A6292', '#E6CBE2', '#9A6292', PEARL, '흰 차체 · 자주 띠(#9A6292)']
+  ].forEach(function (a) { LIVERY[a[0]] = lvDef(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); });
+
+  /* 지선 키는 본선 도색을 그대로 쓴다 */
+  var LIVERY_ALIAS = {
+    '1인천': '1', '1서동탄': '1', '1광명': '1', '2성수': '2', '2신정': '2', '5마천': '5',
+    '경의서울': '경의', 'GTX남': 'GTX북', 'GTX북': 'GTX북',
+    '1호선': '1', '2호선': '2', '3호선': '3', '4호선': '4', '5호선': '5', '6호선': '6',
+    '7호선': '7', '8호선': '8', '9호선': '9', '경의중앙선': '경의', '수인분당선': '분당',
+    '경춘선': '경춘', '신분당선': '신분당', '경강선': '경강', '우이신설선': '우이',
+    '서해선': '서해', '신림선': '신림', '공항철도': '공항', 'GTX-A': 'GTX북'
+  };
+  function keyOf(line) {
+    var k = String(line == null ? '' : line).trim();
+    return LIVERY_ALIAS[k] || k;
+  }
+
+  /* 다른 호선은 노선색만 바꿔 같은 템플릿으로 확장할 수 있게 기본값을 합성한다 */
+  function liveryOf(line) {
+    var k = keyOf(line);
+    if (LIVERY[k]) return LIVERY[k];
+    var m = /^#?([0-9a-fA-F]{6})$/.exec(k);
+    var c = m ? ('#' + m[1]) : '#7C8BA1';
+    return {
+      key: k, label: k, model: '일반 전동차',
+      color: c, colorDark: shade(c, -0.34), colorLight: shade(c, 0.30),
+      accent: m ? '#F2C230' : '#B9C4D0', accentDark: '#B58A15',
+      bodyHi: '#FAFCFD', bodyMid: '#DFE5EB', bodyMid2: '#C0C9D2', bodyLo: '#8B96A1',
+      roofTop: '#F3F6F9', roofMid: '#CBD3DB', roofLo: '#9AA5B0',
+      front: shade(c, -0.25), frontHi: shade(c, 0.05), frontLo: shade(c, -0.50),
+      doorHi: '#E7ECF0', doorLo: '#AFB9C3',
+      glassHi: '#2C445C', glassLo: '#0A1622',
+      lineEdge: c,
+      note: '은색 차체 · 노선색 띠(' + c + ')'
+    };
+  }
+
+  function shade(hex, p) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return hex;
+    var n = parseInt(m[1], 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+    function f(v) { return Math.max(0, Math.min(255, Math.round(v + (p >= 0 ? (255 - v) * p : v * p)))); }
+    return '#' + ((1 << 24) + (f(r) << 16) + (f(g) << 8) + f(b)).toString(16).slice(1);
+  }
+
+  var DOORS = { lead: [9.0, 20.5, 32.0], rear: [-9.0, -20.5, -32.0] };
+  var WINDOWS = { lead: [14.75, 26.25], rear: [-14.75, -26.25] };
+
+  /* ----------------------------------------------------- Canvas 렌더러 v2 */
+  /* 스프라이트 설계 좌표계 — 차체 100×36 unit(진행 방향 +x), 1 unit = 1 로 그린다.
+     캔버스 여유 상자: 그림자(1.8, 3.1)·전조등/미등 후광을 넉넉히 담는 108×48 unit(중심 0,0). */
+  var SPR = { W: 108, H: 48, hw: 54, hh: 24 };
+
+  /* 실제 차체·도색 띠·창문·출입문·전조등/미등을 unit 좌표에 그린다.
+     2027-01-02 사용자 지시로 지붕 중앙 디테일(AC 유닛 2기·팬터그래프 2기·루프 패널 요철·차량 연결부·전조등 빔)은
+     모두 뺐다. 남는 것: 깔끔한 차체(지붕+측면) · 둥근 전면부(마스크·앞유리·LED 행선기) · 노선 도색 띠 + 보조 띠 ·
+     창문·운전실 창 · 출입문 3개 · 앞칸 전조등 · 뒷칸 미등. */
+  function paintSprite(ctx, lv, stage, lit) {
+    ctx.lineJoin = 'round';
+    /* 그림자 */
+    if (stage >= 3) {
+      ctx.save();
+      ctx.translate(1.8, 3.1);
+      ctx.fillStyle = lit ? 'rgba(5,10,20,.58)' : 'rgba(8,17,32,.30)';
+      ctx.beginPath(); traceBody(ctx); ctx.fill();
+      ctx.restore();
+    }
+    /* 차체 클립 */
+    ctx.save();
+    ctx.beginPath(); traceBody(ctx); ctx.clip();
+
+    /* 차체 — 스테인리스(은색)·흰 차체 세로 그라데이션 */
+    var g = ctx.createLinearGradient(0, -18, 0, 18);
+    g.addColorStop(0, lv.bodyHi); g.addColorStop(0.18, '#E6EBEF'); g.addColorStop(0.38, lv.bodyMid);
+    g.addColorStop(0.52, '#F1F4F7'); g.addColorStop(0.64, lv.bodyMid2); g.addColorStop(0.86, '#A9B3BD'); g.addColorStop(1, lv.bodyLo);
+    ctx.fillStyle = g; ctx.fillRect(-50, -18, 100, 36);
+
+    /* 깔끔한 지붕(위에서 내려다본 윗면) — 가운데 장비 없이 매끈하게 */
+    var rg = ctx.createLinearGradient(0, -18, 0, 1.4);
+    rg.addColorStop(0, lv.roofTop); rg.addColorStop(0.45, lv.roofMid); rg.addColorStop(1, '#AEB8C2');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.moveTo(-50, -18); ctx.lineTo(33, -18);
+    ctx.bezierCurveTo(43, -18, 50, -11, 50, 0); ctx.lineTo(50, 1.4); ctx.lineTo(-50, 1.4); ctx.closePath(); ctx.fill();
+
+    /* 측면(아래쪽에 살짝 보이는 옆면) */
+    var sg = ctx.createLinearGradient(0, 1.4, 0, 18);
+    sg.addColorStop(0, '#E9EEF2'); sg.addColorStop(0.22, '#C7D0D8'); sg.addColorStop(0.72, '#A7B2BD'); sg.addColorStop(1, '#84909C');
+    ctx.fillStyle = sg; ctx.fillRect(-50, 1.4, 100, 16.6);
+
+    /* 지붕 윗모서리 하이라이트 (차체 윤곽) */
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(-44, -17.4); ctx.lineTo(33, -17.4);
+    ctx.bezierCurveTo(42, -17.4, 48.4, -11, 49, -1); ctx.stroke();
+
+    /* 실물 노선 도색 띠 + 보조 띠 (측면) */
+    var bg = ctx.createLinearGradient(0, 4.2, 0, 11.1);
+    bg.addColorStop(0, lv.colorLight); bg.addColorStop(0.28, lv.color); bg.addColorStop(0.82, lv.color); bg.addColorStop(1, lv.colorDark);
+    ctx.fillStyle = bg; ctx.fillRect(-50, 4.2, 100, 6.9);
+    ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(-50, 4.2, 100, 0.9);
+    ctx.fillStyle = lv.accent; ctx.fillRect(-50, 11.7, 100, 2.0);
+    ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(-50, 11.7, 100, 0.55);
+
+    /* 하부 스커트 · 지붕/측면 경계 하이라이트 */
+    ctx.fillStyle = 'rgba(95,107,120,.38)'; ctx.fillRect(-50, 15.4, 100, 2.6);
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(-49, 2.1, 98, 1.1);
+
+    /* 앞·뒤 마스크 · 앞유리 · LED 행선기 · 전조등/미등 */
+    drawCab(ctx, lv, 1, stage, lit);
+    drawCab(ctx, lv, -1, stage, lit);
+
+    /* 2단계 — 출입문 3개 · 창문 · 운전실 창 */
+    if (stage >= 2) {
+      DOORS.lead.concat(DOORS.rear).forEach(function (cx) {
+        var dg = ctx.createLinearGradient(0, 2, 0, 17);
+        dg.addColorStop(0, lv.doorHi); dg.addColorStop(0.55, '#CDD5DD'); dg.addColorStop(1, lv.doorLo);
+        ctx.fillStyle = dg; ctx.strokeStyle = '#6E7A87'; ctx.lineWidth = 0.42;
+        roundRectC(ctx, cx - 2.9, 1.9, 5.8, 15.1, 1.15); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#5F6B78'; ctx.lineWidth = 0.6;
+        ctx.beginPath(); ctx.moveTo(cx, 2.4); ctx.lineTo(cx, 16.6); ctx.stroke();
+        ctx.fillStyle = lit ? '#FFE9A8' : '#1E3247';
+        roundRectC(ctx, cx - 2.15, 4.7, 1.8, 4.6, 0.6); ctx.fill();
+        roundRectC(ctx, cx + 0.35, 4.7, 1.8, 4.6, 0.6); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(cx - 2.9, 1.9, 5.8, 0.9);
+      });
+
+      WINDOWS.lead.concat(WINDOWS.rear).forEach(function (cx) {
+        if (lit) {
+          ctx.save(); ctx.fillStyle = 'rgba(255,221,133,.75)';
+          ctx.beginPath(); ctx.ellipse(cx, 6.8, 4.2, 4.2, 0, 0, 6.3); ctx.fill(); ctx.restore();
+        }
+        var wg = ctx.createLinearGradient(0, 4.55, 0, 9.6);
+        if (lit) { wg.addColorStop(0, '#FFFBE2'); wg.addColorStop(0.45, '#FFE9A8'); wg.addColorStop(1, '#F7C868'); }
+        else { wg.addColorStop(0, lv.glassHi); wg.addColorStop(0.55, '#172939'); wg.addColorStop(1, lv.glassLo); }
+        ctx.fillStyle = wg; ctx.strokeStyle = '#0D1823'; ctx.lineWidth = 0.55;
+        roundRectC(ctx, cx - 2.65, 4.55, 5.3, 5.05, 1.25); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(11,20,30,.85)'; ctx.lineWidth = 0.5;
+        ctx.beginPath(); ctx.moveTo(cx, 4.8); ctx.lineTo(cx, 9.4); ctx.stroke();
+        if (!lit) { ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.moveTo(cx - 2.2, 8.8); ctx.lineTo(cx - 0.9, 4.9); ctx.lineTo(cx + 0.4, 4.9); ctx.lineTo(cx - 1.0, 8.8); ctx.closePath(); ctx.fill(); }
+      });
+      /* 운전실 측면 창 */
+      [41.8, -41.8].forEach(function (cx) {
+        ctx.fillStyle = lit ? '#FFE9A8' : lv.glassLo; ctx.strokeStyle = '#0D1823'; ctx.lineWidth = 0.5;
+        roundRectC(ctx, cx - 1.6, 4.5, 3.2, 4.7, 0.9); ctx.fill(); ctx.stroke();
+      });
+    }
+    ctx.restore(); /* clip end */
+
+    /* 3단계 — 앞칸 전조등 · 뒷칸 미등 후광 (클립 밖) */
+    if (stage >= 3) {
+      [-9.6, 9.6].forEach(function (ly) {
+        var r = lit ? 5.0 : 3.4;
+        var hg = ctx.createRadialGradient(46.6, ly, 0, 46.6, ly, r);
+        hg.addColorStop(0, 'rgba(255,255,255,.95)'); hg.addColorStop(0.35, 'rgba(255,243,184,.6)'); hg.addColorStop(1, 'rgba(255,226,122,0)');
+        ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(46.6, ly, r, 0, 6.3); ctx.fill();
+        var tg = ctx.createRadialGradient(-46.6, ly, 0, -46.6, ly, r);
+        tg.addColorStop(0, 'rgba(255,106,94,' + (lit ? 0.95 : 0.78) + ')'); tg.addColorStop(0.4, 'rgba(255,45,32,' + (lit ? 0.55 : 0.34) + ')'); tg.addColorStop(1, 'rgba(255,45,32,0)');
+        ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(-46.6, ly, r * 1.05, 0, 6.3); ctx.fill();
+      });
+    }
+  }
+
+  function traceBody(ctx) {
+    ctx.moveTo(-44, -18); ctx.lineTo(33, -18);
+    ctx.bezierCurveTo(43, -18, 50, -11, 50, 0);
+    ctx.bezierCurveTo(50, 11, 43, 18, 33, 18);
+    ctx.lineTo(-44, 18);
+    ctx.bezierCurveTo(-48.5, 18, -50, 15, -50, 11);
+    ctx.lineTo(-50, -11);
+    ctx.bezierCurveTo(-50, -15, -48.5, -18, -44, -18);
+    ctx.closePath();
+  }
+  function roundRectC(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+  function drawCab(ctx, lv, dir, stage, lit) {
+    /* 마스크 */
+    ctx.save();
+    ctx.beginPath();
+    if (dir > 0) {
+      ctx.moveTo(38.5, -18); ctx.lineTo(33, -18); ctx.bezierCurveTo(43, -18, 50, -11, 50, 0); ctx.bezierCurveTo(50, 11, 43, 18, 33, 18); ctx.lineTo(38.5, 18);
+      ctx.quadraticCurveTo(35.3, 18, 35.3, 14); ctx.lineTo(35.3, -14); ctx.quadraticCurveTo(35.3, -18, 38.5, -18);
+    } else {
+      ctx.moveTo(-38.5, -18); ctx.lineTo(-33, -18); ctx.bezierCurveTo(-43, -18, -50, -11, -50, 0); ctx.bezierCurveTo(-50, 11, -43, 18, -33, 18); ctx.lineTo(-38.5, 18);
+      ctx.quadraticCurveTo(-35.3, 18, -35.3, 14); ctx.lineTo(-35.3, -14); ctx.quadraticCurveTo(-35.3, -18, -38.5, -18);
+    }
+    ctx.closePath(); ctx.clip();
+    var fg = ctx.createLinearGradient(0, -18, 0, 18);
+    fg.addColorStop(0, lv.frontHi); fg.addColorStop(0.35, lv.front); fg.addColorStop(0.75, lv.front); fg.addColorStop(1, lv.frontLo);
+    ctx.fillStyle = fg; ctx.fillRect(-50, -18, 100, 36);
+    ctx.restore();
+
+    /* 노즈 하단 포인트 라인 */
+    ctx.strokeStyle = lv.key === '2' ? lv.color : lv.accent; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (dir > 0) { ctx.moveTo(33, 15.8); ctx.bezierCurveTo(43, 15.8, 49.6, 10.4, 49.8, 1.0); }
+    else { ctx.moveTo(-33, 15.8); ctx.bezierCurveTo(-43, 15.8, -49.6, 10.4, -49.8, 1.0); }
+    ctx.stroke();
+
+    /* 앞유리 */
+    var wx = dir > 0 ? 41.0 : -45.4, ww = 5.4;
+    var wg = ctx.createLinearGradient(0, -10.2, 0, 10.2);
+    wg.addColorStop(0, '#4A6A88'); wg.addColorStop(0.3, '#213649'); wg.addColorStop(0.72, '#0C1824'); wg.addColorStop(1, '#1B3044');
+    ctx.fillStyle = wg; ctx.strokeStyle = '#0A121B'; ctx.lineWidth = 0.65;
+    roundRectC(ctx, wx, -10.2, ww, 20.4, 2.5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(191,224,250,' + (lit ? 0.22 : 0.34) + ')';
+    ctx.beginPath();
+    ctx.moveTo(dir > 0 ? 42.0 : -45.3, -8.6); ctx.lineTo(dir > 0 ? 43.2 : -44.1, -8.6); ctx.lineTo(dir > 0 ? 41.9 : -45.4, -1.5); ctx.closePath(); ctx.fill();
+
+    /* LED 행선기 */
+    if (stage >= 2) {
+      var lx = dir > 0 ? 38.9 : -40.4;
+      ctx.fillStyle = '#1A1F26'; roundRectC(ctx, lx, -6.4, 1.5, 12.8, 0.7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,200,87,' + (lit ? 1 : 0.9) + ')'; roundRectC(ctx, lx + 0.25, -5.2, 1.0, 10.4, 0.5); ctx.fill();
+    }
+    /* 전조등·미등 */
+    if (stage >= 3) {
+      var isFront = dir > 0;
+      ctx.fillStyle = isFront ? '#FFFFFF' : '#FF3A2E';
+      ctx.strokeStyle = '#0B1118'; ctx.lineWidth = 0.45;
+      [-9.6, 9.6].forEach(function (ly) {
+        ctx.beginPath(); ctx.ellipse(dir * 46.6, ly, 1.55, 1.35, 0, 0, 6.3); ctx.fill(); ctx.stroke();
+      });
+    }
+  }
+
+  /* ------------------------------------- 오프스크린 스프라이트 캐시(라이브 전용) */
+  /* 한 번 그려 두고 매 프레임 drawImage 1회로 찍는다 — 60fps 용.
+     scale = 기기 픽셀 배율(DPR, 3 상한), len = 캐시 기준 차체 길이(px, 최대 배율로 만들어 두고 축소해 쓴다). */
+  function makeSpriteCache(line, opts, scale) {
+    opts = opts || {};
+    scale = Math.min(3, Math.max(1, Number(scale) || 1));
+    var lv = liveryOf(line);
+    var len = opts.len || 33.5;
+    var stage = opts.stage == null ? 3 : opts.stage;
+    var lit = opts.mode === 'night';
+    var px = scale * len / 100;                 /* device px per unit */
+    var cw = Math.ceil(SPR.W * px) + 2, ch = Math.ceil(SPR.H * px) + 2;
+    var cv = document.createElement('canvas');
+    cv.width = cw; cv.height = ch;
+    var c = cv.getContext('2d');
+    c.setTransform(px, 0, 0, px, 1 + SPR.hw * px, 1 + SPR.hh * px);
+    paintSprite(c, lv, stage, lit);
+    return { canvas: cv, scale: scale, len: len, px: px, key: lv.key, stage: stage, mode: opts.mode || 'day' };
+  }
+  /* 캐시 그리기 — (x,y) 중심, angDeg 회전, 차체 길이 W × 높이 H(px) 로 맞춰 찍는다. */
+  function drawSprite(ctx, cache, x, y, angDeg, W, H) {
+    if (H == null) H = W * 36 / 100;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angDeg * Math.PI / 180);
+    ctx.drawImage(cache.canvas, 1, 1, SPR.W * cache.px, SPR.H * cache.px,
+      -SPR.hw * W / 100, -SPR.hh * H / 36, SPR.W * W / 100, SPR.H * H / 36);
+    ctx.restore();
+  }
+  /* 라이브 전용 — save/restore 없이 ctx.setTransform 으로 바로 회전·이동해 drawImage 1회.
+     ctx 좌표는 캔버스 CSS px, dpr 은 캔버스 픽셀 배율. 프레임 루프 안 객체 할당 0. */
+  function drawSpriteFast(ctx, cache, x, y, angDeg, W, H, dpr) {
+    if (H == null) H = W * 36 / 100;
+    dpr = dpr || 1;
+    var r = angDeg * Math.PI / 180, co = Math.cos(r) * dpr, si = Math.sin(r) * dpr;
+    ctx.setTransform(co, si, -si, co, x * dpr, y * dpr);
+    ctx.drawImage(cache.canvas, 1, 1, SPR.W * cache.px, SPR.H * cache.px,
+      -SPR.hw * W / 100, -SPR.hh * H / 36, SPR.W * W / 100, SPR.H * H / 36);
+  }
+  /* 기기 픽셀 배율 버킷 — 확대·축소로 스프라이트를 다시 굽지 않는다(1·1.5·2·2.5·3). */
+  function dprBucket(dpr) {
+    dpr = Number(dpr) || 1;
+    if (dpr <= 1) return 1;
+    if (dpr <= 1.5) return 1.5;
+    if (dpr <= 2) return 2;
+    if (dpr <= 2.5) return 2.5;
+    return 3;
+  }
+  /* 호환 — 크기 배율(sizeScale)만 줄 때 */
+  function drawCached(ctx, cache, x, y, angDeg, sizeScale) {
+    var k = (sizeScale || 1);
+    drawSprite(ctx, cache, x, y, angDeg, cache.len * k, cache.len * k * 36 / 100);
+  }
+
+  root.MHTrainV2 = {
+    VERSION: '2.2-live-19lines-2027-01-02',
+    LIVERY: LIVERY, LIVERY_ALIAS: LIVERY_ALIAS, keyOf: keyOf, liveryOf: liveryOf,
+    SPR: SPR,
+    makeSpriteCache: makeSpriteCache, drawSprite: drawSprite, drawSpriteFast: drawSpriteFast,
+    drawCached: drawCached, dprBucket: dprBucket,
+    sizeMobile: function (k) {
+      var t = Math.max(0, Math.min(1, (k - 0.33) / (2.2 - 0.33)));
+      return { len: 21.0 + 12.5 * t, h: 8.4 + 3.6 * t, sw: 1.15 + 0.20 * t };
+    }
+  };
+})(typeof window !== 'undefined' ? window : this);
+
 (function () {
   'use strict';
 
@@ -10797,10 +11155,11 @@ var LINES = {
       if (p.y > maxY) maxY = p.y;
     }
     function xyInv(x, y) { return [maxLat - y / (KY * S), minLng + x / (KX * S)]; }
+    function xyInvTo(x, y, o) { o.lat = maxLat - y / (KY * S); o.lng = minLng + x / (KX * S); return o; }
     return {
       w: maxX, h: maxY,
       ll: xy,
-      un: xyInv,
+      un: xyInv, unIn: xyInvTo,
       at: function (name) {
         var d = COORD[name];
         if (!d) return null;
@@ -12040,10 +12399,13 @@ var CURVE = (function () {
       }
       return null;
     }
-    /* 선로 위 호길이 frac(0~1) 지점의 좌표·진행각(도) — 호길이 이진탐색 */
-    function pointAt(lk, a, b, frac) {
+    /* 2027-01-02 — 라이브 60fps 프레임 루프에서 객체 할당 0: 선로 가장자리를 한 번 찾아두고(edgeOf)
+       호길이 지점의 좌표·진행각은 재사용 객체(out)에 채운다. pointAt 은 같은 일을 하는 호환 래퍼. */
+    function edgeOf(lk, a, b) {
       build();
-      var e = E[lk + '|' + a + '|' + b];
+      return E[lk + '|' + a + '|' + b] || null;
+    }
+    function pointOnEdge(e, frac, out) {
       if (!e) return null;
       var base = e.rev ? e.base : e;
       var f = frac < 0 ? 0 : (frac > 1 ? 1 : frac);
@@ -12056,7 +12418,14 @@ var CURVE = (function () {
       var x0 = pts[2 * lo], y0 = pts[2 * lo + 1], x1 = pts[2 * hi], y1 = pts[2 * hi + 1];
       var ang = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI;
       if (e.rev) { ang += 180; if (ang > 180) ang -= 360; }
-      return { x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t, ang: ang };
+      out.x = x0 + (x1 - x0) * t; out.y = y0 + (y1 - y0) * t; out.ang = ang;
+      return out;
+    }
+    /* 선로 위 호길이 frac(0~1) 지점의 좌표·진행각(도) — 호길이 이진탐색 */
+    function pointAt(lk, a, b, frac) {
+      var e = edgeOf(lk, a, b);
+      if (!e) return null;
+      return pointOnEdge(e, frac, { x: 0, y: 0, ang: 0 });
     }
     /* 역(또는 끝점)에서의 접선 방향(도). atEnd=0 이면 a 에서 b 쪽, 1 이면 a→b 로 들어와 b 에 닿는 방향 */
     function tangentAt(lk, a, b, atEnd) {
@@ -12134,7 +12503,7 @@ var CURVE = (function () {
       });
       return { edges: edges, samples: samples, maxLen: maxLen, tension: TENSION, alpha: ALPHA, tol: TOL, minStep: MIN_STEP };
     }
-    return { pointAt: pointAt, tangentAt: tangentAt, edgeFlat: edgeFlat, runFlat: runFlat, runLL: runLL, edgeLL: edgeLL, shiftFlat: shiftFlat, stats: stats,
+    return { pointAt: pointAt, pointOnEdge: pointOnEdge, edgeOf: edgeOf, tangentAt: tangentAt, edgeFlat: edgeFlat, runFlat: runFlat, runLL: runLL, edgeLL: edgeLL, shiftFlat: shiftFlat, stats: stats,
       _build: build, _edges: function () { build(); return E; }, _chains: function () { build(); return CHAINS; } };
   })();
 
@@ -17762,8 +18131,9 @@ var CURVE = (function () {
     };
   }
   /* 노선 좌표 u(역 번호 + 구간 호길이 비율) → 선로 곡선(CURVE) 위의 점·진행 방향(도).
-     열차 표시를 곡선 경로를 따라 미끄러지게 할 때(직선 보간 대신) 쓴다. */
-  function posCurveAt(rec, u) {
+     열차 표시를 곡선 경로를 따라 미끄러지게 할 때(직선 보간 대신) 쓴다.
+     2027-01-02 — 라이브 프레임 루프용 선택 인자: out(재사용 객체에 채움) · cache(같은 선로 구간이면 edgeOf 재탐색 생략). */
+  function posCurveAt(rec, u, out, cache) {
     var seq = rec.seq, n = seq.length, path = rec.path;
     if (!seq || n < 2) return null;
     var i, f, a, b;
@@ -17780,11 +18150,19 @@ var CURVE = (function () {
       if (rec.dir < 0 && f === 0 && i > 0) { i = i - 1; f = 1; }
       a = seq[i]; b = seq[i + 1];
     }
-    var cv = CURVE.pointAt(path, a, b, f);
-    if (!cv) return null;
-    var ang = cv.ang;
+    var e;
+    if (cache && cache.p === path && cache.a === a && cache.b === b) e = cache.e;
+    else {
+      e = CURVE.edgeOf(path, a, b);
+      if (cache) { cache.p = path; cache.a = a; cache.b = b; cache.e = e; }
+    }
+    if (!e) return null;
+    var o = out || { x: 0, y: 0, ang: 0 };
+    CURVE.pointOnEdge(e, f, o);
+    var ang = o.ang;
     if (rec.dir < 0) { ang += 180; if (ang > 180) ang -= 360; }
-    return { x: cv.x, y: cv.y, ang: ang };
+    if (out) { out.ang = ang; return out; }
+    return { x: o.x, y: o.y, ang: ang };
   }
   function posBuildTrains(data, nowMs) {
     if (nowMs == null) nowMs = Date.now();
@@ -17908,6 +18286,15 @@ var CURVE = (function () {
       if (ML.on && ML.recs.length) mlPaint(true);
     }, 110);
   }
+  /* 캔버스 크기 갱신은 리사이즈 때만 — 프레임 루프에서 clientWidth/Height(레이아웃 강제 읽기)를 하지 않는다. */
+  function mlWatchSize(wrap) {
+    if (ML.watched || !wrap) return;
+    ML.watched = true;
+    if (typeof ResizeObserver === 'function') {
+      try { ML.ro = new ResizeObserver(function () { mlScheduleResize(); }); ML.ro.observe(wrap); return; } catch (e) { ML.ro = null; }
+    }
+    if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', mlScheduleResize);
+  }
   /* 한 열차의 표시 위치를 갱신한다 — 상태로 노선 좌표 u(역 번호 + 구간 비율)를 들고,
      목표는 posAt(rec, now).posIdx(API 스냅샷이 말한 실제 구간 안).
        · 새 스냅샷·상태 변화로 목표가 툭 튀면 차이를 화면 offset 이 아니라 노선 좌표 u 에서 흡수해
@@ -17915,14 +18302,18 @@ var CURVE = (function () {
        · 3역(GLIDE_MAX) 넘는 큰 변화(오래 끊긴 자료·회차 등)는 즉시 재배치.
        · recptnDt 가 180초를 넘은 만료 열차는 숨긴다(p.stale). */
   function mlStepTrain(rec, st, now, dt) {
-    var p = posAt(rec, now);
-    st.p = p;
-    if (p.stale) {
+    /* 2027-01-02 — 프레임 루프 안 객체 할당 0: 예전엔 열차마다 posAt() 로 객체 4~5개를 새로 만들었다.
+       · 만료 판정은 rec.recv 로 직접 계산한다(posAt 의 stale 과 같은 식).
+       · 곡선 위 점은 st.q(재사용 객체)에 받고, 같은 선로 구간이면 st.ec 에 캐시한 가장자리를 다시 찾지 않는다.
+       돌려주는 값: 만료 여부(true = 숨김). */
+    var stale = rec.recv ? ((now - rec.recv) / 1000 > POS_STALE_SEC) : true;
+    if (stale) {
       if (st.show !== false) { st.show = false; st.tr = ''; if (st.el) st.el.style.display = 'none'; }
-      return p;
+      return true;
     }
     if (st.show === false) { st.show = true; if (st.el) st.el.style.display = ''; }
-    var u = (rec.anchor != null ? rec.anchor : p.posIdx);   /* 2026-12-30 — 스냅샷 앵커(다음 스냅샷 무렵 목표) */
+    var u = rec.anchor;
+    if (u == null) u = posAt(rec, now).posIdx;
     if (!st.init || st.path !== rec.path || st.dir !== rec.dir) {
       /* 첫 등장(페이지 연 직후)은 '지금 모델 위치'에서 출발해 앵커까지 바로 글라이드한다 — 로드 직후 60초 정지 방지 */
       st.u = (rec.anchorNow != null ? rec.anchorNow : u); st.path = rec.path; st.dir = rec.dir; st.g = null; st.init = true;
@@ -17946,8 +18337,12 @@ var CURVE = (function () {
       else if (ad > ML.GLIDE_MAX) st.u = u;                  /* 4역 넘는 데이터 공백만 즉시 재배치(그 전에 만료로 숨겨져 있던 열차) */
       else st.g = { from: st.u, to: u, t0: now, dur: mlGlideDur(ad) };
     }
-    var q = posCurveAt(rec, st.u);
-    if (!q) { var xy0 = PROJ.ll(p.lat, p.lng); q = { x: xy0.x, y: xy0.y, ang: p.ang || 0 }; }
+    var q = posCurveAt(rec, st.u, st.q, st.ec);
+    if (!q) {
+      /* 곡선 정보가 없는 예외 열차 — 이때만 posAt 으로 직접 위치를 구한다 */
+      var pf = posAt(rec, now), xy0 = PROJ.ll(pf.lat, pf.lng);
+      q = st.q; q.x = xy0.x; q.y = xy0.y; q.ang = pf.ang || 0;
+    }
     if (!st.hasAng) { st.ang = q.ang; st.hasAng = true; }
     else if (dt > 0) {
       var da = q.ang - st.ang;
@@ -17959,7 +18354,7 @@ var CURVE = (function () {
     var arL = q.ang * Math.PI / 180, lw = ML.laneW || 0;
     st.x = q.x - Math.sin(arL) * lw;
     st.y = q.y + Math.cos(arL) * lw;
-    return p;
+    return false;
   }
   /* 한 프레임: 화면(canvas)에 보이는 열차만 곡선 위 위치·각도로 그린다.
      2026-12-29 — 열차마다 <g>(자식 6개)를 두고 매 프레임 setAttribute('transform') 하던 것을
@@ -18002,62 +18397,21 @@ var CURVE = (function () {
     ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
     ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.closePath();
   }
-  /* 카카오맵 스타일 전동차 외곽 — 뒤는 둥근 사각, 앞은 완만하게 좁아지는 유선형 노즈(진행 방향 = +x).
-     선(stroke) 반폭 sw/2 만큼 안쪽에 그린다(외곽선이 차지할 몫). */
-  function mlTrainPath(ctx, W, H, sw) {
-    var L = W / 2 - sw / 2, hw = H / 2 - sw / 2;
-    var rc = hw * 0.78;                                           /* 뒤 모서리 둥글기 */
-    var xr = -L, xf = L;
-    var nose = Math.min(L * 0.68, H * 1.12), nx = xf - nose;     /* 노즈 길이·시작점 */
-    var tw = hw * 0.34;                                           /* 앞코 반폭 */
-    ctx.beginPath();
-    ctx.moveTo(xr + rc, -hw);
-    ctx.lineTo(nx - hw * 0.10, -hw);
-    ctx.bezierCurveTo(nx + nose * 0.34, -hw, xf - nose * 0.26, -hw * 0.98, xf - tw * 0.34, -tw);
-    ctx.quadraticCurveTo(xf + tw * 0.36, 0, xf - tw * 0.34, tw);
-    ctx.bezierCurveTo(xf - nose * 0.26, hw * 0.98, nx + nose * 0.34, hw, nx - hw * 0.10, hw);
-    ctx.lineTo(xr + rc, hw);
-    ctx.arc(xr + rc, hw - rc, rc, Math.PI / 2, Math.PI, false);          /* 뒤 아래 모서리 */
-    ctx.lineTo(xr, -(hw - rc));
-    ctx.arc(xr + rc, -(hw - rc), rc, Math.PI, Math.PI * 1.5, false);     /* 뒤 위 모서리 */
-    ctx.closePath();
+  /* 확대 시 — 실시간 전동차 v2: 미리 구워 둔 스프라이트 캐시를 drawImage 1회로만 찍는다.
+     (2027-01-02 — 19개 노선 실물 도색, 지붕 중앙 디테일 제거. 벡터 직접 그리기 금지: 380대 200ms+.)
+     · 호선별 lazy 베이킹 — 화면에 처음 등장한 호선만 그릴 때 한 번 굽는다(초기 로딩 지연 0).
+     · 기기 DPR 버킷(1·1.5·2·2.5·3)마다 최대 크기(33.5px)로 한 번 구워 두고, 확대·축소는 drawImage 크기로만 조절(재베이킹 없음).
+     · 프레임 루프 안 객체 할당 0 — save/restore 없이 ctx.setTransform 으로 바로 회전·이동한다. */
+  var ML_SPR = { b: 0, c: null };
+  function mlSprite(path, bucket) {
+    var m = ML_SPR.c;
+    if (ML_SPR.b !== bucket || !m) { ML_SPR.b = bucket; m = ML_SPR.c = {}; }
+    var c = m[path];
+    if (!c) c = m[path] = MHTrainV2.makeSpriteCache(path, { stage: 3, mode: 'day', len: 33.5 }, bucket);
+    return c;
   }
-  /* 확대 시 — 긴 전동차: 그림자 → 흰 테두리 → 호선색 차체 → 흰 창문 3칸 → 어두운 앞유리 → 뒤 연결부.
-     (2026-12-30 — 모바일 미니앱 · PC 웹 공통) */
-  function mlDrawTrain(ctx, x, y, ang, sz, col) {
-    var W = sz.W, H = sz.H, sw = sz.sw;
-    var rim = Math.max(1.05, sw * 0.95);            /* 흰 테두리 두께 */
-    var L2 = W / 2 - rim, hw2 = H / 2 - rim;        /* 차체(호선색) 반길이·반폭 */
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(ang * Math.PI / 180);
-    /* 살짝 그림자 */
-    ctx.save(); ctx.translate(0.6, 0.95); ctx.fillStyle = 'rgba(13,26,43,.22)'; mlTrainPath(ctx, W, H, 0); ctx.fill(); ctx.restore();
-    /* 흰 테두리(외곽) */
-    ctx.fillStyle = '#fff'; mlTrainPath(ctx, W, H, 0); ctx.fill();
-    /* 호선 색 차체 */
-    ctx.fillStyle = col; mlTrainPath(ctx, W - 2 * rim, H - 2 * rim, 0); ctx.fill();
-    /* 차체 안쪽 무늬 — 차체 모양대로 잘라 그린다 */
-    ctx.save();
-    mlTrainPath(ctx, W - 2 * rim, H - 2 * rim, 0);
-    ctx.clip();
-    var nose = Math.min(L2 * 0.62, H * 1.05), nx = L2 - nose;
-    var wH = Math.max(1.5, hw2 * 0.62), n = 3, gap = Math.max(0.9, H * 0.09);
-    var wS = -L2 + Math.max(2.4, H * 0.34), wE = nx - nose * 0.04;
-    var wW = Math.max(1.2, ((wE - wS) - gap * (n - 1)) / n);
-    ctx.fillStyle = 'rgba(255,255,255,.94)';
-    for (var i = 0; i < n; i++) {
-      mlRoundRect(ctx, wS + i * (wW + gap), -wH / 2, wW, wH, Math.min(wH * 0.34, wW * 0.36)); ctx.fill();
-    }
-    /* 앞유리 — 노즈의 좁아지는 단면을 가로지르는 어두운 띠(클립이 노즈 모양대로 잘라 준다) */
-    var xw0 = nx + nose * 0.20, xw1 = nx + nose * 0.54;
-    ctx.fillStyle = '#18222f';
-    mlRoundRect(ctx, xw0, -H, xw1 - xw0, H * 2, Math.min(2.0, (xw1 - xw0) * 0.42)); ctx.fill();
-    /* 뒤 연결부(차량 연결기) — 뒷끝 가운데 작은 흰 홈 */
-    ctx.fillStyle = 'rgba(255,255,255,.85)';
-    mlRoundRect(ctx, -L2 - 1, -hw2 * 0.34, Math.max(1.4, H * 0.15), hw2 * 0.68, Math.min(1.0, H * 0.07)); ctx.fill();
-    ctx.restore();
-    ctx.restore();
+  function mlDrawTrain(ctx, x, y, ang, sz, path, dpr, bucket) {
+    MHTrainV2.drawSpriteFast(ctx, mlSprite(path, bucket), x, y, ang, sz.W, sz.H, dpr);
   }
   function mlDrawDot(ctx, x, y, r, sw, col) {
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -18067,18 +18421,15 @@ var CURVE = (function () {
   function mlRender(now, dt) {
     var v = MAPS.main.view, k = v.k || LBL_K0, tx = v.tx || 0, ty = v.ty || 0;
     var cv = ML.cv;
-    if (!cv || !cv.isConnected) cv = mlCanvasEl($('#mapWrap'));
-    if (!cv) return;
-    var wrapEl = $('#mapWrap');
-    var cw = (wrapEl && wrapEl.clientWidth) || 390, ch = (wrapEl && wrapEl.clientHeight) || 520;
-    if (!ML.cw || ML.cw !== cw || ML.ch !== ch || !ML.ctx) mlCanvasSize(cv);
+    if (!cv || !cv.isConnected) { cv = mlCanvasEl($('#mapWrap')); if (!cv) return; mlCanvasSize(cv); }
+    else if (!ML.ctx || !ML.cw) mlCanvasSize(cv);          /* 첫 프레임만 — 이후 캔버스 크기는 리사이즈 때만 갱신(프레임 안 레이아웃 읽기 금지) */
     var ctx = ML.ctx, dpr = ML.dpr || 1;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var sz = ML.sz;
+    if (!sz || ML.szK !== k) { sz = mlSize(k); ML.sz = sz; ML.szK = k; ML.pill = sz.pill; }   /* 아이콘 크기: 배율 k 가 바뀔 때만 다시 계산 */
     var pad = 34, w = ML.cw, h = ML.ch;          /* 2026-12-30 — 길어진 차체(반길이 최대 17px)가 가장자리에서 잘리지 않게 24→34 */
-    var recs = ML.recs, st = ML.st, sz = mlSize(k), pill = sz.pill, drawn = 0;
-    ML.sz = sz; ML.pill = pill;
+    var recs = ML.recs, st = ML.st, pill = sz.pill, bucket = MHTrainV2.dprBucket(dpr), drawn = 0, dotT = false;
     for (var i = 0; i < recs.length; i++) {
       var q = st[i]; if (!q) continue;
       /* 화면 밖으로 넉넉히(160px) 벗어난 열차는 이 프레임에서 위치 계산(posAt·곡선 탐색)을 건너뛴다 — 돌아오면 그때 맞춘다 */
@@ -18086,14 +18437,15 @@ var CURVE = (function () {
         var qsx = q.x * k + tx, qsy = q.y * k + ty;
         if (qsx < -160 || qsx > w + 160 || qsy < -160 || qsy > h + 160) { q.on = false; continue; }
       }
-      var pp = mlStepTrain(recs[i], q, now, dt);
-      if (pp.stale || q.show === false) { q.on = false; continue; }
+      if (mlStepTrain(recs[i], q, now, dt) || q.show === false) { q.on = false; continue; }
       var sx = q.x * k + tx, sy = q.y * k + ty;
       if (sx < -pad || sx > w + pad || sy < -pad || sy > h + pad) { q.on = false; continue; }
       q.sx = sx; q.sy = sy; q.on = true; drawn++;
-      var col = lineColor(recs[i].path);
-      if (pill) mlDrawTrain(ctx, sx, sy, q.ang, sz, col);
-      else mlDrawDot(ctx, sx, sy, sz.R, sz.sw, col);
+      if (pill) mlDrawTrain(ctx, sx, sy, q.ang, sz, recs[i].path, dpr, bucket);
+      else {
+        if (!dotT) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); dotT = true; }
+        mlDrawDot(ctx, sx, sy, sz.R, sz.sw, lineColor(recs[i].path));
+      }
     }
     ML.drawn = drawn;
   }
@@ -18132,6 +18484,7 @@ var CURVE = (function () {
     if (!cv) return;
     if (!ML.on) { mlClearCanvas(); mlStopLoop(); return; }
     mlCanvasSize(cv);
+    mlWatchSize(wrap);
     var k = (MAPS.main.view && MAPS.main.view.k) || LBL_K0;
     var sz = mlSize(k);
     ML.sz = sz; ML.pill = sz.pill;
@@ -18139,7 +18492,8 @@ var CURVE = (function () {
     var st = [], byId = {};
     for (var j = 0; j < ML.recs.length; j++) {
       var rec3 = ML.recs[j];
-      var q2 = ML.stById[rec3.id] || { u: 0, path: '', dir: 0, g: null, x: 0, y: 0, ang: 0, hasAng: false, init: false, show: true, on: false };
+      var q2 = ML.stById[rec3.id] || { u: 0, path: '', dir: 0, g: null, x: 0, y: 0, ang: 0, hasAng: false, init: false, show: true, on: false,
+        q: { x: 0, y: 0, ang: 0 }, ec: {} };   /* 2027-01-02 — 프레임 루프 안 객체 할당 0: 곡선 위 점·선로 가장자리 캐시를 재사용 */
       st.push(q2); byId[rec3.id] = q2;
     }
     /* 새 스냅샷에서 사라진 열차의 상태는 즉시 버린다 */
@@ -19361,7 +19715,8 @@ var CURVE = (function () {
   var PCL = { on: true, data: null, recs: [], updatedAt: 0, ttl: 120, err: '', busy: false,
     fetchT: null, canvas: null, ctx: null, pts: [], hover: null, hoverCP: null, pinned: null, tip: null, tipHTML: '', pill: false,
     raf: 0, lastT: 0, st: [], stById: {}, frames: 0, drawn: 0,
-    TAU_ANG: 0.42, GLIDE_MAX: 4, FOLLOW: 0.02, intervalSec: 0 };   /* strict: 노선 좌표 u 를 곡선(CURVE) 위에서 미끄러뜨린다 · 4역 넘는 데이터 공백만 즉시 재배치 */
+    TAU_ANG: 0.42, GLIDE_MAX: 4, FOLLOW: 0.02, intervalSec: 0,
+    size: null, sizeDirty: true, dpr: 0, dprDirty: true, recGen: 0, ptsPool: [] };   /* 2027-01-02 — 크기·DPR 은 리사이즈 때만 갱신(프레임 안 레이아웃 읽기 금지) */   /* strict: 노선 좌표 u 를 곡선(CURVE) 위에서 미끄러뜨린다 · 4역 넘는 데이터 공백만 즉시 재배치 */
   var PCL_GLIDE_SPD = 28;   /* 초/역 — 스냅샷이 건너뛴 역을 따라 지나가는 속도(예전 0.9~3.5초 이징은 순간이동처럼 보였다) */
   /* 2026-12-30 — 모바일 mlGlideDur 와 같은 규칙: dur = max(폴링 간격, |du|×28초), 상한 240초.
      스냅샷이 올 때까지 글라이드가 계속 이어져 스냅샷 사이 정지 구간이 없다. */
@@ -19394,6 +19749,7 @@ var CURVE = (function () {
     PCL.canvas = cv; PCL.ctx = cv.getContext('2d');
     PCL.tip = document.getElementById('liveTipP');
     map.on('move zoom resize viewreset zoomend moveend', pclDraw);
+    map.on('resize', function () { PCL.sizeDirty = true; PCL.dprDirty = true; });   /* 프레임 루프 밖 — resize 때만 크기 재측정 */
     map.on('mousemove', pclMouse);
     map.on('mouseout', function () { PCL.hover = null; if (!PCL.pinned) pclTipHide(); pclDraw(); });
     map.on('click', function (e) {
@@ -19423,7 +19779,7 @@ var CURVE = (function () {
       if (!d || d.ok === false) {
         var pq = !!(d && (d.reason === 'quota_limited' || d.quotaLimited || d.reason === 'quota_daily'));
         PCL.err = pq ? '일일 한도 초과' : '연결 실패';
-        if (pq) { PCL.recs = []; PCL.st = []; PCL.stById = {}; if (PCL.ctx && PCL.canvas) PCL.ctx.clearRect(0, 0, PCL.canvas.width, PCL.canvas.height); }
+        if (pq) { PCL.recs = []; PCL.st = []; PCL.stById = {}; PCL.pts = []; if (PCL.ctx && PCL.canvas) PCL.ctx.clearRect(0, 0, PCL.canvas.width, PCL.canvas.height); }
         pclChipUpdate(); pclScheduleNext(pq ? 600 : 90); return;
       }
       PCL.err = ''; PCL.data = d;
@@ -19431,6 +19787,7 @@ var CURVE = (function () {
       PCL.ttl = Number(d.ttlSec || d.retryAfterSec || 120);
       PCL.intervalSec = Number(d.retryAfterSec || d.ttlSec || 120);
       PCL.recs = M.posPrepare(d, PCL.intervalSec);
+      pclBuildSt();
       pclChipUpdate(); pclDraw(); pclStartLoop();
       pclScheduleNext(PCL.intervalSec);
     }).catch(function () { PCL.busy = false; PCL.err = '연결 실패'; pclChipUpdate(); pclScheduleNext(90); });
@@ -19448,67 +19805,33 @@ var CURVE = (function () {
     }
     pclChipUpdate();
   }
-  /* 카카오맵 스타일 전동차 외곽 — 모바일 mlTrainPath 와 같은 기하(뒤 둥근 사각 + 유선형 노즈, 진행 방향 +x) */
-  function pclTrainPath(ctx, W, H, sw) {
-    var L = W / 2 - sw / 2, hw = H / 2 - sw / 2;
-    var rc = hw * 0.78;                                           /* 뒤 모서리 둥글기 */
-    var xr = -L, xf = L;
-    var nose = Math.min(L * 0.68, H * 1.12), nx = xf - nose;     /* 노즈 길이·시작점 */
-    var tw = hw * 0.34;                                           /* 앞코 반폭 */
-    ctx.beginPath();
-    ctx.moveTo(xr + rc, -hw);
-    ctx.lineTo(nx - hw * 0.10, -hw);
-    ctx.bezierCurveTo(nx + nose * 0.34, -hw, xf - nose * 0.26, -hw * 0.98, xf - tw * 0.34, -tw);
-    ctx.quadraticCurveTo(xf + tw * 0.36, 0, xf - tw * 0.34, tw);
-    ctx.bezierCurveTo(xf - nose * 0.26, hw * 0.98, nx + nose * 0.34, hw, nx - hw * 0.10, hw);
-    ctx.lineTo(xr + rc, hw);
-    ctx.arc(xr + rc, hw - rc, rc, Math.PI / 2, Math.PI, false);          /* 뒤 아래 모서리 */
-    ctx.lineTo(xr, -(hw - rc));
-    ctx.arc(xr + rc, -(hw - rc), rc, Math.PI, Math.PI * 1.5, false);     /* 뒤 위 모서리 */
-    ctx.closePath();
+  /* PC 캔버스 전동차 v2 (2027-01-02) — 모바일과 같은 19노선 실물 도색 스프라이트 캐시를 drawImage 1회로만 찍는다.
+     · 호선별 lazy 베이킹(화면에 처음 등장한 호선만) · DPR 버킷(1·1.5·2·2.5·3)마다 최대 크기(43.55px)로 한 번 굽고 확대·축소는 크기만 조절.
+     · context 는 이미 이동·회전된 상태(pclDraw)라 여기서는 drawImage 한 줄만 — 경로·그라데이션 없음. */
+  var PCL_SPR = { b: 0, c: null };
+  function pclSprite(path, bucket) {
+    var m = PCL_SPR.c;
+    if (PCL_SPR.b !== bucket || !m) { PCL_SPR.b = bucket; m = PCL_SPR.c = {}; }
+    var c = m[path];
+    if (!c) c = m[path] = MHTrainV2.makeSpriteCache(path, { stage: 3, mode: 'day', len: 43.55 }, bucket);
+    return c;
   }
-  /* PC 캔버스 전동차 — 그림자 → 흰 테두리 → 호선색 차체 → 흰 창문 3칸 → 어두운 앞유리 → 뒤 연결부 (모바일 mlDrawTrain 과 동일) */
-  function pclTrain(ctx, W, H, sw, col) {
-    var rim = Math.max(1.05, sw * 0.95);
-    var L2 = W / 2 - rim, hw2 = H / 2 - rim;
-    ctx.save(); ctx.translate(0.6, 0.95); ctx.fillStyle = 'rgba(13,26,43,.22)'; pclTrainPath(ctx, W, H, 0); ctx.fill(); ctx.restore();
-    ctx.fillStyle = '#fff'; pclTrainPath(ctx, W, H, 0); ctx.fill();
-    ctx.fillStyle = col; pclTrainPath(ctx, W - 2 * rim, H - 2 * rim, 0); ctx.fill();
-    ctx.save();
-    pclTrainPath(ctx, W - 2 * rim, H - 2 * rim, 0);
-    ctx.clip();
-    var nose = Math.min(L2 * 0.62, H * 1.05), nx = L2 - nose;
-    var wH = Math.max(1.5, hw2 * 0.62), n = 3, gap = Math.max(0.9, H * 0.09);
-    var wS = -L2 + Math.max(2.4, H * 0.34), wE = nx - nose * 0.04;
-    var wW = Math.max(1.2, ((wE - wS) - gap * (n - 1)) / n);
-    ctx.fillStyle = 'rgba(255,255,255,.94)';
-    for (var i = 0; i < n; i++) {
-      pclRR(ctx, wS + i * (wW + gap), -wH / 2, wW, wH, Math.min(wH * 0.34, wW * 0.36)); ctx.fill();
-    }
-    var xw0 = nx + nose * 0.20, xw1 = nx + nose * 0.54;
-    ctx.fillStyle = '#18222f';
-    pclRR(ctx, xw0, -H, xw1 - xw0, H * 2, Math.min(2.0, (xw1 - xw0) * 0.42)); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.85)';
-    pclRR(ctx, -L2 - 1, -hw2 * 0.34, Math.max(1.4, H * 0.15), hw2 * 0.68, Math.min(1.0, H * 0.07)); ctx.fill();
-    ctx.restore();
-  }
-  /* 둥근 사각형 경로 (구형 Safari 호환용 직접 그리기) */
-  function pclRR(ctx, x, y, w, h, r) {
-    r = Math.max(0, Math.min(r, w / 2, h / 2));
-    ctx.beginPath();
-    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
-    ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
-    ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
-    ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.closePath();
+  function pclTrain(ctx, W, H, sw, col, path, bucket) {
+    var cv0 = PCL_SPR.c && PCL_SPR.b === bucket ? PCL_SPR.c[path] : null;
+    if (!cv0) cv0 = pclSprite(path, bucket);
+    ctx.drawImage(cv0.canvas, 1, 1, MHTrainV2.SPR.W * cv0.px, MHTrainV2.SPR.H * cv0.px,
+      -MHTrainV2.SPR.hw * W / 100, -MHTrainV2.SPR.hh * H / 36, MHTrainV2.SPR.W * W / 100, MHTrainV2.SPR.H * H / 36);
   }
   /* 한 열차의 표시 위치를 갱신 — 모바일 mlStepTrain 과 같은 strict 모델.
      노선 좌표 u 를 상태로 들고, 새 스냅샷으로 목표가 툭 튀면 곡선(CURVE)을 따라(posCurveAt) 미끄러진다.
      recptnDt 180초 초과(stale)는 그리지 않는다(pclDraw 에서 skip). */
   function pclStep(rec, st, now, dt) {
-    var p = M.posAt(rec, now);
-    st.p = p;
-    if (p.stale) return p;
-    var u = (rec.anchor != null ? rec.anchor : p.posIdx);   /* 2026-12-30 — 스냅샷 앵커(다음 스냅샷 무렵 목표) */
+    /* 2027-01-02 — 프레임 루프 안 객체 할당 0: 만료 판정은 rec.recv 로 직접, 곡선 위 점·선로 가장자리는 st.q·st.ec 재사용,
+       위경도는 st.ll 에 채운다. 돌려주는 값: 만료 여부(true = 숨김). */
+    var stale = rec.recv ? ((now - rec.recv) / 1000 > M.POS_STALE_SEC) : true;
+    if (stale) return true;
+    var u = rec.anchor;
+    if (u == null) u = M.posAt(rec, now).posIdx;
     if (!st.init || st.path !== rec.path || st.dir !== rec.dir) {
       /* 첫 등장(페이지 연 직후)은 '지금 모델 위치'에서 출발해 앵커까지 바로 글라이드한다 — 로드 직후 60초 정지 방지 */
       st.u = (rec.anchorNow != null ? rec.anchorNow : u); st.path = rec.path; st.dir = rec.dir; st.g = null; st.init = true; st.hasAng = false;
@@ -19532,9 +19855,9 @@ var CURVE = (function () {
       else if (ad > PCL.GLIDE_MAX) st.u = u;                  /* 4역 넘는 데이터 공백만 즉시 재배치(그 전에 만료로 숨겨져 있던 열차) */
       else st.g = { from: st.u, to: u, t0: now, dur: pclGlideDur(ad) };
     }
-    var q = M.posCurveAt(rec, st.u), ang;
-    if (!q) { st.lat = p.lat; st.lng = p.lng; ang = p.ang || 0; }
-    else { var un = M.PROJ.un(q.x, q.y); st.lat = un[0]; st.lng = un[1]; ang = q.ang; }
+    var q = M.posCurveAt(rec, st.u, st.q, st.ec), ang;
+    if (!q) { var pf = M.posAt(rec, now); M.PROJ.unIn(pf.lat, pf.lng, st.ll); ang = pf.ang || 0; }
+    else { M.PROJ.unIn(q.x, q.y, st.ll); ang = q.ang; }
     st.qang = ang;
     if (!st.hasAng) { st.ang = ang; st.hasAng = true; }
     else if (dt > 0) {
@@ -19542,12 +19865,21 @@ var CURVE = (function () {
       while (da > 180) da -= 360; while (da < -180) da += 360;
       st.ang += da * (1 - Math.exp(-dt / PCL.TAU_ANG));
     }
-    return p;
+    return false;
   }
-  /* 위·경도 → 컨테이너 좌표(실수). Leaflet latLngToContainerPoint 는 정수로 반올림하므로 project() 를 그대로 쓴다. */
+  /* 위·경도 → 컨테이너 좌표(실수). Leaflet latLngToContainerPoint 는 정수로 반올림하므로 project() 를 그대로 쓴다.
+     2027-01-02 — 프레임 루프용: LatLng 재사용 · pixelOrigin/panePos 는 프레임 시작에 한 번만 읽어 스칼라로 전달(객체 3개 덜 만듦). */
+  var PCL_LL = null;
   function pclCP(lat, lng) {
     var p = map.project(L.latLng(lat, lng), map.getZoom()).subtract(map.getPixelOrigin()).add(map._getMapPanePos());
     return { x: p.x, y: p.y };
+  }
+  function pclCPFast(lat, lng, z, ox, oy, px, py, out) {
+    if (!PCL_LL) PCL_LL = L.latLng(0, 0);
+    PCL_LL.lat = lat; PCL_LL.lng = lng;
+    var p = map.project(PCL_LL, z);
+    out.x = p.x - ox + px; out.y = p.y - oy + py;
+    return out;
   }
   function pclLoop() {
     PCL.raf = 0;
@@ -19570,12 +19902,29 @@ var CURVE = (function () {
     if (PCL.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(PCL.raf);
     PCL.raf = 0;
   }
-  /* 매 프레임(rAF)과 지도 이동·확대 이벤트에서 호출 — 목표를 갱신하고 캔버스에 그린다. */
+  /* 매 프레임(rAF)과 지도 이동·확대 이벤트에서 호출 — 목표를 갱신하고 캔버스에 그린다.
+     2027-01-02 최적화: ① 미리 구운 스프라이트 캐시 drawImage 1회(setTransform 직접 회전, save/restore 없음)
+       ② 프레임 안 객체 할당 0(pclStep 인라인 만료·out 재사용, pts 객체 풀 재사용, 상태 배열은 스냅샷 때만 재구성)
+       ③ map.getSize()·devicePixelRatio 는 resize 때만 갱신(프레임 안 레이아웃 읽기 금지) ④ 화면 밖 컬링·축소 점 LOD 유지. */
+  function pclBuildSt() {
+    var gen = ++PCL.recGen, out = [], byId = PCL.stById;
+    for (var i = 0; i < PCL.recs.length; i++) {
+      var rec = PCL.recs[i], q2 = byId[rec.id];
+      if (!q2) q2 = byId[rec.id] = { u: 0, path: '', dir: 0, g: null, lat: 0, lng: 0, ang: 0, qang: null, hasAng: false, init: false,
+        q: { x: 0, y: 0, ang: 0 }, ec: {}, ll: { lat: 0, lng: 0 }, cp: { x: 0, y: 0 } };
+      q2._rk = gen; out.push(q2);
+    }
+    for (var idk in byId) if (byId[idk]._rk !== gen) delete byId[idk];   /* 새 스냅샷에서 사라진 열차 상태 제거 */
+    PCL.st = out;
+  }
   function pclDraw() {
     if (!map || !PCL.canvas) return;
     if (typeof document !== 'undefined' && document.hidden) { pclStopLoop(); return; }
     var cv = PCL.canvas, ctx = PCL.ctx;
-    var size = map.getSize(), dpr = Math.min(3, (window.devicePixelRatio || 1));
+    if (!PCL.size || PCL.sizeDirty) { PCL.size = map.getSize(); PCL.sizeDirty = false; }     /* 크기는 리사이즈 때만 읽는다 */
+    var size = PCL.size;
+    if (PCL.dprDirty || !PCL.dpr) { PCL.dpr = Math.min(3, (window.devicePixelRatio || 1)); PCL.dprDirty = false; }
+    var dpr = PCL.dpr;
     /* Retina(2~3x)에서도 작은 아이콘이 또렷하게 — 픽셀 수 상한(약 14M)으로 메모리를 묶는다 */
     if (size.x * size.y * dpr * dpr > 14e6) dpr = Math.max(1, Math.sqrt(14e6 / Math.max(1, size.x * size.y)));
     if (cv.width !== Math.round(size.x * dpr) || cv.height !== Math.round(size.y * dpr)) {
@@ -19585,21 +19934,14 @@ var CURVE = (function () {
     L.DomUtil.setPosition(cv, map.containerPointToLayerPoint([0, 0]));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, size.x, size.y);
-    PCL.pts = [];
+    var pts = PCL.pts; pts.length = 0;
     if (!PCL.on || !PCL.recs.length) { PCL.drawn = 0; return; }
     var now = Date.now();
     if (!PCL.lastT) PCL.lastT = now;
     var dt = Math.min(0.1, Math.max(0, (now - PCL.lastT) / 1000));
     PCL.lastT = now;
-    var sts = [], byId = {};
-    for (var i = 0; i < PCL.recs.length; i++) {
-      var r0 = PCL.recs[i];
-      var st0 = PCL.stById[r0.id] || { u: 0, path: '', dir: 0, g: null, lat: 0, lng: 0, ang: 0, qang: null, hasAng: false, init: false };
-      sts.push(st0); byId[r0.id] = st0;
-    }
-    /* 새 스냅샷에서 사라진 열차의 상태는 즉시 버린다 */
-    Object.keys(PCL.stById).forEach(function (id) { if (!byId[id]) delete PCL.stById[id]; });
-    PCL.st = sts; PCL.stById = byId;
+    var sts = PCL.st;
+    if (!sts || sts.length !== PCL.recs.length) { pclBuildSt(); sts = PCL.st; }
     var z = map.getZoom();
     /* 아이콘 크기는 화면 픽셀 기준. 축소(z<13.5)는 초소형 점, 확대는 카카오맵처럼 길쭉한 전동차.
        2026-12-30 — 모바일과 같은 비율(길이 21.0→33.5 × 폭 8.4→12.0px, 길이:폭 2.5→2.8:1)을 PC 화면에서 ×1.3. */
@@ -19612,32 +19954,38 @@ var CURVE = (function () {
     var swD = z < 10 ? 0.85 : 1.05;
     var Rd = Ro - swD / 2;
     PCL.pill = pill;
-    var drawn = 0;
+    var bucket = MHTrainV2.dprBucket(dpr);
+    var porg = map.getPixelOrigin(), ppos = map._getMapPanePos();
+    var pOx = porg.x, pOy = porg.y, pPx = ppos.x, pPy = ppos.y;
+    var pool = PCL.ptsPool, drawn = 0, dotT = true;
     for (var j = 0; j < PCL.recs.length; j++) {
       var rec = PCL.recs[j], st = sts[j];
-      var p = pclStep(rec, st, now, dt);
-      if (p.stale) continue;                 /* recptnDt 180초 초과 — 만료 열차는 그리지 않는다 */
-      var cp = pclCP(st.lat, st.lng);      /* 소수점까지 — 정수로 반올림하면 느린 이동이 1px 씩 툭툭 끊긴다 */
+      if (pclStep(rec, st, now, dt)) continue;                 /* recptnDt 180초 초과 — 만료 열차는 그리지 않는다 */
+      var cp = st.cp;
+      pclCPFast(st.ll.lat, st.ll.lng, z, pOx, pOy, pPx, pPy, cp);   /* 소수점까지 — 정수로 반올림하면 느린 이동이 1px 씩 툭툭 끊긴다 */
       var arP = (st.qang != null ? st.qang : (st.ang || 0)) * Math.PI / 180;   /* 차선 오프셋은 곡선 접선 기준 */
-      var rotP = (st.ang || 0) * Math.PI / 180;                                 /* 아이콘 회전은 스무딩된 각도 */
       /* 차선 분리 — 진행 방향의 오른쪽 수직벡터(-sin, cos) 쪽으로 비켜 그린다. 방향이 반대면 반대 차선. */
       var laneP = pill ? (pw0 * 0.5 + 1.2) : (Ro * 0.85 * Math.max(0.2, Math.min(1, (z - 8) / 5.5)));
       var sxP = cp.x - Math.sin(arP) * laneP, syP = cp.y + Math.cos(arP) * laneP;
-      PCL.pts.push({ i: j, x: sxP, y: syP, rec: rec, p: p });
+      var pt = pool[j];
+      if (!pt) pt = pool[j] = { i: 0, x: 0, y: 0, rec: null };
+      pt.i = j; pt.x = sxP; pt.y = syP; pt.rec = rec;
+      pts.push(pt);
       var hot = (PCL.pinned === rec.id) || (PCL.hover && PCL.hover.id === rec.id);
       if (sxP < -24 || syP < -24 || sxP > size.x + 24 || syP > size.y + 24) continue;
       drawn++;
-      var col = lineColor(rec.path);
       if (pill || hot) {
         var Lx = pill ? pl0 : 27.3, Wy = pill ? pw0 : 10.9;
         if (hot) { Lx *= 1.06; Wy *= 1.06; }
-        var sw = pill ? swP : 1.4;
-        ctx.save(); ctx.translate(sxP, syP); ctx.rotate(rotP);
-        pclTrain(ctx, Lx, Wy, sw, col);
-        ctx.restore();
+        var rotP = (st.ang || 0) * Math.PI / 180;
+        var co = Math.cos(rotP) * dpr, si = Math.sin(rotP) * dpr;
+        ctx.setTransform(co, si, -si, co, sxP * dpr, syP * dpr);   /* save/restore 없이 바로 회전·이동 */
+        pclTrain(ctx, Lx, Wy, 0, null, rec.path, bucket);
+        dotT = false;
       } else {
+        if (!dotT) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); dotT = true; }
         ctx.beginPath(); ctx.arc(sxP, syP, Rd, 0, Math.PI * 2);
-        ctx.fillStyle = col; ctx.fill();
+        ctx.fillStyle = lineColor(rec.path); ctx.fill();
         ctx.lineWidth = swD; ctx.strokeStyle = '#ffffff'; ctx.stroke();
       }
     }
@@ -19675,7 +20023,7 @@ var CURVE = (function () {
     var tip = PCL.tip || (PCL.tip = document.getElementById('liveTipP'));
     var q = pclTipTrain();
     if (!tip || !q) { if (tip) tip.hidden = true; return; }
-    var t = Object.assign({}, q.rec, q.p);
+    var t = Object.assign({}, q.rec, M.posAt(q.rec, Date.now()));   /* 2027-01-02 — 프레임 루프에서 posAt 제거: 툴팁 열 때만 계산 */
     var col = lineColor(t.path);
     var html = '<span class="ltDot" style="background:' + col + '"></span>' +
       '<b>' + esc(lineLabel(t.path)) + ' ' + esc(t.no) + '</b>' +
@@ -21987,7 +22335,8 @@ var CURVE = (function () {
     liveToggle: pclSetOn,
     liveState: function () { return { on: PCL.on, count: PCL.recs.length, updatedAt: PCL.updatedAt, ttl: PCL.ttl, err: PCL.err, pinned: PCL.pinned,
       running: !!PCL.raf, frames: PCL.frames, drawn: PCL.drawn, pill: PCL.pill }; },
-    livePts: function () { return PCL.pts.map(function (q) { return { id: q.rec.id, x: q.x, y: q.y, ang: q.p.ang, from: q.p.fromName, to: q.p.toName, path: q.rec.path, dir: q.rec.dir }; }); },
+    livePts: function () { return PCL.pts.map(function (q) { var p = M.posAt(q.rec, Date.now()); return { id: q.rec.id, x: q.x, y: q.y, ang: p.ang, from: p.fromName, to: p.toName, path: q.rec.path, dir: q.rec.dir }; }); },
+    liveSprites: function () { return { bucket: PCL_SPR.b, keys: PCL_SPR.c ? Object.keys(PCL_SPR.c) : [], size: PCL.size ? { x: PCL.size.x, y: PCL.size.y } : null, dpr: PCL.dpr }; },
     liveRefresh: pclFetch,
     pclDebug: function (id) { var st = PCL.stById[id]; return st ? { u: st.u, g: st.g, path: st.path, dir: st.dir, init: st.init, ang: st.ang, hasAng: st.hasAng } : null; },
     map: function () { return map; },
